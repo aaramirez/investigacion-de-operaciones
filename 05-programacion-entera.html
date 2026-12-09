@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Programación entera · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="programacion-entera">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 05 DE 14</span><h1>Programación entera: modelar con variables binarias</h1><p class="lede">El modelo lineal de la compra de camiones pide 3,75 camiones grandes y 2,25 pequeños. No se pueden comprar, y los redondeos cercanos fallan: uno se pasa del presupuesto y otro deja de lado el mejor plan, que es comprar 5 grandes y ninguno pequeño. Este capítulo enseña a modelar decisiones indivisibles, de sí o no, con variables enteras y binarias: abrir o no un almacén, pagar o no el arranque de la línea. Con la técnica de la M grande y las restricciones lógicas, un costo fijo y una regla de negocio se vuelven desigualdades lineales que un solucionador entiende, y la distribuidora descubre qué tres almacenes conviene abrir.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Por qué redondear la solución lineal no funciona</h2><div class="prose"><p>Una panadería puede hornear 3,75 bandejas de pan, porque la masa se parte. No puede comprar 3,75 hornos. La <b>distribuidora</b> (la Distribuidora Ejemplo, la mayorista de abarrotes, bebidas y limpieza de Ciudad Ejemplo que recorre el curso) está a punto de ampliar su flota y tiene una decisión así: qué camiones comprar.</p><p>Hay dos modelos. El <b>camión grande</b> lleva 8 palés por viaje y cuesta 9 mil USD; el <b>pequeño</b> lleva 5 palés y cuesta 5 mil USD. El presupuesto es de 45 mil USD y el estacionamiento tiene 6 plazas. Con <span class="math">G</span> camiones grandes y <span class="math">P</span> pequeños, el modelo es</p><div class="math-display">\max\ 8G + 5P \quad \text{sujeto a} \quad 9G + 5P \le 45,\quad G + P \le 6,\quad G, P \ge 0.</div><p>Es un modelo lineal como los de los capítulos <a href="02-programacion-lineal.html">2</a> y <a href="03-metodo-simplex.html">3</a>, y su óptimo está en un vértice: el cruce de las dos rectas, donde <span class="math">9G + 5(6 - G) = 45</span>, es decir <span class="math">4G = 15</span>. La solución es <span class="math">G = 3{,}75</span>, <span class="math">P = 2{,}25</span>, con <span class="math">8 \cdot 3{,}75 + 5 \cdot 2{,}25 = 41{,}25</span> palés por viaje. Falta lo que el modelo lineal no sabe: que los camiones se compran de uno en uno. Esa exigencia hace que el problema sea de <b>programación entera</b> (<i>integer programming</i>), que es la programación lineal más la obligación de que algunas variables (o todas) valgan enteros. Si todas lo son, el problema es <b>entero puro</b> (<i>pure integer</i>); si solo algunas, <b>entero mixto</b> (<i>mixed-integer</i>, de ahí la sigla MILP, <i>mixed-integer linear programming</i>); si además valen solo 0 o 1, es <b>binario</b> (<i>binary</i> o <i>0-1</i>).</p><p>La salida más tentadora es redondear. Se resuelve el problema lineal, que se sabe resolver bien, y se lleva cada variable al entero más cercano. Con el camión grande hay 3,75 y con el pequeño 2,25, así que el redondeo al más cercano propone <span class="math">(4, 2)</span>. Pero <span class="math">9 \cdot 4 + 5 \cdot 2 = 46</span>: cuesta 46 mil USD y el presupuesto es de 45 mil. El plan <b>no es factible</b>. Redondear hacia abajo da <span class="math">(3, 2)</span>, que sí cabe y lleva 34 palés por viaje; quitarle un pequeño al redondeo anterior, <span class="math">(4, 1)</span>, lleva 37; y el mejor de los cuatro vecinos enteros de la solución lineal, <span class="math">(3, 3)</span>, lleva 39. Ninguno es el óptimo. El mejor plan entero es <span class="math">(5, 0)</span>, con <span class="math">8 \cdot 5 = 40</span> palés por viaje y 45 mil USD de gasto, y no es vecino de la solución lineal: está a 1,25 camiones grandes de distancia.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un jefe de cuadrilla tiene que repartir a 3,75 personas entre dos mesas del muelle. Contratar a 4 en una y a 2 en la otra cuesta más de lo que hay; dejar a 3 y a 2 desperdicia un sueldo ya pagado. El reparto que de verdad funciona (5 personas en una mesa y ninguna en la otra) no se parece a nada de lo que salió de dividir. Redondear es adivinar el entero cerca del punto fraccionario; el óptimo entero puede estar lejos.</p></div><figure class="fig fig-esquema" id="05-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:780px" role="img" aria-label="Plano de camiones grandes G y pequeños P con la región factible de la compra de camiones, limitada por 9G + 5P ≤ 45 y G + P ≤ 6, y sus 25 puntos enteros factibles. El vértice de la relajación lineal, (3,75; 2,25) con 41,25, no es entero; redondearlo a (4, 2) queda fuera por 1 mil dólares de presupuesto; (4, 1) da 37, (3, 2) da 34 y (3, 3) da 39; el óptimo entero es (5, 0) con 40." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s051-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s051-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s051-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s051-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s051-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s051-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">REDONDEAR LA SOLUCIÓN LINEAL: LOS ENTEROS CERCANOS FALLAN O QUEDAN LEJOS</text>
+<line x1="70" y1="430" x2="70" y2="38" class="ln" style="opacity:.18"/>
+<text x="70" y="446" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="126" y1="430" x2="126" y2="38" class="ln" style="opacity:.18"/>
+<text x="126" y="446" class="t t-s t-m" text-anchor="middle">1</text>
+<line x1="182" y1="430" x2="182" y2="38" class="ln" style="opacity:.18"/>
+<text x="182" y="446" class="t t-s t-m" text-anchor="middle">2</text>
+<line x1="238" y1="430" x2="238" y2="38" class="ln" style="opacity:.18"/>
+<text x="238" y="446" class="t t-s t-m" text-anchor="middle">3</text>
+<line x1="294" y1="430" x2="294" y2="38" class="ln" style="opacity:.18"/>
+<text x="294" y="446" class="t t-s t-m" text-anchor="middle">4</text>
+<line x1="350" y1="430" x2="350" y2="38" class="ln" style="opacity:.18"/>
+<text x="350" y="446" class="t t-s t-m" text-anchor="middle">5</text>
+<line x1="406" y1="430" x2="406" y2="38" class="ln" style="opacity:.18"/>
+<text x="406" y="446" class="t t-s t-m" text-anchor="middle">6</text>
+<line x1="462" y1="430" x2="462" y2="38" class="ln" style="opacity:.18"/>
+<text x="462" y="446" class="t t-s t-m" text-anchor="middle">7</text>
+<line x1="70" y1="430" x2="462" y2="430" class="ln" style="opacity:.18"/>
+<text x="62" y="434" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="70" y1="374" x2="462" y2="374" class="ln" style="opacity:.18"/>
+<text x="62" y="378" class="t t-s t-m" text-anchor="end">1</text>
+<line x1="70" y1="318" x2="462" y2="318" class="ln" style="opacity:.18"/>
+<text x="62" y="322" class="t t-s t-m" text-anchor="end">2</text>
+<line x1="70" y1="262" x2="462" y2="262" class="ln" style="opacity:.18"/>
+<text x="62" y="266" class="t t-s t-m" text-anchor="end">3</text>
+<line x1="70" y1="206" x2="462" y2="206" class="ln" style="opacity:.18"/>
+<text x="62" y="210" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="70" y1="150" x2="462" y2="150" class="ln" style="opacity:.18"/>
+<text x="62" y="154" class="t t-s t-m" text-anchor="end">5</text>
+<line x1="70" y1="94" x2="462" y2="94" class="ln" style="opacity:.18"/>
+<text x="62" y="98" class="t t-s t-m" text-anchor="end">6</text>
+<line x1="70" y1="38" x2="462" y2="38" class="ln" style="opacity:.18"/>
+<text x="62" y="42" class="t t-s t-m" text-anchor="end">7</text>
+<text x="266" y="464" class="t t-s t-b" text-anchor="middle">G: camiones grandes</text>
+<text x="22" y="234" class="t t-s t-b" text-anchor="middle" transform="rotate(-90 22 234)">P: camiones pequeños</text>
+<polygon points="70,430 350,430 280,304 70,94" class="c-red" style="fill-opacity:.55"/>
+<line x1="350" y1="430" x2="105" y2="38" class="ln ln-d s-fis" style="stroke-width:1.8"/>
+<line x1="358.8" y1="430" x2="113.8" y2="38" class="ln ln-d s-tra" style="stroke-width:1.8"/>
+<text x="103.6" y="42" class="t t-s t-b k-fis" text-anchor="end" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">z = 40</text>
+<text x="114.8" y="42" class="t t-s t-b k-tra" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">z = 41,25</text>
+<text x="369.6" y="346" class="t t-s t-b" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">9G + 5P ≤ 45</text>
+<text x="369.6" y="360" class="t t-xs t-m" text-anchor="start">(presupuesto)</text>
+<text x="224" y="183.6" class="t t-s t-b" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">G + P ≤ 6</text>
+<text x="224" y="197.6" class="t t-xs t-m" text-anchor="start">(estacionamiento)</text>
+<circle cx="70" cy="430" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="374" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="318" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="262" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="206" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="150" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="94" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="430" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="374" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="318" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="262" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="206" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="150" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="430" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="374" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="318" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="262" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="206" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="430" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="374" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="318" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="262" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="294" cy="430" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="294" cy="374" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="350" cy="430" r="3.5" class="k-enl" style="opacity:.85"/>
+<path d="M288 312L300 324M300 312L288 324" class="ln s-apl" style="stroke-width:3"/>
+<circle cx="350" cy="430" r="9" class="c-fis" style="fill:none;stroke-width:2.5"/>
+<polygon points="280,296 287,304 280,312 273,304" class="k-tra"/>
+<text x="268" y="292" class="t t-s t-b k-tra" text-anchor="end">(3,75; 2,25)</text>
+<text x="304" y="312" class="t t-s t-b k-apl" text-anchor="start">(4, 2)</text>
+<text x="362" y="418" class="t t-s t-b k-fis" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">(5, 0)</text>
+<rect x="520" y="44" width="320" height="150" rx="6" class="caja"/>
+<text x="534" y="66" class="t t-b" text-anchor="start">Redondeos de (3,75; 2,25)</text>
+<text x="534" y="88" class="t t-xs t-m" text-anchor="start">punto</text>
+<text x="610" y="88" class="t t-xs t-m" text-anchor="start">presupuesto</text>
+<text x="826" y="88" class="t t-xs t-m" text-anchor="end">valor</text>
+<text x="534" y="110" class="t t-b" text-anchor="start">(4, 2)</text>
+<text x="610" y="110" class="t t-s t-m" text-anchor="start">46 mil &gt; 45</text>
+<text x="826" y="110" class="t t-b k-apl" text-anchor="end">infactible</text>
+<text x="534" y="132" class="t t-b" text-anchor="start">(4, 1)</text>
+<text x="610" y="132" class="t t-s t-m" text-anchor="start">41 mil</text>
+<text x="826" y="132" class="t t-b" text-anchor="end">z = 37</text>
+<text x="534" y="154" class="t t-b" text-anchor="start">(3, 2)</text>
+<text x="610" y="154" class="t t-s t-m" text-anchor="start">37 mil</text>
+<text x="826" y="154" class="t t-b" text-anchor="end">z = 34</text>
+<text x="534" y="176" class="t t-b" text-anchor="start">(3, 3)</text>
+<text x="610" y="176" class="t t-s t-m" text-anchor="start">42 mil</text>
+<text x="826" y="176" class="t t-b" text-anchor="end">z = 39</text>
+<rect x="520" y="208" width="320" height="92" rx="6" class="c-fis"/>
+<text x="534" y="230" class="t t-b" text-anchor="start">Óptimo entero: (5, 0), z = 40</text>
+<text x="534" y="250" class="t t-s t-m" text-anchor="start">Solo 25 puntos enteros son factibles.</text><text x="534" y="265" class="t t-s t-m" text-anchor="start">El óptimo está sobre el borde del presupuesto,</text><text x="534" y="280" class="t t-s t-m" text-anchor="start">lejos de la solución lineal.</text>
+<rect x="520" y="314" width="320" height="116" rx="6" class="caja"/>
+<text x="534" y="336" class="t t-b" text-anchor="start">Cómo leer la figura</text>
+<circle cx="542" cy="354" r="3.5" class="k-enl"/>
+<text x="554" y="358" class="t t-s" text-anchor="start">punto entero factible</text>
+<polygon points="542,366 549,374 542,382 535,374" class="k-tra"/>
+<text x="554" y="378" class="t t-s" text-anchor="start">solución de la relajación lineal (z = 41,25)</text>
+<path d="M536 392L548 404M548 392L536 404" class="ln s-apl" style="stroke-width:3"/>
+<text x="554" y="402" class="t t-s" text-anchor="start">redondeo infactible</text>
+<text x="534" y="424" class="t t-s t-m" text-anchor="start">Rectas punteadas: z = 40 y z = 41,25.</text>
+</svg></div><figcaption><b>Redondear la solución lineal.</b> El plano de camiones grandes (<span class="math">G</span>) y pequeños (<span class="math">P</span>) con la región factible y sus 25 puntos enteros factibles. La solución lineal (el rombo morado, <span class="math">41{,}25</span>) no es un punto entero; su redondeo <span class="math">(4, 2)</span> cae fuera por 1 mil USD de presupuesto. A la derecha, los vecinos enteros y su valor; el óptimo entero, <span class="math">(5, 0)</span> con 40, está marcado con un anillo ámbar. Las rectas punteadas son las curvas de nivel <span class="math">8G + 5P = 40</span> y <span class="math">8G + 5P = 41{,}25</span>.</figcaption></figure><div class="prose"><p>El problema no es de este ejemplo. Con <span class="math">n</span> variables enteras hay <span class="math">2^n</span> vecinos por revisar si se redondea cada una hacia arriba o hacia abajo, y la mayoría de las veces ninguno es factible. Una asignación de choferes a rutas, donde cada chofer toma exactamente una, redondeada, deja choferes sin ruta o rutas con dos. Y un redondeo factible puede ser malo sin avisar: <span class="math">(3, 2)</span> lleva 34 palés por viaje, 6 menos que el mejor plan, y nada en el redondeo lo delata. La solución lineal sirve para otra cosa: como <b>cota</b> (<i>bound</i>). Ningún plan entero puede superar 41,25, y por tanto el mejor plan entero queda a lo sumo 1,25 palés por viaje (3 %) por debajo del sueño fraccionario. Esa idea, usar el problema lineal como techo, es el motor de todo el capítulo siguiente.</p></div><div class="lab" id="05-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Redondea la solución lineal sobre la cuadrícula de puntos enteros</h3></div><p class="hint">Deja el presupuesto en 45 mil y las plazas en 6, y cambia el redondeo: el más cercano cae fuera por 1 mil, hacia abajo da 34 y hacia arriba cae fuera por mucho. Compara 38 (el redondeo acierta) con 37 y 52 (falla) y mira por qué; con tu propuesta (arriba a la derecha) busca tú el mejor punto entero.</p><style>
+[id="05-lab-1"] .e5a-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="05-lab-1"] .e5a-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="05-lab-1"] .e5a-svg .m{fill:var(--muted)}
+[id="05-lab-1"] .e5a-svg .grid{stroke:var(--line);stroke-width:1}
+[id="05-lab-1"] .e5a-svg .eje{stroke:var(--muted);stroke-width:1.4}
+</style>
+<div class="ctls">
+  <label class="ctl">Presupuesto (miles de USD) <output id="e5a-pres-o">45</output><input id="e5a-pres" type="range" min="30" max="60" step="1" value="45"></label>
+  <label class="ctl">Plazas de estacionamiento <output id="e5a-est-o">6</output><input id="e5a-est" type="range" min="3" max="9" step="1" value="6"></label>
+</div>
+<div class="opciones">
+  <label>Cómo se redondea la solución lineal
+    <select id="e5a-red">
+      <option value="cerca" selected>Al entero más cercano</option>
+      <option value="abajo">Hacia abajo (piso)</option>
+      <option value="arriba">Hacia arriba (techo)</option>
+    </select>
+  </label>
+  <label>Tu propuesta: camiones grandes G
+    <select id="e5a-g"></select>
+  </label>
+  <label>Tu propuesta: camiones pequeños P
+    <select id="e5a-p"></select>
+  </label>
+</div>
+<svg class="e5a-svg" id="e5a-svg" viewBox="0 0 560 440" role="img" aria-label="Plano de camiones grandes y pequeños con la región factible, sus puntos enteros, la solución lineal, el redondeo elegido y el óptimo entero"></svg>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>punto entero factible</span><span><i style="background:var(--c-tra)"></i>solución lineal</span><span><i style="background:var(--warm)"></i>redondeo</span><span><i style="background:var(--c-fis)"></i>óptimo entero</span><span><i style="background:var(--accent)"></i>tu propuesta</span></div>
+<div class="readout texto" id="e5a-out" aria-live="polite"></div>
+<p class="hint">Se maximiza 8 G + 5 P (palés por viaje) con 9 G + 5 P ≤ presupuesto (miles de USD) y G + P ≤ plazas. Con los valores por omisión (45 y 6) la solución lineal es (3,75; 2,25) con 41,25; el óptimo entero, (5, 0) con 40. Compara 38 (el redondeo acierta) con 37 y 52 (falla).</p></div></section>
+<section><h2>Variables binarias: decisiones de sí o no</h2><div class="prose"><p>Una <b>variable binaria</b> (<i>binary variable</i>) es una variable de decisión que solo puede valer 0 o 1: 1 es «sí» y 0 es «no». Es el interruptor de la luz: no tiene posición 0,6. Con una por cada decisión de sí o no, casi cualquier regla de negocio se escribe como una desigualdad.</p><p>Un ejemplo pequeño es la <b>carga de un camión</b>. Un camión de 10 palés puede llevar cinco lotes: bebidas (4 palés, 40 USD), limpieza (3 palés, 25 USD), abarrotes (5 palés, 45 USD), lácteos (2 palés, 22 USD) y snacks (1 palé, 9 USD). Cada lote va o no va: no se manda el 80 % de un lote de abarrotes. Con <span class="math">y_i = 1</span> si el lote <span class="math">i</span> se carga:</p><div class="math-display">\max\ 40y_1 + 25y_2 + 45y_3 + 22y_4 + 9y_5 \quad \text{s.a.} \quad 4y_1 + 3y_2 + 5y_3 + 2y_4 + y_5 \le 10,\quad y_i \in \{0, 1\}.</div><p>Es la <b>mochila</b> (<i>knapsack</i>). Su relajación lineal, que deja que <span class="math">y_i</span> valga cualquier número entre 0 y 1, carga lácteos y bebidas completos (6 palés) y el 80 % de los abarrotes, y vale 98 USD. El óptimo entero es 96 USD: bebidas, limpieza, lácteos y snacks, con los 10 palés. De las <span class="math">2^5 = 32</span> combinaciones, 25 caben en el camión. En el <a href="09-programacion-dinamica.html">capítulo 9</a> la misma mochila se resuelve con programación dinámica.</p><p>Las variables binarias aparecen en tres papeles:</p><ul><li><b>Elegir</b> (<i>selection</i>): cargar o no un lote, comprar o no un camión, asignar o no a un chofer a una ruta.</li><li><b>Activar</b> (<i>indicator</i>): señalar que algo pasó. «El almacén de Centro está abierto» activa su costo fijo y su capacidad.</li><li><b>Contar con lógica</b>: la suma de varias binarias cuenta cuántas decisiones se tomaron, y se puede limitar: <span class="math">\sum y \le 3</span>.</li></ul><p>Una variable <b>entera general</b> (<i>general integer</i>), como el número de camiones <span class="math">G</span> y <span class="math">P</span>, es la hermana mayor: puede valer 0, 1, 2, 3… Una binaria es una entera con cota superior 1, y una entera con cota pequeña a veces se escribe como varias binarias. En la práctica casi todo el trabajo de modelar enteros es con binarias, porque con ellas se escribe la lógica.</p></div></section>
+<section><h2>Costos fijos, restricciones lógicas (o, si entonces) y la técnica de la M grande</h2><div class="prose"><p>La distribuidora alquila un local para un almacén nuevo. El alquiler se paga completo si despacha un solo palé y no se paga si el local está cerrado. Un costo así, que es todo o nada, se llama <b>costo fijo</b> (<i>fixed cost</i>) y no es lineal: el costo no sube proporcionalmente con lo que se despacha, sino que da un salto en cero. Rompe la proporcionalidad, el primer supuesto de la linealidad (capítulo 1), y se repara con una binaria.</p><p>Sea <span class="math">x</span> lo que se despacha desde el almacén y <span class="math">y</span> la binaria «el almacén está abierto». El costo total es <span class="math">F\,y + c\,x</span>, con <span class="math">F</span> el costo fijo y <span class="math">c</span> el costo por palé. Falta la regla que liga las dos: si <span class="math">y = 0</span>, <span class="math">x</span> debe ser 0. Eso se escribe con la <b>técnica de la M grande</b> (<i>big-M</i>):</p><div class="math-display">x \le M\,y.</div><p>Con <span class="math">y = 1</span> la desigualdad queda <span class="math">x \le M</span>, que no estorba si <span class="math">M</span> es lo bastante grande. Con <span class="math">y = 0</span> queda <span class="math">x \le 0</span>, y como <span class="math">x \ge 0</span>, obliga a <span class="math">x = 0</span>. Una sola desigualdad hace el trabajo de un «si no se abre, no se despacha». La <span class="math">M</span> se elige como el mayor valor que <span class="math">x</span> puede tomar de verdad: la capacidad del almacén, o la demanda total si es menor. Esta <span class="math">M</span> no es la «M grande» del <a href="03-metodo-simplex.html">capítulo 3</a>, que es un método para empezar el símplex con variables artificiales; comparten el nombre y la idea de «un número enorme», nada más.</p><p><b>El valor de <span class="math">M</span> importa.</b> Es tentador poner 1.000.000 «por si acaso». Hay dos problemas. El primero, numérico: los solucionadores aceptan que una binaria valga <span class="math">10^{-6}</span> en lugar de 0 (la <b>tolerancia de integralidad</b>, <i>integrality tolerance</i>), y con <span class="math">M = 10^6</span> un «cero» de esos deja pasar un palé gratis. El segundo, de eficiencia: cuanto mayor es <span class="math">M</span>, más pequeña puede ser <span class="math">y</span> en la relajación lineal, y la relajación paga una fracción minúscula del costo fijo. Se verá con números en la sección 5.</p><p>El mismo truco sirve para el <b>plan de producción por meses</b> del capítulo 1 (demanda 30, 50, 40 y 60 palés; capacidad de 50 por mes; 10 USD por palé, 2 USD por guardar un palé un mes). Si arrancar la línea cuesta 80 USD cada mes que se usa, la decisión «producir este mes» es una binaria <span class="math">y_t</span> y la desigualdad <span class="math">x_t \le 50\,y_t</span> la liga con lo que se produce. El óptimo es producir 30, 50, 50 y 50 palés, con 10 de inventario al final del mes 3: 2.140 USD, contra 1.820 USD sin preparación. Con <span class="math">M = 50</span>, la capacidad, la relajación lineal vale 2.108 USD; con <span class="math">M = 180</span>, la demanda total, 1.900; con <span class="math">M = 1.000</span>, 1.834,4. El óptimo entero es 2.140 en todos los casos, pero cuanto más ajustada es <span class="math">M</span>, más cerca queda la cota.</p><p><b>Restricciones lógicas.</b> Con binarias se escribe cualquier combinación de «y», «o» y «si entonces». La tabla las resume, con <span class="math">y_A</span>, <span class="math">y_B</span> las decisiones de abrir dos almacenes:</p><div class="tbl"><table><thead><tr><th>Regla</th><th>Restricción</th></tr></thead><tbody><tr><td>Al menos uno de los dos (<i>or</i>, «o»)</td><td><span class="math">y_A + y_B \ge 1</span></td></tr><tr><td>A lo sumo uno</td><td><span class="math">y_A + y_B \le 1</span></td></tr><tr><td>Exactamente uno</td><td><span class="math">y_A + y_B = 1</span></td></tr><tr><td>Si A, entonces B (<i>implication</i>)</td><td><span class="math">y_A \le y_B</span></td></tr><tr><td>A solo si B, y B solo si A</td><td><span class="math">y_A = y_B</span></td></tr><tr><td>A lo sumo <span class="math">k</span> de un grupo</td><td><span class="math">\sum y \le k</span></td></tr></tbody></table></div><p>La de «si A entonces B» es la más usada. Si <span class="math">y_A = 1</span>, obliga a <span class="math">y_B = 1</span>; si <span class="math">y_A = 0</span>, no dice nada de B. Y la de «o» entre dos <b>restricciones completas</b> (cumplir una u otra) también usa <span class="math">M</span>: para exigir <span class="math">g_1(x) \le b_1</span> o <span class="math">g_2(x) \le b_2</span> se agregan <span class="math">g_1(x) \le b_1 + M(1 - y)</span> y <span class="math">g_2(x) \le b_2 + M\,y</span>, de modo que con <span class="math">y = 1</span> la primera manda y la segunda queda relajada, y al revés con <span class="math">y = 0</span>.</p></div><figure class="fig fig-comparacion" id="05-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 450" style="min-width:760px" role="img" aria-label="Tabla de seis reglas del negocio sobre la apertura de almacenes y su escritura con variables binarias: despachar solo si está abierto, si abre Centro abre Puerto, no abrir La Vega y Centro juntos, abrir Puerto o Bellavista, si abre San Rafael abre La Vega, y abrir exactamente cuatro. A la derecha, el costo diario del plan con cada regla: 2.774 con las tres primeras que cambian el plan, 2.704 cuando ya se cumple, 3.232 con cuatro almacenes." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s052-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s052-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s052-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s052-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s052-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s052-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UNA FRASE DE LA GERENCIA, UNA DESIGUALDAD CON VARIABLES BINARIAS</text>
+<text x="20" y="52" class="t t-xs t-m" text-anchor="start">lo que dice la gerencia</text>
+<text x="340" y="52" class="t t-xs t-m" text-anchor="start">cómo se escribe (y = 1 si se abre)</text>
+<text x="840" y="52" class="t t-xs t-m" text-anchor="end">costo del plan, USD/día</text>
+<rect x="14" y="64" width="832" height="48" rx="6" class="caja"/>
+<text x="26" y="93" class="t" text-anchor="start">Un almacén solo despacha si está abierto</text>
+<rect x="330" y="72" width="250" height="32" rx="6" class="c-red"/>
+<text x="455" y="93" class="t t-mono t-b" text-anchor="middle">Σ x[a,d] ≤ M[a] · y[a]</text>
+<text x="840" y="84" class="t t-s t-m" text-anchor="end">M[a] = su capacidad, no un número enorme</text>
+<text x="840" y="100" class="t t-s t-m" text-anchor="end">con M grande se debilita la relajación</text>
+<rect x="14" y="120" width="832" height="48" rx="6" class="caja"/>
+<text x="26" y="149" class="t" text-anchor="start">Si abre Centro, abre Puerto</text>
+<rect x="330" y="128" width="250" height="32" rx="6" class="c-red"/>
+<text x="455" y="149" class="t t-mono t-b" text-anchor="middle">y[C] ≤ y[P]</text>
+<text x="840" y="140" class="t t-b k-apl" text-anchor="end">2.774</text>
+<text x="840" y="156" class="t t-s t-m" text-anchor="end">Puerto, La Vega, San Rafael</text>
+<rect x="14" y="176" width="832" height="48" rx="6" class="caja"/>
+<text x="26" y="205" class="t" text-anchor="start">No abrir La Vega y Centro juntos</text>
+<rect x="330" y="184" width="250" height="32" rx="6" class="c-red"/>
+<text x="455" y="205" class="t t-mono t-b" text-anchor="middle">y[V] + y[C] ≤ 1</text>
+<text x="840" y="196" class="t t-b k-apl" text-anchor="end">2.774</text>
+<text x="840" y="212" class="t t-s t-m" text-anchor="end">Puerto, La Vega, San Rafael</text>
+<rect x="14" y="232" width="832" height="48" rx="6" class="caja"/>
+<text x="26" y="261" class="t" text-anchor="start">Abrir Puerto o Bellavista (o los dos)</text>
+<rect x="330" y="240" width="250" height="32" rx="6" class="c-red"/>
+<text x="455" y="261" class="t t-mono t-b" text-anchor="middle">y[P] + y[B] ≥ 1</text>
+<text x="840" y="252" class="t t-b k-apl" text-anchor="end">2.774</text>
+<text x="840" y="268" class="t t-s t-m" text-anchor="end">Puerto, La Vega, San Rafael</text>
+<rect x="14" y="288" width="832" height="48" rx="6" class="caja"/>
+<text x="26" y="317" class="t" text-anchor="start">Si abre San Rafael, abre La Vega</text>
+<rect x="330" y="296" width="250" height="32" rx="6" class="c-red"/>
+<text x="455" y="317" class="t t-mono t-b" text-anchor="middle">y[R] ≤ y[V]</text>
+<text x="840" y="308" class="t t-b k-enl" text-anchor="end">2.704</text>
+<text x="840" y="324" class="t t-s t-m" text-anchor="end">La Vega, Centro, San Rafael</text>
+<rect x="14" y="344" width="832" height="48" rx="6" class="caja"/>
+<text x="26" y="373" class="t" text-anchor="start">Abrir exactamente cuatro almacenes</text>
+<rect x="330" y="352" width="250" height="32" rx="6" class="c-red"/>
+<text x="455" y="373" class="t t-mono t-b" text-anchor="middle">Σ y[a] = 4</text>
+<text x="840" y="364" class="t t-b k-apl" text-anchor="end">3.232</text>
+<text x="840" y="380" class="t t-s t-m" text-anchor="end">La Vega, Bellavista, Centro, San Rafael</text>
+<text x="20" y="418" class="t t-s t-m" text-anchor="start">Sin reglas extra, el plan abre La Vega, Centro y San Rafael por 2.704 USD/día.</text>
+<text x="20" y="436" class="t t-s t-m" text-anchor="start">Una regla que ya se cumple no cambia nada (San Rafael → La Vega); una que no, sube el costo.</text>
+</svg></div><figcaption><b>De la frase de la gerencia a la desigualdad.</b> Seis reglas de negocio sobre la apertura de almacenes, cada una con su restricción binaria y, a la derecha, el costo diario del plan óptimo cuando la regla se agrega (calculado con HiGHS, un solucionador libre de programación lineal y entera). Las reglas que ya se cumplen (San Rafael solo si abre La Vega) no cambian nada; las demás suben el costo respecto de los 2.704 USD por día del plan libre.</figcaption></figure><div class="prose"><p>El efecto en el plan es el que se espera. Si la gerencia exige que «si abre Centro, abra Puerto» (<span class="math">y_C \le y_P</span>), el plan cambia a Puerto, La Vega y San Rafael, y el costo sube de 2.704 a 2.774 USD por día; si pide «abrir Puerto o Bellavista» pasa lo mismo, porque el plan libre no abre ninguno de los dos. Exigir exactamente cuatro almacenes cuesta 3.232.</p></div><figure class="fig fig-flujo" id="05-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 534" style="min-width:760px" role="img" aria-label="Diagrama de flujo de cinco pasos para modelar una decisión con costo fijo: nombrar la decisión binaria, ligarla con la actividad con una restricción con M, elegir la M más chica válida, sumar el costo fijo al objetivo y agregar las reglas lógicas. Luego una pregunta: si la relajación lineal queda lejos del entero, se vuelve al paso de la M y se reformula; si no, se resuelve con el solucionador." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s055-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s055-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s055-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s055-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s055-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s055-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CÓMO SE MODELA UNA DECISIÓN CON COSTO FIJO, PASO A PASO</text>
+<rect x="250" y="44" width="360" height="54" rx="8" class="c-red"/>
+<text x="430" y="67" class="t t-b" text-anchor="middle">1. Nombra la decisión de sí o no</text>
+<text x="430" y="83" class="t t-s" text-anchor="middle">y[a] = 1 si se abre el almacén a, 0 si no</text>
+<line x1="430" y1="98" x2="430" y2="118" class="ln s-red" marker-end="url(#s055-red)" style="stroke-width:2"/>
+<rect x="250" y="118" width="360" height="54" rx="8" class="c-red"/>
+<text x="430" y="141" class="t t-b" text-anchor="middle">2. Liga la actividad con la decisión</text>
+<text x="430" y="157" class="t t-s" text-anchor="middle">lo que se envía desde a ≤ M[a] · y[a]</text>
+<line x1="430" y1="172" x2="430" y2="192" class="ln s-red" marker-end="url(#s055-red)" style="stroke-width:2"/>
+<rect x="250" y="192" width="360" height="54" rx="8" class="c-red"/>
+<text x="430" y="215" class="t t-b" text-anchor="middle">3. Elige la M más chica que sea válida</text>
+<text x="430" y="231" class="t t-s" text-anchor="middle">la capacidad del almacén, no un número enorme</text>
+<line x1="430" y1="246" x2="430" y2="266" class="ln s-red" marker-end="url(#s055-red)" style="stroke-width:2"/>
+<rect x="250" y="266" width="360" height="54" rx="8" class="c-red"/>
+<text x="430" y="289" class="t t-b" text-anchor="middle">4. Suma el costo fijo al objetivo</text>
+<text x="430" y="305" class="t t-s" text-anchor="middle">min Σ costo fijo[a] · y[a] + Σ costo de transporte</text>
+<line x1="430" y1="320" x2="430" y2="340" class="ln s-red" marker-end="url(#s055-red)" style="stroke-width:2"/>
+<rect x="250" y="340" width="360" height="54" rx="8" class="c-red"/>
+<text x="430" y="363" class="t t-b" text-anchor="middle">5. Agrega las reglas lógicas</text>
+<text x="430" y="379" class="t t-s" text-anchor="middle">si A entonces B: y[A] ≤ y[B]; a lo sumo k: Σ y ≤ k</text>
+<polygon points="430,416 555,454 430,492 305,454" class="c-fis"/>
+<text x="430" y="451" class="t t-s t-b" text-anchor="middle">¿La relajación lineal</text>
+<text x="430" y="465" class="t t-s t-b" text-anchor="middle">queda lejos del entero?</text>
+<line x1="430" y1="394" x2="430" y2="416" class="ln s-red" marker-end="url(#s055-red)" style="stroke-width:2"/>
+<line x1="555" y1="454" x2="700" y2="454" class="ln s-enl" marker-end="url(#s055-enl)" style="stroke-width:2"/>
+<text x="562" y="447" class="t t-s t-b k-enl" text-anchor="start">no</text>
+<rect x="700" y="430" width="140" height="48" rx="8" class="c-enl"/>
+<text x="770" y="450" class="t t-b" text-anchor="middle">Resolver</text>
+<text x="770" y="466" class="t t-s" text-anchor="middle">con el solucionador</text>
+<line x1="305" y1="454" x2="40" y2="454" class="ln s-apl" style="stroke-width:2"/>
+<text x="298" y="447" class="t t-s t-b k-apl" text-anchor="end">sí</text>
+<line x1="40" y1="454" x2="40" y2="219" class="ln s-apl" style="stroke-width:2"/>
+<line x1="40" y1="219" x2="250" y2="219" class="ln s-apl" marker-end="url(#s055-apl)" style="stroke-width:2"/>
+<text x="20" y="476" class="t t-s t-m" text-anchor="start">Sí: reformula (M más chica, restricciones</text><text x="20" y="491" class="t t-s t-m" text-anchor="start">desagregadas) antes de pedirle más al solucionador.</text>
+<text x="20" y="520" class="t t-s t-m" text-anchor="start">Ejemplo de la distribuidora: con M = capacidad, la cota es 2.446,6; desagregando, 2.611,6; el óptimo es 2.704.</text>
+</svg></div><figcaption><b>Cómo se modela una decisión con costo fijo.</b> Cinco pasos: nombrar la decisión binaria, ligarla con la actividad (<span class="math">x \le M\,y</span>), elegir la <span class="math">M</span> más chica válida, sumar el costo fijo al objetivo y agregar las reglas lógicas. Si la relajación lineal queda lejos del entero, se vuelve al paso de la <span class="math">M</span> (o se desagrega la restricción) antes de pedirle más trabajo al solucionador.</figcaption></figure></section>
+<section><h2>Modelos clásicos: mochila, localización de instalaciones, cobertura de conjuntos y turnos</h2><div class="prose"><p>Cuatro modelos aparecen una y otra vez, con nombres distintos, en logística, redes y personal. La mochila ya se vio en la sección 2; los otros tres se arman con las mismas piezas.</p><h3>Localización de instalaciones con costo fijo</h3><p>La distribuidora tiene tres almacenes (Puerto, La Vega y Bellavista) y estudia cinco <b>candidatos</b>, cada uno con un costo fijo por día y una capacidad en palés por día:</p><div class="tbl"><table><thead><tr><th>Candidato</th><th>Costo fijo (USD/día)</th><th>Capacidad (palés/día)</th></tr></thead><tbody><tr><td>Puerto</td><td>900</td><td>60</td></tr><tr><td>La Vega</td><td>700</td><td>50</td></tr><tr><td>Bellavista</td><td>600</td><td>40</td></tr><tr><td>Centro</td><td>1.000</td><td>70</td></tr><tr><td>San Rafael</td><td>500</td><td>40</td></tr></tbody></table></div><p>Las tiendas piden 150 palés por día, repartidos por barrio (Centro 30, Puerto 14, Mirador 21, La Vega 14, El Prado 21, San Rafael 14, Los Cedros 18, Bellavista 18). El transporte cuesta 2 USD por palé y km de la ruta más corta por las avenidas. Es el <b>problema de localización con capacidades</b> (<i>capacitated facility location</i>). Sean <span class="math">a</span> los candidatos y <span class="math">d</span> los barrios, <span class="math">F_a</span> el costo fijo, <span class="math">K_a</span> la capacidad, <span class="math">D_d</span> la demanda y <span class="math">c_{ad} = 2 \times</span> (km de <span class="math">a</span> a <span class="math">d</span>):</p><div class="math-display">\min \sum_a F_a\,y_a + \sum_{a,d} c_{ad}\,x_{ad} \quad \text{s.a.} \quad \sum_a x_{ad} = D_d\ \ \forall d,\quad \sum_d x_{ad} \le K_a\,y_a\ \ \forall a,\quad x_{ad} \ge 0,\ y_a \in \{0, 1\}.</div><p>La primera familia exige que cada barrio reciba lo que pide; la segunda es la restricción con <span class="math">M</span> (aquí <span class="math">M = K_a</span>, la capacidad: la <span class="math">M</span> más ajustada que existe). Son 5 binarias y 40 continuas. Con tan pocas binarias se puede mirar todo: 31 combinaciones posibles de almacenes abiertos, de las cuales solo 14 tienen capacidad para los 150 palés. Ningún par alcanza (el mayor, Centro y Puerto, suma 130), así que hay que abrir al menos tres. Los cinco mejores conjuntos:</p><div class="tbl"><table><thead><tr><th>Almacenes abiertos</th><th>Fijo</th><th>Transporte</th><th>Total (USD/día)</th></tr></thead><tbody><tr><td>La Vega, Centro, San Rafael</td><td>2.200</td><td>504</td><td><b>2.704</b></td></tr><tr><td>Puerto, La Vega, San Rafael</td><td>2.100</td><td>674</td><td>2.774</td></tr><tr><td>La Vega, Bellavista, Centro</td><td>2.300</td><td>494</td><td>2.794</td></tr><tr><td>Bellavista, Centro, San Rafael</td><td>2.100</td><td>754</td><td>2.854</td></tr><tr><td>Puerto, La Vega, Bellavista (los actuales)</td><td>2.200</td><td>674</td><td>2.874</td></tr></tbody></table></div><p>El óptimo abre Centro, el más caro (1.000 USD por día), porque despacha 65 palés (Centro 30, Puerto 14 y Mirador 21) con muy poco transporte: un costo fijo alto se paga si el almacén queda en el centro de la demanda. Mover la operación de los tres almacenes actuales al plan óptimo ahorra 170 USD por día. El plan completo del <a href="14-solucionadores-en-la-practica.html">capítulo 14</a> deja Puerto abierto por su muelle, su armado y la Caja Hogar, y esa regla cuesta 70 USD por día (2.774 frente a 2.704).</p></div><figure class="fig fig-mapa" id="05-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 486" style="min-width:820px" role="img" aria-label="Mapa de Ciudad Ejemplo con sus ocho barrios y catorce avenidas. Se abren tres almacenes: La Vega (700 USD por día, 50 palés), Centro (1.000 USD, 70) y San Rafael (500 USD, 40). Centro despacha 30 a Centro, 14 a Puerto y 21 a Mirador; La Vega, 14 a La Vega, 21 a El Prado y 10 a Los Cedros; San Rafael, 14 a San Rafael, 8 a Los Cedros y 18 a Bellavista. El costo es 2.200 fijo más 504 de transporte, 2.704 USD por día, contra 2.874 con los tres almacenes actuales." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s053-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s053-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s053-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s053-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s053-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s053-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA RED ÓPTIMA: ABRIR LA VEGA, CENTRO Y SAN RAFAEL</text>
+<line x1="130" y1="244" x2="90" y2="84" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="116.7" y="149.3" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">3 km</text>
+<line x1="130" y1="244" x2="290" y2="144" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="231.8" y="197.3" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">2 km</text>
+<line x1="130" y1="244" x2="290" y2="304" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="222.1" y="294.3" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">4 km</text>
+<line x1="130" y1="244" x2="170" y2="404" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="143.3" y="346.7" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">5 km</text>
+<line x1="90" y1="84" x2="290" y2="144" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="206.8" y="134.5" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">4 km</text>
+<line x1="90" y1="84" x2="610" y2="84" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="402" y="99" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">6 km</text>
+<line x1="290" y1="144" x2="290" y2="304" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="279" y="244" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">3 km</text>
+<line x1="290" y1="304" x2="170" y2="404" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="211" y="359.5" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">2 km</text>
+<line x1="290" y1="304" x2="470" y2="224" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="402.5" y="270.1" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">4 km</text>
+<line x1="170" y1="404" x2="490" y2="404" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="362" y="419" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">3 km</text>
+<line x1="470" y1="224" x2="490" y2="404" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="471.1" y="337.2" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">5 km</text>
+<line x1="470" y1="224" x2="610" y2="84" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="561.8" y="151.8" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">2 km</text>
+<line x1="490" y1="404" x2="610" y2="84" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="572.3" y="219.9" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">6 km</text>
+<line x1="290" y1="144" x2="470" y2="224" class="ln" style="stroke-width:2;opacity:.45"/>
+<text x="393.5" y="206.1" class="t t-xs t-m" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">7 km</text>
+<line x1="254.7" y1="323.2" x2="208.4" y2="383.5" class="ln s-enl" marker-end="url(#s053-enl)" style="stroke-width:4.5"/>
+<text x="238.5" y="340.3" class="t t-s t-b k-enl" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">31</text>
+<line x1="216" y1="404" x2="440" y2="404" class="ln s-enl" marker-end="url(#s053-enl)" style="stroke-width:4.5"/>
+<text x="294.4" y="400" class="t t-s t-b k-enl" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">10</text>
+<line x1="118.8" y1="214.9" x2="102.1" y2="115" class="ln s-red" marker-end="url(#s053-red)" style="stroke-width:4.5"/>
+<text x="113" y="175.9" class="t t-s t-b k-red" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">14</text>
+<line x1="169" y1="228.1" x2="247.6" y2="161" class="ln s-red" marker-end="url(#s053-red)" style="stroke-width:4.5"/>
+<text x="196.5" y="200.6" class="t t-s t-b k-red" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">21</text>
+<line x1="475.1" y1="253.8" x2="484.5" y2="372.2" class="ln s-apl" marker-end="url(#s053-apl)" style="stroke-width:4.5"/>
+<text x="478.4" y="291.2" class="t t-s t-b k-apl" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">8</text>
+<line x1="502.5" y1="202.8" x2="574.6" y2="106.6" class="ln s-apl" marker-end="url(#s053-apl)" style="stroke-width:4.5"/>
+<text x="527.8" y="165.1" class="t t-s t-b k-apl" text-anchor="middle" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">18</text>
+<rect x="52" y="67" width="76" height="34" rx="17" class="caja"/>
+<text x="90" y="82" class="t t-s t-b" text-anchor="middle">Puerto</text>
+<text x="90" y="95" class="t t-xs t-m" text-anchor="middle">pide 14</text>
+<rect x="252" y="127" width="76" height="34" rx="17" class="caja"/>
+<text x="290" y="142" class="t t-s t-b" text-anchor="middle">Mirador</text>
+<text x="290" y="155" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<rect x="572" y="67" width="76" height="34" rx="17" class="caja"/>
+<text x="610" y="82" class="t t-s t-b" text-anchor="middle">Bellavista</text>
+<text x="610" y="95" class="t t-xs t-m" text-anchor="middle">pide 18</text>
+<rect x="424" y="200" width="92" height="48" rx="10" class="c-apl" style="stroke-width:3"/>
+<text x="470" y="220" class="t t-b" text-anchor="middle">San Rafael</text>
+<text x="470" y="238" class="t t-xs t-m" text-anchor="middle">500 USD · 40 palés</text>
+<rect x="84" y="220" width="92" height="48" rx="10" class="c-red" style="stroke-width:3"/>
+<text x="130" y="240" class="t t-b" text-anchor="middle">Centro</text>
+<text x="130" y="258" class="t t-xs t-m" text-anchor="middle">1.000 USD · 70 palés</text>
+<rect x="244" y="280" width="92" height="48" rx="10" class="c-enl" style="stroke-width:3"/>
+<text x="290" y="300" class="t t-b" text-anchor="middle">La Vega</text>
+<text x="290" y="318" class="t t-xs t-m" text-anchor="middle">700 USD · 50 palés</text>
+<rect x="132" y="387" width="76" height="34" rx="17" class="caja"/>
+<text x="170" y="402" class="t t-s t-b" text-anchor="middle">El Prado</text>
+<text x="170" y="415" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<rect x="452" y="387" width="76" height="34" rx="17" class="caja"/>
+<text x="490" y="402" class="t t-s t-b" text-anchor="middle">Los Cedros</text>
+<text x="490" y="415" class="t t-xs t-m" text-anchor="middle">pide 18</text>
+<rect x="700" y="44" width="150" height="196" rx="6" class="caja"/>
+<text x="712" y="66" class="t t-b" text-anchor="start">Costo por día</text>
+<text x="712" y="90" class="t t-s t-m" text-anchor="start">fijo</text>
+<text x="838" y="90" class="t t-s" text-anchor="end">2.200 USD</text>
+<text x="712" y="112" class="t t-s t-m" text-anchor="start">transporte</text>
+<text x="838" y="112" class="t t-s" text-anchor="end">504 USD</text>
+<text x="712" y="142" class="t t-b" text-anchor="start">total</text>
+<text x="838" y="142" class="t t-b" text-anchor="end">2.704 USD</text>
+<line x1="712" y1="123" x2="838" y2="123" class="ln"/>
+<text x="712" y="168" class="t t-s t-m" text-anchor="start">Con los tres almacenes</text>
+<text x="712" y="184" class="t t-s t-m" text-anchor="start">actuales (Puerto, La Vega,</text>
+<text x="712" y="200" class="t t-s t-m" text-anchor="start">Bellavista): 2.874 USD</text>
+<text x="712" y="224" class="t t-s t-b k-enl" text-anchor="start">Ahorro: 170 USD por día</text>
+<text x="20" y="470" class="t t-s t-m" text-anchor="start">Los números sobre las flechas son palés por día. Los kilómetros de cada avenida están junto a su línea. Los Cedros recibe 10 de La Vega y 8 de San Rafael.</text>
+</svg></div><figcaption><b>La red óptima.</b> El mapa de Ciudad Ejemplo con sus catorce avenidas (kilómetros junto a cada línea) y los tres almacenes abiertos: Centro, La Vega y San Rafael. Cada flecha lleva los palés por día que viajan por esa avenida, en el color del almacén de origen; Los Cedros recibe 10 de La Vega y 8 de San Rafael. A la derecha, el desglose del costo.</figcaption></figure><div class="lab" id="05-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Decide qué almacenes abrir: marca los costos fijos y mira la red de distribución</h3></div><p class="hint">Parte de los tres almacenes actuales (2.874 USD por día) y pulsa «Abrir el mejor conjunto» para ver los 2.704 con La Vega, Centro y San Rafael. Cierra Centro (queda infactible: La Vega y San Rafael suman solo 90 palés por día) y abre Puerto en su lugar; luego abre los cinco y compara. Cambia los costos fijos a la mitad y al doble y mira cuándo cambia el conjunto óptimo (con el doble, el plan pasa a Puerto, La Vega y San Rafael).</p><style>
+[id="05-lab-2"] .e5b-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="05-lab-2"] .e5b-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="05-lab-2"] .e5b-svg .m{fill:var(--muted)}
+[id="05-lab-2"] .e5b-cand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+[id="05-lab-2"] .e5b-cand label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);font:500 .86rem var(--f-display);cursor:pointer}
+[id="05-lab-2"] .e5b-cand label small{display:block;color:var(--muted);font-weight:500}
+[id="05-lab-2"] .e5b-cand input{accent-color:var(--accent)}
+[id="05-lab-2"] .e5b-top{font:500 .84rem var(--f-mono);display:grid;gap:2px;background:var(--paper);border-radius:8px;padding:8px 12px;overflow-x:auto}
+[id="05-lab-2"] .e5b-top b{color:var(--accent)}
+</style>
+<div class="e5b-cand" id="e5b-cand" role="group" aria-label="Almacenes candidatos"></div>
+<div class="opciones">
+  <label>Costos fijos de los almacenes
+    <select id="e5b-mult">
+      <option value="0.5">× 0,5 (la mitad)</option>
+      <option value="1" selected>× 1 (los del curso)</option>
+      <option value="1.5">× 1,5</option>
+      <option value="2">× 2 (el doble)</option>
+    </select>
+  </label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="e5b-mejor">Abrir el mejor conjunto</button>
+  <button type="button" id="e5b-actual">Los tres actuales (Puerto, La Vega, Bellavista)</button>
+  <button type="button" id="e5b-todos">Abrir los cinco</button>
+</div>
+<svg class="e5b-svg" id="e5b-svg" viewBox="0 0 700 450" role="img" aria-label="Mapa de Ciudad Ejemplo con los almacenes abiertos y los palés por día que viajan por cada avenida"></svg>
+<div class="legend" id="e5b-leg"></div>
+<div class="readout texto" id="e5b-out" aria-live="polite"></div>
+<div class="e5b-top" id="e5b-top" aria-label="Los cinco mejores conjuntos"></div>
+<p class="hint">Cada marca decide qué almacenes están abiertos (la variable binaria y). Con ellos, el transporte de menor costo se resuelve como un problema de transporte: 2 USD por palé y km de la ruta más corta por las avenidas. Si la capacidad abierta no llega a los 150 palés por día, el conjunto es infactible. La lista de abajo compara los 31 conjuntos posibles.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Modela la apertura de almacenes con PuLP y HiGHS y agrega candidatos</h3></div><p>Vas a escribir el modelo de localización de arriba con PuLP 4 (una biblioteca de modelado en Python) y resolverlo con HiGHS (el solucionador libre de programación lineal y entera), y luego a agregarle candidatos sintéticos para ver qué le pasa al solucionador. Necesitas la carpeta <code>operaciones</code> y su entorno virtual de los capítulos anteriores; si no los tienes, los comandos los crean. El programa solo calcula y escribe <code>almacenes.log</code>, el registro de HiGHS, en la misma carpeta.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy networkx</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy networkx</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda el programa como <code>almacenes.py</code>. PuLP 4 crea las variables con <code>add_variable</code> y resuelve con HiGHS por omisión; <code>solve</code> devuelve un objeto con el estado, el tiempo y la brecha.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Abrir almacenes: localización con costo fijo, con PuLP 4 y HiGHS.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python almacenes.py [N_EXTRA] [--fuerte]</span>
+<span class="ln">  N_EXTRA   candidatos sintéticos que se suman a los 5 del curso (por omisión, 0)</span>
+<span class="ln">  --fuerte  agrega la restricción x[a, d] &lt;= demanda[d] * y[a] (formulación desagregada)</span>
+<span class="ln">"""</span>
+<span class="ln">import os</span>
+<span class="ln">import random</span>
+<span class="ln">import re</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">import networkx as nx</span>
+<span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln"># Avenidas de Ciudad Ejemplo: (barrio, barrio): km</span>
+<span class="ln">AV = {("C", "P"): 3, ("C", "M"): 2, ("C", "V"): 4, ("C", "D"): 5, ("P", "M"): 4, ("P", "B"): 6,</span>
+<span class="ln">      ("M", "V"): 3, ("V", "D"): 2, ("V", "R"): 4, ("D", "E"): 3, ("R", "E"): 5, ("R", "B"): 2,</span>
+<span class="ln">      ("E", "B"): 6, ("M", "R"): 7}</span>
+<span class="ln">NOMBRE = {"C": "Centro", "P": "Puerto", "M": "Mirador", "V": "La Vega", "D": "El Prado",</span>
+<span class="ln">          "R": "San Rafael", "E": "Los Cedros", "B": "Bellavista"}</span>
+<span class="ln">DEMANDA = {"C": 30, "P": 14, "M": 21, "V": 14, "D": 21, "R": 14, "E": 18, "B": 18}  # palés por día</span>
+<span class="ln"># candidato: (barrio, costo fijo en USD por día, capacidad en palés por día)</span>
+<span class="ln">CANDIDATOS = {"Puerto": ("P", 900, 60), "La Vega": ("V", 700, 50), "Bellavista": ("B", 600, 40),</span>
+<span class="ln">              "Centro": ("C", 1000, 70), "San Rafael": ("R", 500, 40)}</span>
+<span class="ln">COSTO_KM = 2  # USD por palé y km</span>
+<span class="ln"></span>
+<span class="ln">args = [a for a in sys.argv[1:] if not a.startswith("--")]</span>
+<span class="ln">n_extra = int(args[0]) if args else 0</span>
+<span class="ln">fuerte = "--fuerte" in sys.argv</span>
+<span class="ln"></span>
+<span class="ln">G = nx.Graph()</span>
+<span class="ln">for (a, b), km in AV.items():</span>
+<span class="ln">    G.add_edge(a, b, km=km)</span>
+<span class="ln">dist = dict(nx.all_pairs_dijkstra_path_length(G, weight="km"))</span>
+<span class="ln"></span>
+<span class="ln">azar = random.Random(7)</span>
+<span class="ln">cand = dict(CANDIDATOS)</span>
+<span class="ln">for i in range(n_extra):  # locales nuevos en barrios al azar, con costos y capacidades parecidos</span>
+<span class="ln">    barrio = azar.choice(list(NOMBRE))</span>
+<span class="ln">    cand[f"Local {i + 1} ({NOMBRE[barrio]})"] = (barrio, azar.randrange(500, 1100, 50), azar.randrange(30, 80, 10))</span>
+<span class="ln"></span>
+<span class="ln">prob = pulp.LpProblem("abrir_almacenes", pulp.LpMinimize)</span>
+<span class="ln">y = {a: prob.add_variable(f"y_{i}", cat="Binary") for i, a in enumerate(cand)}</span>
+<span class="ln">x = {(a, d): prob.add_variable(f"x_{i}_{d}", lowBound=0) for i, a in enumerate(cand) for d in DEMANDA}</span>
+<span class="ln"></span>
+<span class="ln">prob += (pulp.lpSum(cand[a][1] * y[a] for a in cand)</span>
+<span class="ln">         + pulp.lpSum(COSTO_KM * dist[cand[a][0]][d] * x[a, d] for a, d in x))</span>
+<span class="ln">for d in DEMANDA:  # cada barrio recibe lo que demanda</span>
+<span class="ln">    prob += pulp.lpSum(x[a, d] for a in cand) == DEMANDA[d]</span>
+<span class="ln">for a in cand:  # solo envía un almacén abierto, y hasta su capacidad</span>
+<span class="ln">    prob += pulp.lpSum(x[a, d] for d in DEMANDA) &lt;= cand[a][2] * y[a]</span>
+<span class="ln">    if fuerte:</span>
+<span class="ln">        for d in DEMANDA:</span>
+<span class="ln">            prob += x[a, d] &lt;= DEMANDA[d] * y[a]</span>
+<span class="ln"></span>
+<span class="ln">if os.path.exists("almacenes.log"):</span>
+<span class="ln">    os.remove("almacenes.log")  # HiGHS agrega al final del archivo</span>
+<span class="ln">stats = prob.solve(pulp.HiGHS(msg=False, threads=1, logPath="almacenes.log"))</span>
+<span class="ln"></span>
+<span class="ln">registro = open("almacenes.log", encoding="utf-8").read()  # el registro de HiGHS</span>
+<span class="ln">nodos = re.search(r"^\s*Nodes\s+(\d+)", registro, re.M).group(1)</span>
+<span class="ln">iteraciones = re.search(r"^\s*LP iterations\s+(\d+)", registro, re.M).group(1)</span>
+<span class="ln"></span>
+<span class="ln">abiertos = [a for a in cand if y[a].value() &gt; 0.5]</span>
+<span class="ln">fijo = sum(cand[a][1] for a in abiertos)</span>
+<span class="ln">total = pulp.value(prob.objective)</span>
+<span class="ln">print(f"candidatos: {len(cand)}   estado: {stats.status_str}")</span>
+<span class="ln">print(f"abrir: {', '.join(abiertos)}")</span>
+<span class="ln">print(f"costo total {total:.0f} USD/día = {fijo:.0f} fijo + {total - fijo:.0f} transporte")</span>
+<span class="ln">for a in abiertos:</span>
+<span class="ln">    envios = {d: round(x[a, d].value()) for d in DEMANDA if x[a, d].value() &gt; 1e-6}</span>
+<span class="ln">    print(f"  {a}: {envios}")</span>
+<span class="ln">print(f"nodos: {nodos}   iteraciones del símplex: {iteraciones}   tiempo: {stats.time:.2f} s   brecha: {stats.gap_rel:.2%}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 73 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python almacenes.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python almacenes.py 10</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python almacenes.py 30</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python almacenes.py 60</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python almacenes.py 120</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python almacenes.py 120 --fuerte</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 almacenes.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 almacenes.py 10</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 almacenes.py 30</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 almacenes.py 60</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 almacenes.py 120</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 almacenes.py 120 --fuerte</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre sin argumentos y compara con la tabla de arriba.</span></li><li><span>Agrega 10, 30, 60 y 120 candidatos sintéticos (locales nuevos en barrios al azar, con costos y capacidades parecidos y una semilla fija, así que todos ven los mismos) y anota nodos, iteraciones y tiempo.</span></li><li><span>Con 120 candidatos, compara con y sin <code>--fuerte</code>, que agrega <span class="math">x_{ad} \le D_d\,y_a</span> para cada par.</span></li><li><span>Abre <code>almacenes.log</code> y busca las columnas <code>BestBound</code>, <code>BestSol</code> y <code>Gap</code>.</span></li></ol><p><b>Qué observar:</b> sin argumentos, <code>Optimal</code>, La Vega, Centro y San Rafael, 2.704 USD por día (2.200 fijo y 504 de transporte), en un solo nodo. Con 5, 15 y 35 candidatos HiGHS sigue resolviendo en 1 nodo, con 66, 87 y 243 iteraciones del símplex. Con 65 candidatos necesita unos 29 nodos y 3.861 iteraciones; con 125, unos 51 nodos y 13.707 iteraciones, y el tiempo pasa de centésimas de segundo a varios segundos. Con <code>--fuerte</code> y 125 candidatos el mismo problema baja a unos 33 nodos. Las cifras exactas dependen de la versión de HiGHS y de la máquina; la tendencia no: cada candidato nuevo agrega una binaria, y el árbol de búsqueda crece mucho más rápido que el número de candidatos. En <code>almacenes.log</code>, la brecha (<i>gap</i>) empieza grande y se cierra a medida que <code>BestBound</code> sube hasta <code>BestSol</code>.</p></div><div class="prose"><h3>Cobertura de conjuntos</h3><p>Otra pregunta es cuántos almacenes hacen falta para que <b>todo barrio quede a menos de 4 km</b> de alguno. No hay costos ni capacidades: solo cobertura. Sea <span class="math">N(d)</span> el conjunto de barrios desde donde se llega a <span class="math">d</span> en 4 km o menos (incluido <span class="math">d</span> mismo):</p><div class="math-display">\min \sum_a y_a \quad \text{s.a.} \quad \sum_{a \in N(d)} y_a \ge 1\ \ \forall d,\quad y_a \in \{0, 1\}.</div><p>Es el <b>problema de cobertura de conjuntos</b> (<i>set covering</i>): cada almacén cubre un conjunto de barrios, y se busca la menor colección de conjuntos que cubre todos. Con las distancias de Ciudad Ejemplo, Centro cubre Centro, Puerto, Mirador y La Vega; El Prado cubre El Prado, Los Cedros y La Vega; San Rafael cubre San Rafael, Bellavista y La Vega. Esos tres cubren los ocho barrios, y no hay ningún par que lo logre: el mínimo es 3 y hay 11 maneras de elegirlos. Si el radio sube a 5 km, bastan 2 (Centro y San Rafael). Una regla de <span class="math">\ge</span> con coeficientes 0 y 1 es la firma de la cobertura.</p><h3>Turnos</h3><p>Un último clásico, el de los <b>turnos</b> (<i>shift scheduling</i>): <b>cuántas cuadrillas contratar y a qué hora arranca cada una</b> para cubrir la demanda de cuadrillas del muelle, hora por hora. Sea <span class="math">z_s</span> el número de cuadrillas que comienzan a la hora <span class="math">s</span> y trabajan 6 horas seguidas (las variables son <b>enteras generales</b>, no binarias):</p><div class="math-display">\min \sum_s z_s \quad \text{s.a.} \quad \sum_{s \,:\, s \le h &lt; s + 6} z_s \ge r_h\ \ \forall h,\quad z_s \ge 0\ \text{entero},</div><p>con <span class="math">r_h</span> las cuadrillas que hacen falta en la hora <span class="math">h</span>. Con las cuadrillas por hora que calcula el <a href="10-teoria-de-colas.html">capítulo 10</a> para el día de 6:00 a 18:00 (1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2, 1, que suman 27 cuadrilla-horas) y turnos de 6 horas, bastan 6 turnos: una cuadrilla que arranca a las 6:00, dos a las 7:00 y una a las 10:00, 11:00 y 12:00. Son 36 cuadrilla-horas pagadas contra 27 necesarias: ese es el precio de contratar turnos largos en vez de horas sueltas. Es una cobertura con una pequeña complicación (cada variable cubre horas consecutivas), y el <a href="14-solucionadores-en-la-practica.html">capítulo 14</a> la resuelve con programación con restricciones.</p><div class="tbl"><table><thead><tr><th>Modelo</th><th>Variables</th><th>Restricción típica</th></tr></thead><tbody><tr><td>Mochila (lotes de un camión)</td><td>binaria por lote</td><td><span class="math">\sum w_i y_i \le W</span></td></tr><tr><td>Localización (qué almacenes abrir)</td><td>binaria por local</td><td><span class="math">\sum_d x_{ad} \le K_a y_a</span></td></tr><tr><td>Cobertura (todo barrio a 4 km)</td><td>binaria por candidato</td><td><span class="math">\sum_{a \in N(d)} y_a \ge 1</span></td></tr><tr><td>Turnos (cuadrillas del muelle)</td><td>entera por hora</td><td>cubrir cada hora</td></tr></tbody></table></div></div></section>
+<section><h2>La relajación lineal y por qué una formulación es mejor que otra</h2><div class="prose"><p>Soltar la exigencia de enteros y resolver el problema lineal que queda se llama <b>relajación lineal</b> (<i>linear relaxation</i>). La sección 1 la usó sin nombrarla, y se vuelve un teorema.</p></div><div class="enunciado enunciado-teorema" id="c5-cota"><p class="enunciado-t"><b>Teorema 5.1</b> <span class="nombre">(la relajación es una cota)</span></p><p>En un problema entero de maximización, el valor óptimo de la relajación lineal es mayor o igual que el del problema entero (<span class="math">z_{LP} \ge z_{IP}</span>); en uno de minimización, es menor o igual. Si la solución óptima de la relajación ya es entera, es óptima para el problema entero.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c5-cota">Teorema 5.1</a></summary><p>Toda solución factible del problema entero cumple las restricciones lineales y, además, la integralidad: es factible para la relajación, que solo omite la segunda exigencia. El conjunto factible del problema entero está, pues, contenido en el de la relajación. El máximo sobre un conjunto contenido en otro no puede superar al máximo sobre el conjunto mayor, así que <span class="math">z_{IP} \le z_{LP}</span>. Para la última afirmación: si la solución óptima <span class="math">x^*</span> de la relajación es entera, es factible para el problema entero y vale <span class="math">z_{LP}</span>; como ninguna factible del entero supera <span class="math">z_{LP}</span>, <span class="math">x^*</span> es óptima para él. En minimización el argumento es el mismo con las desigualdades invertidas. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Para la compra de camiones, <span class="math">z_{LP} = 41{,}25</span> y <span class="math">z_{IP} = 40</span>: la <b>brecha</b> (<i>gap</i>) de la relajación es 1,25, un 3,1 % del óptimo. Con la mochila, 98 contra 96. Con la localización de almacenes, la cifra depende de cómo se escriba el modelo, y eso lleva al punto de la sección.</p><p><b>Dos formulaciones del mismo problema</b> (<i>formulation</i>) tienen exactamente los mismos puntos enteros factibles, pero pueden tener relajaciones muy distintas. Una formulación es <b>mejor</b> cuanto más se parece su relajación a la <b>envolvente convexa</b> (<i>convex hull</i>) de los puntos enteros, que es el polígono más pequeño que los contiene a todos. Si la relajación fuera exactamente esa envolvente, su óptimo sería un vértice entero y el símplex resolvería el problema entero sin ramificar. Para la compra de camiones, la envolvente de los 25 puntos enteros factibles es el cuadrilátero con vértices <span class="math">(0, 0)</span>, <span class="math">(5, 0)</span>, <span class="math">(3, 3)</span> y <span class="math">(0, 6)</span>, mucho más chico que el polígono original, y su vértice óptimo es el <span class="math">(5, 0)</span> de siempre. Una sola desigualdad más, <span class="math">3G + 2P \le 15</span>, que no quita ningún punto entero, lo logra. El capítulo 6 muestra de dónde sale.</p><p>En la localización, la restricción <span class="math">\sum_d x_{ad} \le K_a y_a</span> es válida pero <b>débil</b>: dice que, en total, un almacén abierto despacha lo que su capacidad permite. En la relajación, <span class="math">y_a</span> puede ser <span class="math">0{,}3</span> y pagar el 30 % del costo fijo para despachar el 30 % de la capacidad. La <b>formulación desagregada</b> (<i>disaggregated</i>, <i>strong</i>) agrega, para cada almacén y cada barrio, <span class="math">x_{ad} \le D_d\,y_a</span>: no se le puede enviar a un barrio más de lo que pide, y <span class="math">y_a</span> debe cubrir al menos la fracción del barrio que más recibe. Son <span class="math">5 \times 8 = 40</span> desigualdades más, y todas son válidas para los enteros porque con <span class="math">y_a = 1</span> solo exigen <span class="math">x_{ad} \le D_d</span>, que ya se cumple. El efecto sobre la cota:</p></div><figure class="fig fig-comparacion" id="05-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 358" style="min-width:760px" role="img" aria-label="Barras con el costo de la relajación lineal de la apertura de almacenes según cómo se escriba el costo fijo: con M = 1.000, 462,9; con M = 150, 1.114; con M igual a la capacidad de cada almacén, 2.446,6; con la formulación desagregada, 2.611,6; y el óptimo entero, 2.704. Las brechas respecto del óptimo son 82,9 %, 58,8 %, 9,5 % y 3,4 %." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s054-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s054-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s054-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s054-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s054-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s054-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA COTA DE LA RELAJACIÓN LINEAL SEGÚN LA FORMULACIÓN (MINIMIZAR: MÁS ALTA ES MEJOR)</text>
+<text x="20" y="76" class="t" text-anchor="start">M enorme (1.000)</text>
+<rect x="270" y="58" width="71.1" height="30" rx="6" class="c-apl"/>
+<text x="351.1" y="78" class="t t-b" text-anchor="start">462,9 USD</text>
+<text x="840" y="78" class="t t-s t-m" text-anchor="end">brecha 82,9 %</text>
+<text x="20" y="132" class="t" text-anchor="start">M = 150 (toda la demanda)</text>
+<rect x="270" y="114" width="171.1" height="30" rx="6" class="c-fis"/>
+<text x="431.1" y="134" class="t t-b" text-anchor="end">1.114 USD</text>
+<text x="840" y="134" class="t t-s t-m" text-anchor="end">brecha 58,8 %</text>
+<text x="20" y="188" class="t" text-anchor="start">M = capacidad de cada almacén</text>
+<rect x="270" y="170" width="375.7" height="30" rx="6" class="c-red"/>
+<text x="635.7" y="190" class="t t-b" text-anchor="end">2.446,6 USD</text>
+<text x="840" y="190" class="t t-s t-m" text-anchor="end">brecha 9,5 %</text>
+<text x="20" y="244" class="t" text-anchor="start">desagregada: x ≤ demanda · y</text>
+<rect x="270" y="226" width="401.1" height="30" rx="6" class="c-enl"/>
+<text x="661.1" y="246" class="t t-b" text-anchor="end">2.611,6 USD</text>
+<text x="840" y="246" class="t t-s t-m" text-anchor="end">brecha 3,4 %</text>
+<text x="20" y="300" class="t t-b" text-anchor="start">óptimo entero</text>
+<rect x="270" y="282" width="415.3" height="30" rx="6" class="c-tra"/>
+<text x="675.3" y="302" class="t t-b" text-anchor="end">2.704,0 USD</text>
+<line x1="685.3" y1="44" x2="685.3" y2="278" class="ln ln-d s-tra"/>
+<text x="20" y="338" class="t t-s t-m" text-anchor="start">Los cinco modelos tienen el mismo óptimo entero (2.704). La brecha es lo que le falta a la cota para llegar a él: menos brecha, menos árbol.</text>
+</svg></div><figcaption><b>La cota de la relajación según la formulación.</b> El costo de la relajación lineal de la apertura de almacenes (el modelo es de minimizar, así que una cota más alta es mejor) con cinco formas de escribir el costo fijo. El óptimo entero, 2.704, es el mismo en todas. La brecha es lo que le falta a la cota para llegar a él.</figcaption></figure><div class="prose"><p>Con <span class="math">M = 1.000</span> la cota es 462,9, el 83 % por debajo del óptimo; con <span class="math">M = 150</span>, 1.114; con <span class="math">M</span> igual a la capacidad de cada almacén, 2.446,6 (9,5 % de brecha); con la formulación desagregada, 2.611,6 (3,4 %). En la última, la relajación abre Centro y San Rafael completos y La Vega al 80 %: está a un paso del óptimo. Esa diferencia se paga en el árbol: en la práctica de la sección 4, con 125 candidatos, la formulación débil necesita 51 nodos y la desagregada 33. La desagregada tiene más restricciones, pero casi siempre gana: una formulación <b>más grande pero más fuerte</b> suele resolverse más rápido.</p><p>La regla de oficio sale de ahí: la mejor <span class="math">M</span> es la más pequeña que sea válida, y si el modelo lo permite, conviene desagregar. Los solucionadores modernos hacen parte de ese trabajo solos (<b>preprocesar</b> o <i>presolve</i>: ajustar la <span class="math">M</span> con las cotas que encuentran, agregar desigualdades válidas), pero un modelo bien escrito parte con ventaja.</p></div></section>
+<section><h2>Por qué es difícil: NP-completitud (la teoría está en Teoría de la computación)</h2><div class="prose"><p>La mochila, la localización y la cobertura tienen pocas variables aquí, y se pueden resolver mirando todas las combinaciones. Con 5 candidatos son 32; con 20, un poco más de un millón (1.048.576); con 40, más de un billón (1.099.511.627.776). Cada candidato que se agrega duplica el trabajo de revisarlos todos. Es el mismo muro del agente viajero.</p><p>Esa dureza no es una impresión: es un teorema de la teoría de la computación. En 1972 Richard Karp mostró que una lista de 21 problemas de decisión son <b>NP-completos</b> (<i>NP-complete</i>), entre ellos la <b>programación entera 0-1</b> (¿hay una solución binaria que cumpla un sistema de desigualdades?), la <b>mochila</b> y la <b>cobertura de conjuntos</b>. NP-completo quiere decir que, si alguno de ellos tuviera un algoritmo en tiempo polinomial, todos los problemas de la clase NP (<i>nondeterministic polynomial time</i>, tiempo polinomial no determinista) lo tendrían, y se sabría que P = NP, la pregunta abierta más famosa de la computación. Qué es la clase NP, qué es una reducción y por qué estos problemas están en la cima se explica en <a href="https://aaramirez.github.io/teoria-de-la-computacion/11-p-y-np.html" target="_blank" rel="noopener">P y NP</a> y en <a href="https://aaramirez.github.io/teoria-de-la-computacion/12-np-completitud.html" target="_blank" rel="noopener">NP-completitud</a>; la localización de instalaciones y las versiones de optimización son <b>NP-difíciles</b> (<i>NP-hard</i>). Aquí basta la consecuencia práctica: <b>no se conoce un algoritmo que resuelva todos los problemas enteros rápido</b>, y se cree que no existe.</p><p>Hay un contraste útil. La programación <b>lineal</b> sí se resuelve en tiempo polinomial: el elipsoide de Khachiyan (1979) y los puntos interiores de Karmarkar (1984) lo garantizan (capítulo 3), y el símplex, aunque en el peor caso es exponencial (el cubo de Klee-Minty), en la práctica es rápido. Agregar la exigencia de integralidad cruza una frontera: de un problema que crece como un polinomio en el tamaño del modelo a uno que crece, en el peor caso, como <span class="math">2^n</span>.</p><p>Esto tiene tres matices. Primero, hay <b>familias fáciles</b>: el transporte y la asignación (capítulo <a href="07-transporte-y-asignacion.html">7</a>) y los flujos en redes (capítulo <a href="08-flujos-y-rutas.html">8</a>) son enteros que se resuelven como lineales, porque su matriz de restricciones es <b>totalmente unimodular</b> (<i>totally unimodular</i>) y todos los vértices son enteros. Segundo, la mochila tiene un algoritmo de programación dinámica «pseudopolinomial» que es práctico si la capacidad es pequeña (capítulo <a href="09-programacion-dinamica.html">9</a>). Tercero, que un problema sea NP-difícil habla del peor caso: HiGHS resolvió 125 candidatos en pocos segundos. El árbol que ramifica y acota, con cotas buenas y cortes, <b>explora poco</b> en problemas con estructura. La dureza aparece cuando el modelo es débil, el problema no tiene estructura que explotar o el tamaño es enorme; y para esos casos, el <a href="13-heuristicas-y-metaheuristicas.html">capítulo 13</a> da soluciones muy buenas sin garantía de ser óptimas.</p><p>Queda por ver cómo hace un solucionador para no revisar los <span class="math">2^n</span> casos. De eso trata el <a href="06-ramificacion-y-acotamiento.html">capítulo 6</a>.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Casi todo solucionador comercial o libre de uso general resuelve programas lineales enteros mixtos: Gurobi (de Gurobi Optimization) y CPLEX (de IBM), comerciales, y SCIP (<i>Solving Constraint Integer Programs</i>), HiGHS y CBC (<i>COIN-OR Branch and Cut</i>; libres, y CBC es el que traía PuLP hasta la versión 3). Se les habla desde un <b>lenguaje de modelado</b> (<i>modeling language</i>): PuLP, Pyomo y OR-Tools (la caja de herramientas de optimización de Google) en Python, JuMP en Julia (el lenguaje de cálculo científico), o AMPL (<i>A Mathematical Programming Language</i>) y GAMS (<i>General Algebraic Modeling System</i>), que son propios. La localización de almacenes y centros de distribución, la selección de proyectos, la cobertura de rutas y el armado de turnos son modelos de esta sección en producción en cadenas de suministro, aerolíneas y servicios públicos. Los solucionadores traen además <b>restricciones indicadoras</b> (<i>indicator constraints</i>: «si <span class="math">y = 1</span> entonces…») que evitan escribir la <span class="math">M</span> a mano, y su registro muestra los nodos, la cota y la brecha que se vieron en la práctica.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Una variable binaria convierte una decisión lógica en una restricción lineal. Con <span class="math">y \in \{0, 1\}</span> se escriben los costos fijos (<span class="math">x \le M\,y</span>), las reglas de «si entonces» (<span class="math">y_A \le y_B</span>), el «al menos uno» y el «a lo sumo <span class="math">k</span>». Redondear la solución lineal <b>no sirve</b>: en la compra de camiones <span class="math">(3{,}75; 2{,}25)</span> se redondea a <span class="math">(4, 2)</span>, que no cabe en el presupuesto, y el óptimo es <span class="math">(5, 0)</span> con 40 palés por viaje. La relajación lineal es una <b>cota</b> (41,25 contra 40), y entre dos formulaciones del mismo problema es mejor la de relajación más ajustada: con <span class="math">M</span> pequeña y restricciones desagregadas, la cota de los almacenes pasa de 463 a 2.612 sobre un óptimo de 2.704. El problema es NP-difícil: no hay promesa de resolver siempre rápido, pero con buenas formulaciones los solucionadores llegan lejos.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>En la compra de camiones, ¿por qué el redondeo <span class="math">(4, 2)</span> de la solución lineal no es un plan válido?</summary><p>Cuesta <span class="math">9 \cdot 4 + 5 \cdot 2 = 46</span> mil USD y el presupuesto es de 45 mil: viola la primera restricción.</p></details><details><summary>Si el redondeo de una solución lineal sale factible, ¿se puede asegurar que es el óptimo entero?</summary><p>No. <span class="math">(3, 3)</span> y <span class="math">(4, 1)</span> son factibles y valen 39 y 37; el óptimo entero, <span class="math">(5, 0)</span>, vale 40. La relajación solo da una cota: 41,25.</p></details><details><summary>Escribe en una desigualdad: «el almacén de Centro solo despacha si está abierto, y no más de 70 palés».</summary><p><span class="math">\sum_d x_{\text{Centro},d} \le 70\,y_{\text{Centro}}</span>, con <span class="math">y_{\text{Centro}} \in \{0, 1\}</span>.</p></details><details><summary>¿Qué restricción dice «si se abre La Vega, entonces se abre San Rafael», y cuál dice «a lo sumo uno de los dos»?</summary><p><span class="math">y_V \le y_R</span> y <span class="math">y_V + y_R \le 1</span>, respectivamente.</p></details><details><summary>Un modelo usa <span class="math">M = 10^6</span> y otro <span class="math">M = 70</span> para la misma capacidad. ¿Cuál tiene la mejor relajación y por qué?</summary><p>El de <span class="math">M = 70</span>: con <span class="math">M = 10^6</span>, <span class="math">y</span> puede valer <span class="math">10^{-6}</span> en la relajación y pagar un costo fijo casi nulo, y la cota queda muy lejos del óptimo; además una tolerancia de integralidad de <span class="math">10^{-6}</span> dejaría pasar un palé gratis.</p></details><details><summary>La relajación lineal de la mochila de un camión vale 98 y el óptimo entero es 96. ¿Puede existir un plan de carga que valga 97?</summary><p>No: ningún plan entero supera el óptimo entero, 96. El 98 es solo un techo; el teorema dice que el óptimo entero no puede pasarlo, no que lo alcance.</p></details><details><summary>Con 30 almacenes candidatos, ¿cuántas combinaciones de abrir o cerrar hay? ¿Por qué eso no prueba que el problema sea difícil por sí solo?</summary><p><span class="math">2^{30} = 1.073.741.824</span>. Contar combinaciones solo da una cota del trabajo de la fuerza bruta; que sea difícil lo establece la NP-completitud, y que se resuelva rápido lo logran las cotas y el árbol (capítulo 6).</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el escalado (<i>scaling</i>) de un modelo y por qué los solucionadores avisan cuando los coeficientes van de <span class="math">10^{-3}</span> a <span class="math">10^{6}</span>?<small>Pista: busca «MIP numerical issues scaling coefficient range».</small></li><li>¿Qué es una formulación extendida (<i>extended formulation</i>) y por qué agregar variables puede dar una relajación más fuerte que la envolvente de la formulación original?<small>Pista: busca «extended formulation integer programming stronger relaxation».</small></li><li>¿Qué es el tiempo pseudopolinomial y por qué la mochila lo tiene aunque sea NP-difícil?<small>Pista: busca «pseudo-polynomial time knapsack dynamic programming».</small></li><li>Cuando un solucionador recibe una restricción indicadora, ¿la traduce internamente a una <span class="math">M</span> o ramifica sobre ella, y cómo decide?<small>Pista: busca «indicator constraint reformulation big-M branching presolve».</small></li><li>Karp trabajó con problemas de decisión («¿hay una solución con costo a lo sumo <span class="math">k</span>?»). ¿Cómo se convierte la mochila, que maximiza, en uno de decisión, y por qué eso no la hace más fácil?<small>Pista: busca «decision version optimization problem NP-hard knapsack».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Integer_programming" target="_blank" rel="noopener">Wikipedia, «Integer programming» <small>definiciones, formulaciones y complejidad, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Facility_location_problem" target="_blank" rel="noopener">Wikipedia, «Facility location problem» <small>la localización de instalaciones con sus variantes, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Karp%27s_21_NP-complete_problems" target="_blank" rel="noopener">Wikipedia, «Karp's 21 NP-complete problems» <small>la lista de 1972, en inglés</small></a><a class="vid" href="https://coin-or.github.io/pulp/" target="_blank" rel="noopener">Documentación de PuLP <small>la biblioteca de modelado de las prácticas, en inglés</small></a><a class="vid" href="https://ergo-code.github.io/HiGHS/" target="_blank" rel="noopener">Documentación de HiGHS <small>el solucionador libre que usa PuLP 4, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html" target="_blank" rel="noopener">Documentación de SciPy: la función milp <small>programación lineal entera mixta desde SciPy, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="05-lab-1"]');
+const $=id=>raiz.querySelector('#e5a-'+id);
+function nf(x,d){
+  d=d==null?0:d;let s=Math.abs(x).toFixed(d);let p=s.split('.');
+  p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (x<0&&Number(s)!==0?'−':'')+p.join(',');
+}
+const ZE=1e-9;
+function esFact(g,p,pres,est){return g>=0&&p>=0&&9*g+5*p<=pres+ZE&&g+p<=est+ZE;}
+function valor(g,p){return 8*g+5*p;}
+// vértices de la región por intersección de pares de rectas
+function vertices(pres,est){
+  const R=[[9,5,pres],[1,1,est],[-1,0,0],[0,-1,0]],V=[];
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+    const [a1,b1,r1]=R[i],[a2,b2,r2]=R[j],det=a1*b2-a2*b1;
+    if(Math.abs(det)<ZE)continue;
+    const x=(r1*b2-r2*b1)/det,y=(a1*r2-a2*r1)/det;
+    if(x>-ZE&&y>-ZE&&9*x+5*y<=pres+ZE&&x+y<=est+ZE&&!V.some(v=>Math.abs(v[0]-x)<1e-7&&Math.abs(v[1]-y)<1e-7))V.push([Math.max(0,x),Math.max(0,y)]);
+  }
+  const cx=V.reduce((s,v)=>s+v[0],0)/V.length,cy=V.reduce((s,v)=>s+v[1],0)/V.length;
+  V.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+  return V;
+}
+for(let k=0;k<=10;k++){
+  $('g').insertAdjacentHTML('beforeend','<option value="'+k+'"'+(k===3?' selected':'')+'>'+k+'</option>');
+  $('p').insertAdjacentHTML('beforeend','<option value="'+k+'"'+(k===3?' selected':'')+'>'+k+'</option>');
+}
+function dibujar(){
+  const pres=+$('pres').value,est=+$('est').value;
+  $('pres-o').textContent=pres;$('est-o').textContent=est;
+  const modo=$('red').value,pg=+$('g').value,pp=+$('p').value;
+  const V=vertices(pres,est);
+  let lp=V.reduce((b,v)=>valor(v[0],v[1])>valor(b[0],b[1])+1e-9?v:b,V[0]);
+  // óptimo entero por enumeración
+  let mejor=null,cuenta=0;
+  for(let g=0;g<=12;g++)for(let p=0;p<=12;p++)if(esFact(g,p,pres,est)){cuenta++;if(!mejor||valor(g,p)>mejor.z)mejor={g,p,z:valor(g,p)};}
+  const f=modo==='cerca'?Math.round:modo==='abajo'?Math.floor:Math.ceil;
+  const rg=f(lp[0]+1e-9),rp=f(lp[1]+1e-9);
+  const rf=esFact(rg,rp,pres,est);
+  const ox=44,oy=398,s=40;
+  const X=g=>ox+g*s,Y=p=>oy-p*s;
+  let h='';
+  for(let g=0;g<=10;g++)h+='<line class="grid" x1="'+X(g)+'" y1="'+Y(0)+'" x2="'+X(g)+'" y2="'+Y(9)+'"/><text x="'+X(g)+'" y="'+(Y(0)+16)+'" text-anchor="middle" class="m" style="font-size:11px">'+g+'</text>';
+  for(let p=0;p<=9;p++)h+='<line class="grid" x1="'+X(0)+'" y1="'+Y(p)+'" x2="'+X(10)+'" y2="'+Y(p)+'"/><text x="'+(X(0)-8)+'" y="'+(Y(p)+4)+'" text-anchor="end" class="m" style="font-size:11px">'+p+'</text>';
+  h+='<line class="eje" x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(10)+'" y2="'+Y(0)+'"/><line class="eje" x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(0)+'" y2="'+Y(9)+'"/>';
+  h+='<text x="'+X(5)+'" y="'+(Y(0)+36)+'" text-anchor="middle" style="font-size:12px" font-weight="700">G: camiones grandes</text>';
+  h+='<text x="14" y="'+Y(4.5)+'" text-anchor="middle" style="font-size:12px" font-weight="700" transform="rotate(-90 14 '+Y(4.5)+')">P: camiones pequeños</text>';
+  h+='<polygon points="'+V.map(v=>X(v[0])+','+Y(v[1])).join(' ')+'" style="fill:var(--c-red);fill-opacity:.18;stroke:var(--c-red);stroke-width:1.6"/>';
+  // curva de nivel del óptimo entero
+  if(mejor){const p2=Math.min(9,mejor.z/5),g2=(mejor.z-5*p2)/8;h+='<line x1="'+X(mejor.z/8)+'" y1="'+Y(0)+'" x2="'+X(g2)+'" y2="'+Y(p2)+'" style="stroke:var(--c-fis);stroke-width:1.5;stroke-dasharray:5 4"/>';}
+  for(let g=0;g<=12;g++)for(let p=0;p<=12;p++)if(esFact(g,p,pres,est))h+='<circle cx="'+X(g)+'" cy="'+Y(p)+'" r="3.6" style="fill:var(--c-enl)"/>';
+  if(mejor)h+='<circle cx="'+X(mejor.g)+'" cy="'+Y(mejor.p)+'" r="9" style="fill:none;stroke:var(--c-fis);stroke-width:2.6"/><text x="'+(X(mejor.g)+13)+'" y="'+(Y(mejor.p)-9)+'" style="font-size:12px;fill:var(--c-fis)" font-weight="700">óptimo entero ('+mejor.g+', '+mejor.p+'): '+mejor.z+'</text>';
+  h+='<path d="M'+(X(lp[0])-8)+' '+Y(lp[1])+'L'+X(lp[0])+' '+(Y(lp[1])-8)+'L'+(X(lp[0])+8)+' '+Y(lp[1])+'L'+X(lp[0])+' '+(Y(lp[1])+8)+'Z" style="fill:var(--c-tra)"/>';
+  h+='<text x="'+(X(lp[0])-12)+'" y="'+(Y(lp[1])-10)+'" text-anchor="end" style="font-size:12px;fill:var(--c-tra)" font-weight="700">lineal ('+nf(lp[0],2)+'; '+nf(lp[1],2)+'): '+nf(valor(lp[0],lp[1]),2)+'</text>';
+  // redondeo
+  const cx=X(rg),cy=Y(rp);
+  if(rf)h+='<circle cx="'+cx+'" cy="'+cy+'" r="7" style="fill:none;stroke:var(--warm);stroke-width:2.6"/>';
+  else h+='<path d="M'+(cx-7)+' '+(cy-7)+'L'+(cx+7)+' '+(cy+7)+'M'+(cx+7)+' '+(cy-7)+'L'+(cx-7)+' '+(cy+7)+'" style="stroke:var(--warm);stroke-width:3"/>';
+  h+='<text x="'+(cx+11)+'" y="'+(cy+16)+'" style="font-size:12px;fill:var(--warm)" font-weight="700">redondeo ('+rg+', '+rp+')'+(rf?'':' infactible')+'</text>';
+  // propuesta del lector
+  const pf=esFact(pg,pp,pres,est);
+  h+='<rect x="'+(X(pg)-6)+'" y="'+(Y(pp)-6)+'" width="12" height="12" style="fill:none;stroke:var(--accent);stroke-width:2.4"'+(pf?'':' stroke-dasharray="3 2"')+'/>';
+  $('svg').innerHTML=h;
+  const fmt=(g,p)=>'('+nf(g,Number.isInteger(g)?0:2)+(Number.isInteger(g)&&Number.isInteger(p)?', ':'; ')+nf(p,Number.isInteger(p)?0:2)+')';
+  let m='La solución lineal es '+fmt(lp[0],lp[1])+' con z = '+nf(valor(lp[0],lp[1]),2)+'. ';
+  const nombre={cerca:'al entero más cercano',abajo:'hacia abajo',arriba:'hacia arriba'}[modo];
+  m+='Redondeada '+nombre+' da ('+rg+', '+rp+'): ';
+  if(rf){
+    const zr=valor(rg,rp);
+    m+='factible, con z = '+nf(zr,0)+(mejor&&zr<mejor.z?', '+nf(mejor.z-zr,0)+' menos que el óptimo entero':', igual al óptimo entero')+'. ';
+  }else{
+    const exceso=[];
+    if(9*rg+5*rp>pres+ZE)exceso.push('cuesta '+(9*rg+5*rp)+' mil y el presupuesto es '+pres+' mil');
+    if(rg+rp>est+ZE)exceso.push('ocupa '+(rg+rp)+' plazas y hay '+est);
+    m+='infactible ('+exceso.join(' y ')+'). ';
+  }
+  if(mejor)m+='El óptimo entero es ('+mejor.g+', '+mejor.p+') con z = '+nf(mejor.z,0)+', entre '+cuenta+' puntos enteros factibles; la solución lineal sobrestima en '+nf(valor(lp[0],lp[1])-mejor.z,2)+'. ';
+  m+='Tu propuesta ('+pg+', '+pp+'): '+(pf?'factible, z = '+nf(valor(pg,pp),0):'infactible')+'.';
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+['pres','est','red','g','p'].forEach(k=>$(k).addEventListener('input',dibujar));
+dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="05-lab-2"]');
+const $=id=>raiz.querySelector('#e5b-'+id);
+function nf(x,d){
+  d=d==null?0:d;let s=Math.abs(x).toFixed(d);let p=s.split('.');
+  p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (x<0&&Number(s)!==0?'−':'')+p.join(',');
+}
+const BAR=['C','P','M','V','D','R','E','B'];
+const NOM={C:'Centro',P:'Puerto',M:'Mirador',V:'La Vega',D:'El Prado',R:'San Rafael',E:'Los Cedros',B:'Bellavista'};
+const XY={P:[90,70],M:[290,130],B:[610,70],R:[470,210],C:[130,230],V:[290,290],D:[170,390],E:[490,390]};
+const DEM={C:30,P:14,M:21,V:14,D:21,R:14,E:18,B:18};
+const AV=[['C','P',3],['C','M',2],['C','V',4],['C','D',5],['P','M',4],['P','B',6],['M','V',3],['V','D',2],['V','R',4],['D','E',3],['R','E',5],['R','B',2],['E','B',6],['M','R',7]];
+const CAND={P:[900,60],V:[700,50],B:[600,40],C:[1000,70],R:[500,40]};
+const ORDEN=['P','V','B','C','R'];
+const COL={P:'--c-fis',V:'--c-enl',B:'--c-tra',C:'--c-red',R:'--c-apl'};
+// Floyd-Warshall con ruta
+const D={},SIG={};
+BAR.forEach(a=>{D[a]={};SIG[a]={};BAR.forEach(b=>{D[a][b]=a===b?0:1e9;SIG[a][b]=null;});});
+AV.forEach(([a,b,k])=>{D[a][b]=k;D[b][a]=k;SIG[a][b]=b;SIG[b][a]=a;});
+BAR.forEach(k=>BAR.forEach(i=>BAR.forEach(j=>{if(D[i][k]+D[k][j]<D[i][j]){D[i][j]=D[i][k]+D[k][j];SIG[i][j]=SIG[i][k];}})));
+function ruta(a,b){const r=[a];let u=a;while(u!==b){u=SIG[u][b];r.push(u);}return r;}
+// transporte de costo mínimo por caminos de aumento (Bellman-Ford sobre la red residual)
+function transporte(abiertos){
+  const n=abiertos.length;if(!n)return null;
+  const cap=abiertos.reduce((s,a)=>s+CAND[a][1],0);
+  if(cap<150)return {cap};
+  const S=0,T=n+BAR.length+1,N=T+1,E=[];
+  function arco(u,v,c,w){E.push({u,v,c,w,f:0});E.push({u:v,v:u,c:0,w:-w,f:0});}
+  abiertos.forEach((a,i)=>arco(S,1+i,CAND[a][1],0));
+  abiertos.forEach((a,i)=>BAR.forEach((d,j)=>arco(1+i,1+n+j,1e9,2*D[a][d])));
+  BAR.forEach((d,j)=>arco(1+n+j,T,DEM[d],0));
+  let total=0,costo=0;
+  for(;;){
+    const dist=new Array(N).fill(1e18),prev=new Array(N).fill(-1);dist[S]=0;
+    for(let it=0;it<N;it++){let cambio=false;
+      E.forEach((e,k)=>{if(e.c-e.f>0&&dist[e.u]+e.w<dist[e.v]-1e-9){dist[e.v]=dist[e.u]+e.w;prev[e.v]=k;cambio=true;}});
+      if(!cambio)break;}
+    if(dist[T]>=1e17)break;
+    let q=1e9,v=T;while(v!==S){const e=E[prev[v]];q=Math.min(q,e.c-e.f);v=e.u;}
+    v=T;while(v!==S){const k=prev[v];E[k].f+=q;E[k^1].f-=q;v=E[k].u;}
+    total+=q;costo+=q*dist[T];
+  }
+  const env={};
+  abiertos.forEach((a,i)=>BAR.forEach((d,j)=>{const e=E.find(x=>x.u===1+i&&x.v===1+n+j);if(e&&e.f>0){(env[a]=env[a]||{})[d]=e.f;}}));
+  return {cap,total,costo,env};
+}
+function fijo(abiertos,m){return abiertos.reduce((s,a)=>s+CAND[a][0]*m,0);}
+// los 31 conjuntos
+function todos(m){
+  const L=[];
+  for(let mask=1;mask<32;mask++){
+    const S=ORDEN.filter((a,i)=>mask>>i&1),t=transporte(S);
+    if(t&&t.total===150)L.push({S,tot:fijo(S,m)+t.costo,fijo:fijo(S,m),tr:t.costo});
+  }
+  L.sort((a,b)=>a.tot-b.tot||a.S.length-b.S.length);
+  return L;
+}
+const caja=$('cand');
+ORDEN.forEach(a=>{
+  caja.insertAdjacentHTML('beforeend','<label><input type="checkbox" value="'+a+'"'+(['P','V','B'].includes(a)?' checked':'')+'><span>'+NOM[a]+'<small id="e5b-c-'+a+'"></small></span></label>');
+});
+function marcados(){return ORDEN.filter(a=>caja.querySelector('input[value="'+a+'"]').checked);}
+function poner(S){ORDEN.forEach(a=>{caja.querySelector('input[value="'+a+'"]').checked=S.includes(a);});dibujar();}
+function dibujar(){
+  const m=+$('mult').value,S=marcados();
+  ORDEN.forEach(a=>{$('c-'+a).textContent=nf(CAND[a][0]*m)+' USD/día · '+CAND[a][1]+' palés';});
+  const L=todos(m),mejor=L[0],t=transporte(S);
+  let h='';
+  AV.forEach(([a,b,k])=>{
+    const [x1,y1]=XY[a],[x2,y2]=XY[b],nx=-(y2-y1),ny=x2-x1,nn=Math.hypot(nx,ny);
+    h+='<line x1="'+x1+'" y1="'+(y1+14)+'" x2="'+x2+'" y2="'+(y2+14)+'" style="stroke:var(--line);stroke-width:2.2"/>';
+    h+='<text x="'+(x1+(x2-x1)*.6+nx/nn*10)+'" y="'+(y1+(y2-y1)*.6+18+ny/nn*10)+'" text-anchor="middle" class="m" style="font-size:10px">'+k+' km</text>';
+  });
+  let flujos={};
+  if(t&&t.env){
+    Object.keys(t.env).forEach(a=>Object.keys(t.env[a]).forEach(d=>{
+      const r=ruta(a,d);
+      for(let i=0;i<r.length-1;i++){const key=r[i]+r[i+1];(flujos[key]=flujos[key]||{u:r[i],w:r[i+1],q:0,por:{}});flujos[key].q+=t.env[a][d];flujos[key].por[a]=(flujos[key].por[a]||0)+t.env[a][d];}
+    }));
+    Object.values(flujos).forEach(f=>{
+      const [x1,y1]=XY[f.u],[x2,y2]=XY[f.w],dx=x2-x1,dy=y2-y1,n=Math.hypot(dx,dy);
+      const dom=Object.keys(f.por).reduce((b,a)=>f.por[a]>f.por[b]?a:b);
+      const sx=x1+dx/n*44,sy=y1+14+dy/n*28,ex=x2-dx/n*48,ey=y2+14-dy/n*30,w=2+f.q/5;
+      h+='<line x1="'+sx+'" y1="'+sy+'" x2="'+ex+'" y2="'+ey+'" style="stroke:var('+COL[dom]+');stroke-width:'+w+';stroke-linecap:round;opacity:.85"/>';
+      const ang=Math.atan2(ey-sy,ex-sx),ah=7+w/2;
+      h+='<polygon points="'+ex+','+ey+' '+(ex-ah*Math.cos(ang-.5))+','+(ey-ah*Math.sin(ang-.5))+' '+(ex-ah*Math.cos(ang+.5))+','+(ey-ah*Math.sin(ang+.5))+'" style="fill:var('+COL[dom]+')"/>';
+      h+='<text x="'+(sx+(ex-sx)*.38)+'" y="'+(sy+(ey-sy)*.38-6)+'" text-anchor="middle" style="font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:4px;fill:var('+COL[dom]+')">'+f.q+'</text>';
+    });
+  }
+  BAR.forEach(b=>{
+    const [x,y0]=XY[b],y=y0+14,abierto=S.includes(b),cand=ORDEN.includes(b);
+    if(abierto){
+      h+='<rect x="'+(x-48)+'" y="'+(y-24)+'" width="96" height="48" rx="10" style="fill:var('+COL[b]+'-s);stroke:var('+COL[b]+');stroke-width:3"/>';
+      h+='<text x="'+x+'" y="'+(y-4)+'" text-anchor="middle" style="font-size:13px" font-weight="700">'+NOM[b]+'</text>';
+      h+='<text x="'+x+'" y="'+(y+14)+'" text-anchor="middle" class="m" style="font-size:10px">'+nf(CAND[b][0]*m)+' USD · '+CAND[b][1]+' palés</text>';
+    }else{
+      h+='<rect x="'+(x-38)+'" y="'+(y-17)+'" width="76" height="34" rx="17" style="fill:var(--card);stroke:'+(cand?'var('+COL[b]+')':'var(--line)')+';stroke-width:'+(cand?1.6:1.2)+(cand?';stroke-dasharray:4 3':'')+'"/>';
+      h+='<text x="'+x+'" y="'+(y-2)+'" text-anchor="middle" style="font-size:11px" font-weight="700">'+NOM[b]+'</text>';
+      h+='<text x="'+x+'" y="'+(y+11)+'" text-anchor="middle" class="m" style="font-size:10px">pide '+DEM[b]+'</text>';
+    }
+  });
+  $('svg').innerHTML=h;
+  $('leg').innerHTML=ORDEN.map(a=>'<span><i style="background:var('+COL[a]+')"></i>'+NOM[a]+'</span>').join('')+'<span>borde punteado: candidato cerrado</span>';
+  let msg;
+  if(!S.length){msg='No hay ningún almacén abierto: marca al menos uno.';}
+  else if(t.total!==150){msg='Infactible: los almacenes abiertos suman '+t.cap+' palés por día y las tiendas piden 150. Abre más capacidad.';}
+  else{
+    const tot=fijo(S,m)+t.costo;
+    msg='Abiertos: '+S.map(a=>NOM[a]).join(', ')+'. Costo fijo '+nf(fijo(S,m))+' + transporte '+nf(t.costo)+' = '+nf(tot)+' USD por día. ';
+    const dif=tot-mejor.tot;
+    msg+=dif<0.5?'Es el mejor de los '+L.length+' conjuntos factibles.':'El mejor conjunto ('+mejor.S.map(a=>NOM[a]).join(', ')+') cuesta '+nf(mejor.tot)+': tu elección gasta '+nf(dif)+' más.';
+  }
+  $('out').innerHTML='<span>'+msg+'</span>';
+  $('top').innerHTML='<div>Los cinco mejores de '+L.length+' conjuntos factibles (de 31 posibles):</div>'+L.slice(0,5).map((r,i)=>{
+    const igual=r.S.length===S.length&&r.S.every(a=>S.includes(a));
+    return '<div>'+(i+1)+'. '+(igual?'<b>':'')+r.S.map(a=>NOM[a]).join(', ')+': '+nf(r.tot)+' USD ('+nf(r.fijo)+' fijo + '+nf(r.tr)+' transporte)'+(igual?'</b>':'')+'</div>';
+  }).join('');
+}
+caja.addEventListener('change',dibujar);
+$('mult').addEventListener('change',dibujar);
+$('mejor').addEventListener('click',()=>poner(todos(+$('mult').value)[0].S));
+$('actual').addEventListener('click',()=>poner(['P','V','B']));
+$('todos').addEventListener('click',()=>poner(ORDEN.slice()));
+dibujar();
+})();
+</script>
+</body>
+</html>

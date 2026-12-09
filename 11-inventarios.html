@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventarios · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="inventarios">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 11 DE 14</span><h1>Modelos de inventario</h1><p class="lede">Una tienda vende 10 cajas de Caja Hogar por día. Si pide una caja cada vez, paga 120.000 USD al año en pedidos; si pide el año entero de una sola vez, paga 7.250 USD, casi todo por guardar la mercancía. Entre los dos extremos hay un lote que cuesta lo menos posible: 200 cajas, 1.200 USD al año, y una fórmula de raíz cuadrada que lo encuentra en un renglón. Este capítulo la demuestra, agrega el cuándo pedir (el punto de reorden, *reorder point*, y las existencias de seguridad cuando la demanda es incierta) y termina con el vendedor de periódicos, que decide cuánto hornear sin saber cuánto se va a vender.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Costos de pedir, de mantener y de quedarse sin existencias</h2><div class="prose"><p>Hasta aquí casi todas las decisiones del curso se resolvieron de una vez (la excepción es la programación dinámica del capítulo <a href="09-programacion-dinamica.html">9</a>, que decide por etapas). El <b>inventario</b> (<i>inventory</i>) es la decisión que se repite sin parar: cada día alguien tiene que decidir si hay mercancía suficiente en el estante, y de vez en cuando, si pedir más. En la distribuidora el problema aparece en cada tienda clienta. Una tienda de barrio vende cada día algunas cajas de la <b>Caja Hogar</b>, la caja surtida que se arma en el almacén de Puerto (capítulo <a href="01-modelar-decisiones.html">1</a>), y debe decidir <b>cuánto pedir</b> cada vez y <b>cuándo pedir</b>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en la despensa de tu casa y en el arroz. Si vas al supermercado cada vez que se acaba un kilo, pierdes la tarde entera cada semana: el viaje es lo caro. Si compras arroz para todo el año, ya no viajas, pero el arroz ocupa un armario, se llena de gorgojos y el dinero queda parado en la bolsa. Ninguna de las dos cosas es sensata, y la cantidad razonable está en medio. Y hay un tercer miedo: llegar a la cocina el domingo, con invitados, y descubrir que no queda ni un grano.</p></div><div class="prose"><p>Esas tres preocupaciones son los tres costos de todo modelo de inventario.</p><ul><li>El <b>costo de pedir</b> (<i>ordering cost</i>, <span class="math">S</span>) se paga una vez por pedido, sin importar cuántas cajas lleguen: el papeleo, el flete mínimo, la recepción y el conteo. En la tienda son 50 USD por pedido.</li><li>El <b>costo de mantener</b> (<i>holding cost</i>, <span class="math">H</span>) se paga por cada caja que está en el estante durante un tiempo: el dinero inmovilizado, el espacio, el seguro y las mermas. En la tienda son 6 USD por caja y por año.</li><li>El <b>costo de faltante</b> (<i>shortage cost</i>) se paga cuando un cliente llega y no hay: la venta que se pierde y, a veces, el cliente que no vuelve. Es el más difícil de medir, y por eso este capítulo lo trata de dos maneras: con un <b>nivel de servicio</b> (<i>service level</i>) que se fija (secciones 4 y 6) y con un costo explícito por pieza (sección 5).</li></ul></div><figure class="fig fig-esquema" id="11-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 420" style="min-width:760px" role="img" aria-label="Los tres costos de un inventario. Una tienda pide la Caja Hogar a un almacén y la vende a sus clientes. Pedir cuesta 50 USD cada vez, sin importar el tamaño del pedido. Mantener una caja cuesta 6 USD al año. Quedarse sin cajas pierde la venta y a veces al cliente. Pedir y mantener se mueven en sentido contrario, y el lote óptimo los equilibra." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m111-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m111-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m111-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m111-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m111-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m111-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m111-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UNA TIENDA, UNA CAJA Y TRES COSTOS</text>
+<rect x="30" y="60" width="190" height="70" rx="6" class="c-fis"/>
+<text x="125" y="90" class="t t-b" text-anchor="middle">Almacén</text>
+<text x="125" y="110" class="t t-s" text-anchor="middle">de la distribuidora</text>
+<rect x="335" y="60" width="190" height="70" rx="6" class="c-enl"/>
+<text x="430" y="90" class="t t-b" text-anchor="middle">Estante de la tienda</text>
+<text x="430" y="110" class="t t-s" text-anchor="middle">inventario de Caja Hogar</text>
+<rect x="640" y="60" width="190" height="70" rx="6" class="caja"/>
+<text x="735" y="90" class="t t-b" text-anchor="middle">Clientes</text>
+<text x="735" y="110" class="t t-s" text-anchor="middle">10 cajas por día</text>
+<line x1="220" y1="95" x2="335" y2="95" class="ln s-fis" style="stroke-width:2.4" marker-end="url(#m111-fis)"/>
+<text x="278" y="84" class="t t-s" text-anchor="middle">pedido de Q cajas</text>
+<text x="278" y="118" class="t t-s t-m" text-anchor="middle">tarda L días</text>
+<line x1="525" y1="95" x2="640" y2="95" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#m111-enl)"/>
+<text x="583" y="84" class="t t-s" text-anchor="middle">ventas</text>
+<rect x="30" y="170" width="240" height="170" rx="6" class="c-apl"/>
+<text x="44" y="196" class="t t-b k-apl" text-anchor="start">COSTO DE PEDIR (S)</text>
+<text x="44" y="224" class="t t-s" text-anchor="start">50 USD cada vez que se pide</text>
+<text x="44" y="245" class="t t-s" text-anchor="start">papeleo, transporte y recepción</text>
+<text x="44" y="266" class="t t-s" text-anchor="start">no depende de cuántas cajas llegan</text>
+<text x="44" y="287" class="t t-s t-b" text-anchor="start">→ conviene pedir pocas veces:</text>
+<text x="44" y="308" class="t t-s t-b" text-anchor="start">lotes grandes</text>
+<rect x="310" y="170" width="240" height="170" rx="6" class="c-enl"/>
+<text x="324" y="196" class="t t-b k-enl" text-anchor="start">COSTO DE MANTENER (H)</text>
+<text x="324" y="224" class="t t-s" text-anchor="start">6 USD por caja y por año</text>
+<text x="324" y="245" class="t t-s" text-anchor="start">capital parado, espacio y mermas</text>
+<text x="324" y="266" class="t t-s" text-anchor="start">crece con el inventario medio, Q/2</text>
+<text x="324" y="287" class="t t-s t-b" text-anchor="start">→ conviene tener poco:</text>
+<text x="324" y="308" class="t t-s t-b" text-anchor="start">lotes pequeños</text>
+<rect x="590" y="170" width="240" height="170" rx="6" class="c-red"/>
+<text x="604" y="196" class="t t-b k-red" text-anchor="start">COSTO DE FALTAR</text>
+<text x="604" y="224" class="t t-s" text-anchor="start">la venta perdida y, a veces,</text>
+<text x="604" y="245" class="t t-s" text-anchor="start">el cliente que no vuelve</text>
+<text x="604" y="266" class="t t-s" text-anchor="start">difícil de medir en dinero:</text>
+<text x="604" y="287" class="t t-s" text-anchor="start">se controla con un nivel de servicio</text>
+<text x="604" y="308" class="t t-s t-b" text-anchor="start">→ un colchón de seguridad</text>
+<text x="430" y="378" class="t t-b" text-anchor="middle">Pedir y mantener se mueven en sentido contrario: el lote óptimo los equilibra (Q* = 200).</text>
+<text x="430" y="398" class="t t-s t-m" text-anchor="middle">La falta se trata aparte: no se minimiza, se fija con un nivel de servicio.</text>
+</svg></div><figcaption><b>Una tienda, una caja y tres costos.</b> El almacén entrega pedidos de <span class="math">Q</span> cajas, que tardan <span class="math">L</span> días; la tienda las vende a 10 cajas por día. Cada costo empuja en una dirección: pedir poco a poco (lotes pequeños) encarece los pedidos, y pedir todo junto (lotes grandes) encarece el estante. El de faltar se controla aparte, con un colchón de seguridad.</figcaption></figure><div class="prose"><p>El resto del capítulo usa los datos de una sola tienda y un solo producto: demanda <span class="math">D = 2.400</span> cajas al año, que son 10 por día en 240 días hábiles; <span class="math">S = 50</span> USD por pedido; <span class="math">H = 6</span> USD por caja y por año. El precio de compra de la caja no aparece en las comparaciones porque, sin descuentos por cantidad, se paga lo mismo con cualquier tamaño de lote: <span class="math">2.400</span> cajas cuestan lo mismo en un pedido o en doce.</p></div></section>
+<section><h2>El lote económico de Harris (1913) y su fórmula de raíz cuadrada</h2><div class="prose"><p>El primer modelo, el más antiguo y todavía el más usado, es el del <b>lote económico de pedido</b> (<i>economic order quantity</i>, EOQ). Lo publicó Ford W. Harris en 1913, en una revista de administración de fábricas, y lo popularizó R. H. Wilson en 1934, por lo que también se llama fórmula de Wilson. Parte de cuatro supuestos:</p><ol class="steps"><li><span>La demanda es constante y conocida: <span class="math">D</span> cajas al año, a un ritmo uniforme.</span></li><li><span>La entrega es instantánea (o tarda un tiempo conocido, que se trata en la sección siguiente).</span></li><li><span>No se permiten faltantes: cada pedido llega justo cuando el estante se vacía.</span></li><li><span>Los costos <span class="math">S</span> y <span class="math">H</span> son constantes: no dependen del tamaño del lote.</span></li></ol><p>Con estos supuestos el inventario dibuja una <b>sierra</b>: sube de golpe a <span class="math">Q</span> cuando llega el pedido, baja en línea recta hasta cero y vuelve a subir. El inventario medio es <span class="math">Q/2</span> (la mitad entre <span class="math">Q</span> y 0), y se hacen <span class="math">D/Q</span> pedidos al año. El costo anual es la suma de los dos que se mueven:</p><div class="math-display">C(Q) = \underbrace{\frac{D}{Q}\,S}_{\text{pedir}} + \underbrace{\frac{Q}{2}\,H}_{\text{mantener}}</div><p>Con la Caja Hogar:</p><div class="tbl"><table><thead><tr><th>Lote <span class="math">Q</span></th><th>Pedidos al año</th><th>Pedir</th><th>Mantener</th><th>Total</th></tr></thead><tbody><tr><td>100</td><td>24</td><td>1.200</td><td>300</td><td>1.500</td></tr><tr><td>150</td><td>16</td><td>800</td><td>450</td><td>1.250</td></tr><tr><td><b>200</b></td><td><b>12</b></td><td><b>600</b></td><td><b>600</b></td><td><b>1.200</b></td></tr><tr><td>300</td><td>8</td><td>400</td><td>900</td><td>1.300</td></tr><tr><td>400</td><td>6</td><td>300</td><td>1.200</td><td>1.500</td></tr></tbody></table></div><p>El costo de pedir baja al crecer <span class="math">Q</span> (una hipérbola) y el de mantener sube (una recta), de modo que el total tiene un valle, y el mínimo está justo donde las dos curvas se cruzan.</p></div><figure class="fig fig-comparacion" id="11-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:760px" role="img" aria-label="Costo anual de la Caja Hogar según el tamaño del lote Q, con demanda de 2.400 cajas al año, 50 USD por pedido y 6 USD por caja y año. El costo de pedir baja con Q, el de mantener sube, y el total tiene su mínimo en Q igual a 200 con 1.200 USD. Con Q igual a 100 cuesta 1.500, con 150 cuesta 1.250, con 300 cuesta 1.300 y con 400 cuesta 1.500." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m112-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m112-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m112-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m112-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m112-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m112-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m112-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">COSTO ANUAL DE LA CAJA HOGAR SEGÚN EL TAMAÑO DEL LOTE</text>
+<line x1="90" y1="360" x2="800" y2="360" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="82" y="364" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="90" y1="287.5" x2="800" y2="287.5" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="82" y="291.5" class="t t-s t-m" text-anchor="end">500</text>
+<line x1="90" y1="215" x2="800" y2="215" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="82" y="219" class="t t-s t-m" text-anchor="end">1.000</text>
+<line x1="90" y1="142.5" x2="800" y2="142.5" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="82" y="146.5" class="t t-s t-m" text-anchor="end">1.500</text>
+<line x1="90" y1="70" x2="800" y2="70" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="82" y="74" class="t t-s t-m" text-anchor="end">2.000</text>
+<line x1="90" y1="360" x2="90" y2="365" class="ln"/>
+<text x="90" y="380" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="168.889" y1="360" x2="168.889" y2="365" class="ln"/>
+<text x="168.889" y="380" class="t t-s t-m" text-anchor="middle">50</text>
+<line x1="247.778" y1="360" x2="247.778" y2="365" class="ln"/>
+<text x="247.778" y="380" class="t t-s t-m" text-anchor="middle">100</text>
+<line x1="326.667" y1="360" x2="326.667" y2="365" class="ln"/>
+<text x="326.667" y="380" class="t t-s t-m" text-anchor="middle">150</text>
+<line x1="405.556" y1="360" x2="405.556" y2="365" class="ln"/>
+<text x="405.556" y="380" class="t t-s t-m" text-anchor="middle">200</text>
+<line x1="484.444" y1="360" x2="484.444" y2="365" class="ln"/>
+<text x="484.444" y="380" class="t t-s t-m" text-anchor="middle">250</text>
+<line x1="563.333" y1="360" x2="563.333" y2="365" class="ln"/>
+<text x="563.333" y="380" class="t t-s t-m" text-anchor="middle">300</text>
+<line x1="642.222" y1="360" x2="642.222" y2="365" class="ln"/>
+<text x="642.222" y="380" class="t t-s t-m" text-anchor="middle">350</text>
+<line x1="721.111" y1="360" x2="721.111" y2="365" class="ln"/>
+<text x="721.111" y="380" class="t t-s t-m" text-anchor="middle">400</text>
+<line x1="800" y1="360" x2="800" y2="365" class="ln"/>
+<text x="800" y="380" class="t t-s t-m" text-anchor="middle">450</text>
+<line x1="90" y1="360" x2="800" y2="360" class="ln"/>
+<line x1="90" y1="360" x2="90" y2="70" class="ln"/>
+<text x="445" y="400" class="t t-s t-m" text-anchor="middle">tamaño del lote Q (cajas por pedido)</text>
+<text x="82" y="60" class="t t-s t-m" text-anchor="end">USD al año</text>
+<path d="M200.4 111.4 L208.0 127.4 L215.6 141.5 L223.2 153.9 L230.8 165.0 L238.4 175.0 L246.0 184.0 L253.6 192.2 L261.2 199.6 L268.7 206.4 L276.3 212.7 L283.9 218.4 L291.5 223.8 L299.1 228.7 L306.7 233.3 L314.3 237.6 L321.9 241.6 L329.5 245.4 L337.1 248.9 L344.6 252.2 L352.2 255.3 L359.8 258.3 L367.4 261.0 L375.0 263.7 L382.6 266.2 L390.2 268.5 L397.8 270.8 L405.4 272.9 L412.9 275.0 L420.5 276.9 L428.1 278.8 L435.7 280.6 L443.3 282.3 L450.9 283.9 L458.5 285.5 L466.1 287.0 L473.7 288.4 L481.2 289.8 L488.8 291.2 L496.4 292.5 L504.0 293.7 L511.6 294.9 L519.2 296.0 L526.8 297.1 L534.4 298.2 L542.0 299.3 L549.6 300.3 L557.1 301.2 L564.7 302.2 L572.3 303.1 L579.9 304.0 L587.5 304.8 L595.1 305.6 L602.7 306.5 L610.3 307.2 L617.9 308.0 L625.4 308.7 L633.0 309.4 L640.6 310.1 L648.2 310.8 L655.8 311.5 L663.4 312.1 L671.0 312.7 L678.6 313.4 L686.2 313.9 L693.7 314.5 L701.3 315.1 L708.9 315.6 L716.5 316.2 L724.1 316.7 L731.7 317.2 L739.3 317.7 L746.9 318.2 L754.5 318.7 L762.1 319.2 L769.6 319.6 L777.2 320.1 L784.8 320.5 L792.4 320.9 L800.0 321.3" class="ln s-apl" style="fill:none;stroke-width:2.2"/>
+<path d="M90.0 360.0 L127.4 349.7 L164.7 339.4 L202.1 329.1 L239.5 318.8 L276.8 308.5 L314.2 298.2 L351.6 287.9 L388.9 277.6 L426.3 267.3 L463.7 257.0 L501.1 246.7 L538.4 236.4 L575.8 226.1 L613.2 215.8 L650.5 205.5 L687.9 195.2 L725.3 184.9 L762.6 174.6 L800.0 164.2" class="ln s-enl" style="fill:none;stroke-width:2.2"/>
+<path d="M200.4 81.0 L208.0 94.9 L215.6 106.8 L223.2 117.2 L230.8 126.2 L238.4 134.1 L246.0 141.0 L253.6 147.1 L261.2 152.4 L268.7 157.1 L276.3 161.3 L283.9 165.0 L291.5 168.2 L299.1 171.1 L306.7 173.6 L314.3 175.8 L321.9 177.7 L329.5 179.3 L337.1 180.8 L344.6 182.0 L352.2 183.0 L359.8 183.9 L367.4 184.6 L375.0 185.1 L382.6 185.5 L390.2 185.8 L397.8 185.9 L405.4 186.0 L412.9 186.0 L420.5 185.8 L428.1 185.6 L435.7 185.3 L443.3 184.9 L450.9 184.4 L458.5 183.9 L466.1 183.3 L473.7 182.7 L481.2 182.0 L488.8 181.2 L496.4 180.4 L504.0 179.5 L511.6 178.6 L519.2 177.7 L526.8 176.7 L534.4 175.7 L542.0 174.6 L549.6 173.6 L557.1 172.4 L564.7 171.3 L572.3 170.1 L579.9 168.9 L587.5 167.7 L595.1 166.4 L602.7 165.1 L610.3 163.8 L617.9 162.5 L625.4 161.1 L633.0 159.7 L640.6 158.3 L648.2 156.9 L655.8 155.5 L663.4 154.0 L671.0 152.6 L678.6 151.1 L686.2 149.6 L693.7 148.1 L701.3 146.5 L708.9 145.0 L716.5 143.4 L724.1 141.9 L731.7 140.3 L739.3 138.7 L746.9 137.1 L754.5 135.5 L762.1 133.9 L769.6 132.2 L777.2 130.6 L784.8 128.9 L792.4 127.3 L800.0 125.6" class="ln" style="fill:none;stroke:var(--ink);stroke-width:3"/>
+<line x1="405.556" y1="360" x2="405.556" y2="186" class="ln ln-d" style="stroke:var(--warm);stroke-width:1.6"/>
+<circle cx="247.778" cy="142.5" r="5" class="caja" style="fill:var(--ink);stroke:var(--ink)"/>
+<text x="255.778" y="130.5" class="t t-s t-b" text-anchor="start">Q = 100: 1.500</text>
+<circle cx="326.667" cy="178.75" r="5" class="caja" style="fill:var(--ink);stroke:var(--ink)"/>
+<text x="326.667" y="164.75" class="t t-s t-b" text-anchor="middle">Q = 150: 1.250</text>
+<circle cx="405.556" cy="186" r="5" class="caja" style="fill:var(--ink);stroke:var(--ink)"/>
+<text x="405.556" y="172" class="t t-s t-b" text-anchor="middle">Q = 200: 1.200</text>
+<circle cx="563.333" cy="171.5" r="5" class="caja" style="fill:var(--ink);stroke:var(--ink)"/>
+<text x="563.333" y="157.5" class="t t-s t-b" text-anchor="middle">Q = 300: 1.300</text>
+<circle cx="721.111" cy="142.5" r="5" class="caja" style="fill:var(--ink);stroke:var(--ink)"/>
+<text x="721.111" y="128.5" class="t t-s t-b" text-anchor="middle">Q = 400: 1.500</text>
+<circle cx="405.556" cy="273" r="5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<text x="415.556" y="326.65" class="t t-s" text-anchor="start" style="fill:var(--warm)">600 = 600: se cruzan en Q*</text>
+<line x1="560" y1="84" x2="590" y2="84" class="ln s-apl" style="stroke-width:2.2"/>
+<text x="598" y="88" class="t t-s" text-anchor="start">pedir: (D/Q)·S</text>
+<line x1="560" y1="104" x2="590" y2="104" class="ln s-enl" style="stroke-width:2.2"/>
+<text x="598" y="108" class="t t-s" text-anchor="start">mantener: (Q/2)·H</text>
+<line x1="560" y1="124" x2="590" y2="124" class="ln" style="stroke:var(--ink);stroke-width:3"/>
+<text x="598" y="128" class="t t-s t-b" text-anchor="start">total</text>
+</svg></div><figcaption><b>Costo anual de la Caja Hogar según el lote.</b> La curva rosa es pedir, la recta verde es mantener y la gruesa es la suma. Los cinco puntos son los de la tabla. El mínimo, 1.200 USD, está en <span class="math">Q = 200</span>, donde las dos curvas valen 600. A los lados el costo sube despacio: el valle es plano.</figcaption></figure><div class="enunciado enunciado-teorema" id="c11-harris"><p class="enunciado-t"><b>Teorema 11.1</b> <span class="nombre">(lote económico de Harris)</span></p><p>Si <span class="math">D, S, H &gt; 0</span>, la función <span class="math">C(Q) = DS/Q + HQ/2</span> tiene un único mínimo en <span class="math">Q &gt; 0</span>, que es</p><div class="math-display">Q^* = \sqrt{\frac{2DS}{H}},</div><p>y en ese punto el costo de pedir es igual al de mantener, y <span class="math">C(Q^*) = \sqrt{2DSH}</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c11-harris">Teorema 11.1</a></summary><p>La derivada es <span class="math">C'(Q) = -DS/Q^2 + H/2</span> y la segunda, <span class="math">C''(Q) = 2DS/Q^3</span>, es positiva para todo <span class="math">Q &gt; 0</span>: la función es estrictamente convexa, así que su único punto crítico es el mínimo. Igualar <span class="math">C'(Q) = 0</span> da <span class="math">Q^2 = 2DS/H</span>, o sea <span class="math">Q^* = \sqrt{2DS/H}</span>. En ese punto, <span class="math">DS/Q^* = HQ^*/2</span> (es la misma ecuación reordenada), por lo que <span class="math">C(Q^*) = 2 \cdot HQ^*/2 = HQ^* = \sqrt{2DSH}</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Con los datos de la tienda:</p><div class="math-display">Q^* = \sqrt{\frac{2 \times 2.400 \times 50}{6}} = \sqrt{40.000} = 200 \text{ cajas}, \qquad C(Q^*) = \sqrt{2 \times 2.400 \times 50 \times 6} = 1.200 \text{ USD al año}.</div><p>Son 12 pedidos al año, uno cada 20 días hábiles. La fórmula dice más cosas de las que parece.</p><ul><li><b>Es lenta para cambiar.</b> <span class="math">Q^*</span> crece con la raíz cuadrada de <span class="math">S</span> y <span class="math">D</span>. Si el costo de pedir se cuadruplica (de 50 a 200 USD), el lote óptimo apenas se duplica (de 200 a 400), no se cuadruplica.</li><li><b>Es tolerante a los errores.</b> Sustituyendo <span class="math">Q = \lambda Q^*</span> se obtiene <span class="math">C(Q)/C(Q^*) = \tfrac{1}{2}(\lambda + 1/\lambda)</span>. Si el lote se equivoca un 25 % hacia abajo (<span class="math">\lambda = 0{,}75</span>), el costo sube solo un 4,2 %; un 50 % hacia arriba (<span class="math">\lambda = 1{,}5</span>), un 8,3 %; el doble, o la mitad, un 25 %, que es la diferencia entre los 1.500 USD de <span class="math">Q = 100</span> y los 1.200 del óptimo. Por eso no importa que <span class="math">S</span> y <span class="math">H</span> se conozcan mal: la fórmula se usa con cifras redondas y funciona.</li><li><b>Está unida a la ley de Little.</b> El inventario medio de 100 cajas, por la ley de Little del capítulo <a href="10-teoria-de-colas.html">10</a> (<span class="math">L = \lambda W</span>), es el ritmo de venta (10 cajas por día) por el tiempo medio que una caja pasa en el estante (10 días, la mitad del ciclo de 20). Para guardar menos hay que vender más rápido o pedir más seguido.</li></ul><p>El modelo sirve para algo más que para calcular. Dice qué hacer cuando las cifras cambian: si pedir se vuelve más barato (un pedido electrónico en vez de uno en papel), el lote óptimo baja y se piden lotes menores más seguido; ese es el mecanismo detrás de la mercancía «justo a tiempo» (<i>just-in-time</i>). Cuando la demanda no es constante, sino conocida mes a mes y variable, el modelo de lote constante ya no sirve y se usa la programación dinámica del plan de producción de la distribuidora (capítulo <a href="09-programacion-dinamica.html">9</a>). Cuando la demanda es incierta, siguen las secciones 4 y 5.</p></div></section>
+<section><h2>Punto de reorden y tiempo de entrega</h2><div class="prose"><p>El lote dice <b>cuánto</b> pedir. Falta <b>cuándo</b>. Si el pedido llegara en el instante en que se hace, se pediría al llegar a cero. Pero el almacén tarda en entregar: el <b>tiempo de entrega</b> (<i>lead time</i>) es, en este caso, <span class="math">L = 5</span> días hábiles entre el pedido y la llegada de las cajas. Si la tienda espera a quedarse sin cajas para pedir, estará 5 días sin mercancía en cada ciclo.</p><p>La solución es pedir <b>antes</b>: cuando el estante tenga justo lo que se va a vender durante la espera. Es el <b>punto de reorden</b>, <span class="math">R</span>:</p><div class="math-display">R = d \times L = 10 \text{ cajas/día} \times 5 \text{ días} = 50 \text{ cajas}</div><p>Con 50 cajas en el estante se hace el pedido; durante los 5 días siguientes se venden 50; el estante llega a cero justo cuando llega el pedido, y el ciclo de 20 días se repite. El lote y el punto de reorden son decisiones separadas: <span class="math">Q^*</span> sale de equilibrar costos y <span class="math">R</span> sale solo de la demanda durante la entrega.</p></div><figure class="fig fig-flujo" id="11-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 490" style="min-width:760px" role="img" aria-label="La sierra del inventario de la Caja Hogar en 60 días. Arriba, sin incertidumbre: el inventario baja 10 cajas por día desde 200; cuando llega a 50 cajas, el punto de reorden, se pide un lote de 200, que tarda 5 días y llega justo cuando el estante queda en cero. El ciclo dura 20 días. Abajo, con 11 cajas de seguridad: el punto de reorden sube a 61, y el estante nunca baja de 11." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m113-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m113-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m113-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m113-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m113-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m113-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m113-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL INVENTARIO EN EL TIEMPO: PEDIR AL LLEGAR AL PUNTO DE REORDEN</text>
+<text x="20" y="54" class="t t-b" text-anchor="start">Sin incertidumbre: la entrega llega cuando el estante queda en cero</text>
+<line x1="110" y1="215" x2="740" y2="215" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="102" y="219" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="110" y1="158.182" x2="740" y2="158.182" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="102" y="162.182" class="t t-s t-m" text-anchor="end">100</text>
+<line x1="110" y1="101.364" x2="740" y2="101.364" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="102" y="105.364" class="t t-s t-m" text-anchor="end">200</text>
+<line x1="110" y1="215" x2="740" y2="215" class="ln"/>
+<line x1="110" y1="215" x2="110" y2="90" class="ln"/>
+<path d="M110.0 101.4 L320.0 215.0 L320.0 101.4 L530.0 215.0 L530.0 101.4 L740.0 215.0" class="ln s-enl" style="fill:none;stroke-width:2.6"/>
+<line x1="110" y1="186.591" x2="740" y2="186.591" class="ln ln-d" style="stroke:var(--warm);stroke-width:1.6"/>
+<text x="748" y="190.591" class="t t-s" text-anchor="start" style="fill:var(--warm)">reorden 50</text>
+<circle cx="267.5" cy="186.591" r="4.5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="320" cy="215" r="4.5" class="caja" style="fill:var(--good);stroke:var(--good)"/>
+<circle cx="477.5" cy="186.591" r="4.5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="530" cy="215" r="4.5" class="caja" style="fill:var(--good);stroke:var(--good)"/>
+<circle cx="687.5" cy="186.591" r="4.5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="740" cy="215" r="4.5" class="caja" style="fill:var(--good);stroke:var(--good)"/>
+<text x="275.5" y="178.591" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">se pide</text>
+<text x="312" y="113.364" class="t t-s" text-anchor="end">llega el lote: +200</text>
+<line x1="267.5" y1="158.182" x2="320" y2="158.182" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<line x1="320" y1="158.182" x2="267.5" y2="158.182" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<text x="314.75" y="150.182" class="t t-s" text-anchor="end">entrega: 5 días</text>
+<line x1="110" y1="215" x2="110" y2="220" class="ln"/>
+<text x="110" y="234" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="215" y1="215" x2="215" y2="220" class="ln"/>
+<text x="215" y="234" class="t t-s t-m" text-anchor="middle">10</text>
+<line x1="320" y1="215" x2="320" y2="220" class="ln"/>
+<text x="320" y="234" class="t t-s t-m" text-anchor="middle">20</text>
+<line x1="425" y1="215" x2="425" y2="220" class="ln"/>
+<text x="425" y="234" class="t t-s t-m" text-anchor="middle">30</text>
+<line x1="530" y1="215" x2="530" y2="220" class="ln"/>
+<text x="530" y="234" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="635" y1="215" x2="635" y2="220" class="ln"/>
+<text x="635" y="234" class="t t-s t-m" text-anchor="middle">50</text>
+<line x1="740" y1="215" x2="740" y2="220" class="ln"/>
+<text x="740" y="234" class="t t-s t-m" text-anchor="middle">60</text>
+<text x="764" y="234" class="t t-s t-m" text-anchor="start">días</text>
+<line x1="320" y1="76" x2="530" y2="76" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<line x1="530" y1="76" x2="320" y2="76" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<text x="425" y="70" class="t t-s" text-anchor="middle">ciclo T = 20 días</text>
+<text x="116" y="95.3636" class="t t-s t-b" text-anchor="start">Q = 200</text>
+<text x="20" y="279" class="t t-b" text-anchor="start">Con 11 cajas de seguridad (nivel de servicio del 95 %)</text>
+<line x1="110" y1="440" x2="740" y2="440" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="102" y="444" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="110" y1="383.182" x2="740" y2="383.182" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="102" y="387.182" class="t t-s t-m" text-anchor="end">100</text>
+<line x1="110" y1="326.364" x2="740" y2="326.364" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="102" y="330.364" class="t t-s t-m" text-anchor="end">200</text>
+<line x1="110" y1="440" x2="740" y2="440" class="ln"/>
+<line x1="110" y1="440" x2="110" y2="315" class="ln"/>
+<path d="M110.0 320.1 L320.0 433.8 L320.0 320.1 L530.0 433.8 L530.0 320.1 L740.0 433.8" class="ln s-enl" style="fill:none;stroke-width:2.6"/>
+<line x1="110" y1="405.341" x2="740" y2="405.341" class="ln ln-d" style="stroke:var(--warm);stroke-width:1.6"/>
+<text x="748" y="409.341" class="t t-s" text-anchor="start" style="fill:var(--warm)">reorden 61,0</text>
+<circle cx="267.5" cy="405.341" r="4.5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="320" cy="433.75" r="4.5" class="caja" style="fill:var(--good);stroke:var(--good)"/>
+<circle cx="477.5" cy="405.341" r="4.5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="530" cy="433.75" r="4.5" class="caja" style="fill:var(--good);stroke:var(--good)"/>
+<circle cx="687.5" cy="405.341" r="4.5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="740" cy="433.75" r="4.5" class="caja" style="fill:var(--good);stroke:var(--good)"/>
+<text x="275.5" y="397.341" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">se pide</text>
+<text x="312" y="332.114" class="t t-s" text-anchor="end">llega el lote: +200</text>
+<line x1="267.5" y1="376.932" x2="320" y2="376.932" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<line x1="320" y1="376.932" x2="267.5" y2="376.932" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<text x="314.75" y="368.932" class="t t-s" text-anchor="end">entrega: 5 días</text>
+<line x1="110" y1="440" x2="110" y2="445" class="ln"/>
+<text x="110" y="459" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="215" y1="440" x2="215" y2="445" class="ln"/>
+<text x="215" y="459" class="t t-s t-m" text-anchor="middle">10</text>
+<line x1="320" y1="440" x2="320" y2="445" class="ln"/>
+<text x="320" y="459" class="t t-s t-m" text-anchor="middle">20</text>
+<line x1="425" y1="440" x2="425" y2="445" class="ln"/>
+<text x="425" y="459" class="t t-s t-m" text-anchor="middle">30</text>
+<line x1="530" y1="440" x2="530" y2="445" class="ln"/>
+<text x="530" y="459" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="635" y1="440" x2="635" y2="445" class="ln"/>
+<text x="635" y="459" class="t t-s t-m" text-anchor="middle">50</text>
+<line x1="740" y1="440" x2="740" y2="445" class="ln"/>
+<text x="740" y="459" class="t t-s t-m" text-anchor="middle">60</text>
+<text x="764" y="459" class="t t-s t-m" text-anchor="start">días</text>
+<line x1="320" y1="301" x2="530" y2="301" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<line x1="530" y1="301" x2="320" y2="301" class="ln" style="stroke-width:1.4" marker-end="url(#m113-g)"/>
+<text x="425" y="295" class="t t-s" text-anchor="middle">ciclo T = 20 días</text>
+<line x1="110" y1="433.75" x2="740" y2="433.75" class="ln ln-d" style="stroke:var(--good);stroke-width:1.4"/>
+<text x="748" y="437.75" class="t t-s" text-anchor="start" style="fill:var(--good)">seguridad 11,0</text>
+<text x="110" y="478" class="t t-s t-m" text-anchor="start">La sierra es la misma; solo se corrió hacia arriba. Esas 11 cajas se guardan todo el año y cuestan 66 USD (11 × 6).</text>
+</svg></div><figcaption><b>La sierra del inventario y el punto de reorden.</b> Arriba, sin incertidumbre: el estante baja de 200 a 50 cajas en 15 días, se pide (punto rojo), la entrega tarda 5 días y el lote llega (punto verde) con el estante en cero. Abajo, el mismo ciclo con 11 cajas de seguridad, la sección siguiente: se pide con 61 y el estante nunca baja de 11.</figcaption></figure><div class="prose"><p>Hay una sutileza cuando la entrega es más larga que el ciclo, por ejemplo <span class="math">L = 25</span> días con un ciclo de 20: cuando llega el pedido anterior, ya hay otro en camino. La regla se aplica entonces a la <b>posición del inventario</b> (<i>inventory position</i>), que es lo que hay en el estante más lo que viene en camino: se pide cuando la posición baja de <span class="math">R = dL</span>. Con esa definición, la regla funciona para cualquier tiempo de entrega.</p></div></section>
+<section><h2>Demanda incierta: inventario de seguridad y nivel de servicio</h2><div class="prose"><p>La demanda de la tienda no es exactamente 10 cajas por día: es 10 en promedio. Algunos días se venden 7 y otros 14. Con <span class="math">R = 50</span>, la mitad de los ciclos la demanda durante la entrega pasa de 50 y el estante se vacía antes de que llegue el pedido. Es un servicio pésimo, de 50 %.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un conductor sabe que el trayecto a la ciudad vecina tarda 50 minutos en promedio. Si sale 50 minutos antes de la cita, llega tarde la mitad de las veces. Sale con <b>margen</b>: 10 minutos más, para el tráfico. Cuanto más importante sea la cita, más margen. El margen no acorta el viaje: se paga con tiempo de espera cuando el tráfico fue bueno. El inventario de seguridad es el mismo margen, pagado con cajas guardadas.</p></div><div class="prose"><p>El <b>inventario de seguridad</b> (<i>safety stock</i>) es la cantidad extra que se suma al punto de reorden para cubrir los días en que la demanda de la entrega supera el promedio. Se calcula con la distribución de la demanda durante la entrega. Si la demanda de cada día es independiente, con media <span class="math">d = 10</span> y desviación <span class="math">\sigma = 3</span> cajas, la demanda de <span class="math">L = 5</span> días tiene media <span class="math">dL = 50</span> y desviación</p><div class="math-display">\sigma_L = \sigma\sqrt{L} = 3\sqrt{5} = 6{,}71 \text{ cajas}.</div><p>La desviación crece con <span class="math">\sqrt{L}</span> y no con <span class="math">L</span>: lo que varía de un día se compensa en parte con lo que varía de los otros días (las varianzas de variables independientes se suman, las desviaciones no). Si además el tiempo de entrega varía, con desviación <span class="math">\sigma_T</span> días, la desviación total es <span class="math">\sqrt{L\sigma^2 + d^2\sigma_T^2}</span>.</p><p>Se elige entonces un nivel de servicio, la probabilidad de no quedarse sin cajas durante la entrega de un ciclo, <span class="math">\alpha</span>, y se pone el punto de reorden en el percentil que le corresponde de esa distribución normal:</p><div class="math-display">R = dL + z_\alpha\,\sigma\sqrt{L}, \qquad \text{existencias de seguridad} = z_\alpha\,\sigma\sqrt{L},</div><p>donde <span class="math">z_\alpha</span> es el percentil <span class="math">\alpha</span> de la normal estándar. Con la Caja Hogar:</p><div class="tbl"><table><thead><tr><th>Nivel de servicio</th><th><span class="math">z</span></th><th>Seguridad</th><th>Punto de reorden</th><th>Costo de guardarla al año</th></tr></thead><tbody><tr><td>50 %</td><td>0</td><td>0</td><td>50</td><td>0 USD</td></tr><tr><td>90 %</td><td>1,282</td><td>8,6 cajas</td><td>58,6</td><td>52 USD</td></tr><tr><td>95 %</td><td>1,645</td><td>11,0 cajas</td><td>61,0</td><td>66 USD</td></tr><tr><td>99 %</td><td>2,326</td><td>15,6 cajas</td><td>65,6</td><td>94 USD</td></tr></tbody></table></div></div><figure class="fig fig-esquema" id="11-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 430" style="min-width:760px" role="img" aria-label="La demanda de la Caja Hogar durante los 5 días que tarda la entrega sigue una campana con media 50 cajas y desviación 6,7. Con punto de reorden 50 se agota la caja en la mitad de los ciclos. Con 58,6 cajas el nivel de servicio es 90 por ciento, con 61,0 es 95 por ciento y con 65,6 es 99 por ciento. La parte sombreada es la probabilidad de quedarse sin cajas con el reorden de 61,0, un 5 por ciento." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m114-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m114-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m114-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m114-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m114-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m114-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m114-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA DEMANDA DURANTE LA ENTREGA Y EL PUNTO DE REORDEN</text>
+<path d="M638.6 275.7 L642.8 278.7 L646.9 281.6 L651.0 284.4 L655.2 287.1 L659.3 289.6 L663.4 292.1 L667.6 294.4 L671.7 296.7 L675.9 298.8 L680.0 300.9 L684.1 302.8 L688.3 304.6 L692.4 306.4 L696.5 308.0 L700.7 309.6 L704.8 311.0 L709.0 312.4 L713.1 313.7 L717.2 315.0 L721.4 316.1 L725.5 317.2 L729.7 318.2 L733.8 319.1 L737.9 320.0 L742.1 320.8 L746.2 321.6 L750.3 322.3 L754.5 322.9 L758.6 323.5 L762.8 324.1 L766.9 324.6 L771.0 325.1 L775.2 325.5 L779.3 325.9 L783.4 326.3 L787.6 326.7 L791.7 327.0 L795.9 327.3 L800.0 327.5 L800.0 330.0 L638.6 330.0 Z" style="fill:var(--warm);opacity:.45;stroke:none"/>
+<path d="M80.0 327.5 L86.1 327.1 L92.1 326.7 L98.2 326.2 L104.2 325.6 L110.3 325.0 L116.3 324.2 L122.4 323.4 L128.4 322.5 L134.5 321.5 L140.5 320.3 L146.6 319.0 L152.6 317.6 L158.7 316.1 L164.7 314.4 L170.8 312.5 L176.8 310.5 L182.9 308.3 L188.9 305.8 L195.0 303.2 L201.0 300.4 L207.1 297.3 L213.1 294.1 L219.2 290.6 L225.2 286.8 L231.3 282.9 L237.3 278.7 L243.4 274.2 L249.4 269.6 L255.5 264.7 L261.5 259.6 L267.6 254.3 L273.6 248.7 L279.7 243.0 L285.7 237.2 L291.8 231.2 L297.8 225.0 L303.9 218.8 L309.9 212.5 L316.0 206.1 L322.0 199.7 L328.1 193.3 L334.1 187.0 L340.2 180.8 L346.2 174.7 L352.3 168.7 L358.3 162.9 L364.4 157.4 L370.4 152.1 L376.5 147.1 L382.5 142.5 L388.6 138.2 L394.6 134.3 L400.7 130.8 L406.7 127.8 L412.8 125.3 L418.8 123.2 L424.9 121.6 L430.9 120.6 L437.0 120.1 L443.0 120.1 L449.1 120.6 L455.1 121.6 L461.2 123.2 L467.2 125.3 L473.3 127.8 L479.3 130.8 L485.4 134.3 L491.4 138.2 L497.5 142.5 L503.5 147.1 L509.6 152.1 L515.6 157.4 L521.7 162.9 L527.7 168.7 L533.8 174.7 L539.8 180.8 L545.9 187.0 L551.9 193.3 L558.0 199.7 L564.0 206.1 L570.1 212.5 L576.1 218.8 L582.2 225.0 L588.2 231.2 L594.3 237.2 L600.3 243.0 L606.4 248.7 L612.4 254.3 L618.5 259.6 L624.5 264.7 L630.6 269.6 L636.6 274.2 L642.7 278.7 L648.7 282.9 L654.8 286.8 L660.8 290.6 L666.9 294.1 L672.9 297.3 L679.0 300.4 L685.0 303.2 L691.1 305.8 L697.1 308.3 L703.2 310.5 L709.2 312.5 L715.3 314.4 L721.3 316.1 L727.4 317.6 L733.4 319.0 L739.5 320.3 L745.5 321.5 L751.6 322.5 L757.6 323.4 L763.7 324.2 L769.7 325.0 L775.8 325.6 L781.8 326.2 L787.9 326.7 L793.9 327.1 L800.0 327.5" class="ln" style="fill:none;stroke:var(--ink);stroke-width:2.6"/>
+<line x1="80" y1="330" x2="800" y2="330" class="ln"/>
+<line x1="80" y1="330" x2="80" y2="335" class="ln"/>
+<text x="80" y="349" class="t t-s t-m" text-anchor="middle">30</text>
+<line x1="260" y1="330" x2="260" y2="335" class="ln"/>
+<text x="260" y="349" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="440" y1="330" x2="440" y2="335" class="ln"/>
+<text x="440" y="349" class="t t-s t-m" text-anchor="middle">50</text>
+<line x1="620" y1="330" x2="620" y2="335" class="ln"/>
+<text x="620" y="349" class="t t-s t-m" text-anchor="middle">60</text>
+<line x1="800" y1="330" x2="800" y2="335" class="ln"/>
+<text x="800" y="349" class="t t-s t-m" text-anchor="middle">70</text>
+<text x="440" y="370" class="t t-s t-m" text-anchor="middle">cajas vendidas durante los 5 días de entrega</text>
+<line x1="440" y1="330" x2="440" y2="84" class="ln ln-d" style="stroke-width:1.6;stroke:var(--ink)"/>
+<text x="440" y="62" class="t t-s t-b" text-anchor="middle">reorden 50,0</text>
+<text x="440" y="76" class="t t-s" text-anchor="middle">servicio 50 %</text>
+<line x1="594.744" y1="330" x2="594.744" y2="84" class="ln ln-d" style="stroke-width:1.6;stroke:var(--ink)"/>
+<text x="588.744" y="62" class="t t-s t-b" text-anchor="end">reorden 58,6</text>
+<text x="588.744" y="76" class="t t-s" text-anchor="end">servicio 90 %</text>
+<line x1="638.612" y1="330" x2="638.612" y2="122" class="ln ln-d" style="stroke-width:1.6;stroke:var(--ink)"/>
+<text x="644.612" y="100" class="t t-s t-b" text-anchor="start">reorden 61,0</text>
+<text x="644.612" y="114" class="t t-s" text-anchor="start">servicio 95 %</text>
+<line x1="720.901" y1="330" x2="720.901" y2="162" class="ln ln-d" style="stroke-width:1.6;stroke:var(--ink)"/>
+<text x="726.901" y="140" class="t t-s t-b" text-anchor="start">reorden 65,6</text>
+<text x="726.901" y="154" class="t t-s" text-anchor="start">servicio 99 %</text>
+<text x="432" y="250" class="t t-s t-m" text-anchor="end">media: d × L = 50</text>
+<text x="728.901" y="250" class="t t-s" text-anchor="start">zona sombreada:</text>
+<text x="728.901" y="266" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">5 % se agota</text>
+<rect x="80" y="390" width="720" height="28" rx="6" class="caja"/>
+<text x="440" y="409" class="t t-s" text-anchor="middle">seguridad = z × σ√L:   90 % → 1,282 × 6,7 = 8,6   ·   95 % → 1,645 × 6,7 = 11,0   ·   99 % → 2,326 × 6,7 = 15,6</text>
+</svg></div><figcaption><b>La demanda durante la entrega.</b> Una campana con media 50 y desviación 6,7. Cada línea vertical es un punto de reorden y el nivel de servicio que le corresponde: el área a su izquierda. La zona sombreada, 5 %, es la probabilidad de agotarse con <span class="math">R = 61{,}0</span>. Bajo la figura, la cuenta de la seguridad.</figcaption></figure><div class="prose"><p>El costo crece despacio y el servicio se vuelve caro al final: subir del 90 al 95 % cuesta 2,4 cajas más; del 95 al 99 %, 4,6 cajas más. En la práctica el servicio al 100 % no existe, porque con una normal siempre queda cola, y el costo de acercarse crece sin límite.</p><p>Un detalle importante es que el nivel de servicio por ciclo mide <b>cuántos ciclos</b> tienen faltante, no <b>cuántas cajas</b> faltan. Con <span class="math">R = 58{,}6</span> (el 90 %), uno de cada diez ciclos tiene algún faltante, pero la cantidad esperada de cajas que faltan en un ciclo es de solo 0,318, de las 200 que se piden: la tienda surte el 99,84 % de lo que le piden sus clientes. Esa otra medida se llama <b>tasa de surtido</b> (<i>fill rate</i>) y es la que sienten los clientes. Con el 95 %, la tasa de surtido es 99,93 %; con el 99 %, 99,99 %. Las cajas faltantes por ciclo son <span class="math">\sigma\sqrt{L}\,L(z)</span>, con la <b>función de pérdida</b> (<i>loss function</i>) <span class="math">L(z) = \varphi(z) - z\,(1 - \Phi(z))</span>, donde <span class="math">\varphi</span> y <span class="math">\Phi</span> son la densidad y la distribución de la normal estándar: con <span class="math">z = 1{,}282</span>, <span class="math">L(z) = 0{,}0473</span> y <span class="math">6{,}708 \times 0{,}0473 \approx 0{,}318</span>. La misma función aparece en la nota del laboratorio de la sección siguiente, para la utilidad esperada del pan del día.</p></div><div class="lab" id="11-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El nivel de inventario de una tienda en el tiempo: mueve el lote y el punto de reorden y mira costos y faltantes</h3></div><p class="hint">Con los valores por omisión (Q = 200, R = 50, sin variación) la sierra baja justo a cero cuando llega cada pedido y el costo es 1.200 USD: 12 pedidos (600) más 100 cajas en promedio (600). Sube Q a 400 o bájalo a 100 y mira que el costo se mueve hacia 1.500. Con R = 30 el estante se vacía dos días en cada ciclo. Pulsa «Con σ = 3 y 11 cajas de seguridad (R = 61)»: ahora hay demanda variable y la lectura da 648 USD de inventario contra 600 (108,0 cajas en promedio contra 100,0) y 3,1 cajas perdidas en el año. Las 11 cajas de seguridad de la teoría cuestan 66 USD al año; el laboratorio revisa el estante una vez por día y pide un poco después de cruzar R, y es una sola muestra de 240 días, por eso la lectura da menos. Baja R a 50 con σ = 3 y mira aparecer los días sin existencias.</p><style>
+[id="11-lab-1"] .i11a-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="11-lab-1"] .i11a-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="11-lab-1"] .i11a-svg text.i11a-b{fill:var(--ink);font-weight:700}
+[id="11-lab-1"] .i11a-svg text.i11a-w{fill:var(--warm);font-weight:600}
+[id="11-lab-1"] .i11a-svg text.i11a-c{fill:var(--card);font-weight:700}
+</style>
+<div class="ctls">
+  <label class="ctl">Lote Q (cajas por pedido) <output id="i11a-q-o">200</output><input id="i11a-q" type="range" min="100" max="400" step="10" value="200"></label>
+  <label class="ctl">Punto de reorden R (cajas) <output id="i11a-r-o">50</output><input id="i11a-r" type="range" min="0" max="100" step="1" value="50"></label>
+  <label class="ctl">Variación diaria de la demanda σ (cajas) <output id="i11a-s-o">0</output><input id="i11a-s" type="range" min="0" max="6" step="1" value="0"></label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="i11a-opt">Lote óptimo, sin incertidumbre</button>
+  <button type="button" id="i11a-seg">Con σ = 3 y 11 cajas de seguridad (R = 61)</button>
+  <button type="button" id="i11a-otra">Otra muestra de demanda</button>
+</div>
+<svg class="i11a-svg" id="i11a-svg" viewBox="0 0 700 360" role="img" aria-label="Nivel de inventario de la Caja Hogar día por día durante 240 días, con los pedidos, las entregas, el punto de reorden y los días sin existencias, y debajo una barra con el costo anual dividido en pedir, mantener y faltantes"></svg>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>cajas en el estante</span><span><i style="background:var(--warm)"></i>pedido (punto de reorden)</span><span><i style="background:var(--good)"></i>llega el pedido</span><span><i style="background:var(--c-apl)"></i>costo de pedir</span><span><i style="background:var(--c-fis)"></i>costo de mantener</span><span><i style="background:var(--c-red)"></i>costo de faltantes</span></div>
+<div class="readout texto" id="i11a-out" aria-live="polite"></div>
+<p class="hint">Una tienda vende 10 cajas por día durante 240 días hábiles (2.400 al año), la entrega tarda 5 días, cada pedido cuesta 50 USD y guardar una caja cuesta 6 USD al año. Si se acaba el estante, la venta se pierde y cada caja perdida se valora en 5 USD (cifra del laboratorio, no del capítulo). Se pide cuando lo que hay en el estante más lo que viene en camino baja de R. Con σ &gt; 0 la demanda de cada día es normal, con una muestra fija; «Otra muestra» sortea otra.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Calcula el lote, el punto de reorden y la seguridad, y comprueba el nivel de servicio simulando</h3></div><p>Necesitas el entorno virtual de la carpeta <code>operaciones</code> (si no lo tienes, créalo como en el capítulo <a href="01-modelar-decisiones.html">1</a>) con dos bibliotecas, <code>scipy</code> y <code>numpy</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Con el entorno activo, guarda este programa como <code>inventarios.py</code>. Calcula las cifras de la sección con fórmulas y después las comprueba simulando 200.000 ciclos de reposición. Solo escribe el archivo del programa.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import math</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">from scipy.stats import norm</span>
+<span class="ln"></span>
+<span class="ln"># La Caja Hogar de una tienda</span>
+<span class="ln">D, S, H = 2400, 50, 6            # cajas por año, USD por pedido, USD por caja y año</span>
+<span class="ln">q_opt = math.sqrt(2 * D * S / H)</span>
+<span class="ln">print(f"Lote económico: Q* = {q_opt:.0f} cajas, {D / q_opt:.0f} pedidos al año")</span>
+<span class="ln">for Q in (100, 150, 200, 300, 400):</span>
+<span class="ln">    pedir, guardar = D / Q * S, Q / 2 * H</span>
+<span class="ln">    print(f"Q = {Q:3d}: pedir {pedir:5.0f} + guardar {guardar:5.0f} = {pedir + guardar:5.0f} USD al año")</span>
+<span class="ln"></span>
+<span class="ln"># Punto de reorden y existencias de seguridad</span>
+<span class="ln">d, L, sigma = D / 240, 5, 3      # cajas por día, días de entrega, desviación diaria</span>
+<span class="ln">sigma_L = sigma * math.sqrt(L)   # desviación de la demanda durante la entrega</span>
+<span class="ln">print(f"\nPunto de reorden sin incertidumbre: {d * L:.0f} cajas")</span>
+<span class="ln"></span>
+<span class="ln"># Comprobación con 200.000 ciclos simulados: cada uno suma cinco días de demanda</span>
+<span class="ln">rng = np.random.default_rng(11)</span>
+<span class="ln">demanda_entrega = rng.normal(d, sigma, (200_000, L)).sum(axis=1)</span>
+<span class="ln">for nivel in (0.90, 0.95, 0.99):</span>
+<span class="ln">    z = norm.ppf(nivel)</span>
+<span class="ln">    seguridad = z * sigma_L</span>
+<span class="ln">    reorden = d * L + seguridad</span>
+<span class="ln">    sin_faltante = np.mean(demanda_entrega &lt;= reorden)</span>
+<span class="ln">    print(f"Nivel {nivel:.0%}: z = {z:.3f}, seguridad {seguridad:4.1f}, reorden {reorden:5.1f}, "</span>
+<span class="ln">          f"ciclos sin faltante simulados {sin_faltante:.1%}, guardarla cuesta {seguridad * H:3.0f} USD al año")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 27 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python inventarios.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 inventarios.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Comprueba que los cinco costos de la tabla del lote (1.500, 1.250, 1.200, 1.300 y 1.500) coinciden con los del capítulo.</span></li><li><span>Cambia <code>H = 6</code> por <code>H = 12</code> (el doble de caro guardar) y mira cuánto baja <span class="math">Q^*</span>: debería ser el 71 % de antes (<span class="math">1/\sqrt{2}</span>).</span></li><li><span>Cambia <code>sigma = 3</code> por <code>sigma = 6</code> y compara las existencias de seguridad.</span></li></ol><p><b>Qué observar:</b> que el lote es 200 y cuesta 1.200 USD, que el punto de reorden con servicio del 95 % es 61,0 y que la fracción de ciclos sin faltante que sale de la simulación queda en 90,1 %, 95,1 % y 99,0 %, muy cerca del nivel que se pidió: la fórmula con la campana normal funciona. Al duplicar <span class="math">\sigma</span> se duplica la seguridad (de 11,0 a 22,1), pero el punto de reorden no se duplica, porque la media de 50 cajas no cambia.</p></div></section>
+<section><h2>El problema del vendedor de periódicos y la razón crítica</h2><div class="prose"><p>Hasta aquí el inventario se repite cada ciclo y lo que sobra se aprovecha en el siguiente. Hay decisiones de <b>una sola vez</b>, en las que lo que sobra se pierde, o casi: el periódico de la mañana, el pan del día, la fruta de temporada, los abrigos de una temporada, los boletos de un concierto. El caso clásico se llama <b>problema del vendedor de periódicos</b> (<i>newsvendor problem</i>) por el vendedor que compra los periódicos de la mañana y no puede devolver los que no vende. Edgeworth ya planteó el razonamiento en 1888 para los depósitos de un banco; Arrow, Harris y Marschak lo formalizaron en 1951 como un problema de inventarios.</p><p>Una tienda clienta tiene uno: <b>el pan del día</b>. Cada mañana decide cuántas piezas hornear antes de saber cuántas se van a vender, con estos datos:</p><ul><li>Cada pieza cuesta 0,60 USD, se vende a 1,50 USD y la que sobra se vende al final del día a 0,10 USD (para migas y pan duro).</li><li>La demanda del día es incierta: normal, con media 100 y desviación 20 piezas.</li></ul></div><div class="analogia"><b>Imagínalo así</b><p>Es como planear cuánta comida cocinar para una reunión de la que no sabes cuántos llegarán. Si cocinas poco, algunos invitados se quedan con hambre y la reunión se arruina. Si cocinas de más, sobran platos que se tiran o se comen recalentados. No se trata de acertar el número, que es imposible, sino de decidir de qué lado equivocarte, según qué cuesta más: que falte o que sobre.</p></div><div class="prose"><p>La decisión depende de dos costos, uno por cada manera de equivocarse:</p><ul><li><b>Costo de faltar</b> (<i>underage cost</i>), $c_u = $ precio <span class="math">-</span> costo <span class="math">= 1{,}50 - 0{,}60 = 0{,}90</span> USD: la utilidad que se deja de ganar por cada pieza que no se tenía y se pudo vender.</li><li><b>Costo de sobrar</b> (<i>overage cost</i>), $c_o = $ costo <span class="math">-</span> rescate <span class="math">= 0{,}60 - 0{,}10 = 0{,}50</span> USD: lo que se pierde por cada pieza que no se vendió.</li></ul></div><div class="enunciado enunciado-teorema" id="c11-critica"><p class="enunciado-t"><b>Teorema 11.2</b> <span class="nombre">(razón crítica del vendedor de periódicos)</span></p><p>Sea <span class="math">D</span> la demanda, con función de distribución <span class="math">F</span> continua y creciente. El costo esperado por hornear <span class="math">q</span> piezas, <span class="math">G(q) = c_o\,\mathbb{E}[(q - D)^+] + c_u\,\mathbb{E}[(D - q)^+]</span>, se minimiza en el único <span class="math">q^*</span> que cumple</p><div class="math-display">F(q^*) = \frac{c_u}{c_u + c_o}.</div></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c11-critica">Teorema 11.2</a></summary><p>Derivando bajo la esperanza, <span class="math">\frac{d}{dq}\mathbb{E}[(q - D)^+] = F(q)</span> (la probabilidad de que sobre) y <span class="math">\frac{d}{dq}\mathbb{E}[(D - q)^+] = -(1 - F(q))</span> (menos la probabilidad de que falte). Entonces <span class="math">G'(q) = c_o F(q) - c_u(1 - F(q)) = (c_o + c_u)F(q) - c_u</span>. Es creciente en <span class="math">q</span> porque <span class="math">F</span> lo es, así que <span class="math">G</span> es convexa y el mínimo está donde <span class="math">G'(q^*) = 0</span>, es decir, donde <span class="math">F(q^*) = c_u/(c_u + c_o)</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Hay una lectura sin cálculo, y es la que conviene recordar: se hornea una pieza más <b>mientras la probabilidad de venderla sea mayor que <span class="math">c_o/(c_u + c_o)</span></b>. La pieza número <span class="math">q</span> se vende con probabilidad <span class="math">1 - F(q)</span> y entonces gana 0,90; con probabilidad <span class="math">F(q)</span> sobra y pierde 0,50. Conviene hasta que ambos se igualan. El cociente <span class="math">c_u/(c_u + c_o)</span> se llama <b>razón crítica</b> (<i>critical ratio</i>): es el nivel de servicio óptimo.</p><p>Con el pan del día:</p><div class="math-display">\text{razón crítica} = \frac{0{,}90}{0{,}90 + 0{,}50} = 0{,}643, \qquad q^* = 100 + 20 \times z_{0{,}643} = 100 + 20 \times 0{,}366 = 107{,}3 \text{ piezas}.</div><p>Se hornean 107,3 piezas (en la práctica, 107): más que la media, porque faltar cuesta más que sobrar. Lo que sorprende es el riesgo: con <span class="math">q^*</span>, el pan <b>se agota el 35,7 % de los días</b>. Parece mucho, pero es lo óptimo: hornear más para bajar ese porcentaje cuesta más en sobrantes de lo que gana en ventas. La utilidad esperada sale de 79,55 USD al día.</p></div><figure class="fig fig-esquema" id="11-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 450" style="min-width:760px" role="img" aria-label="El problema del vendedor de periódicos con el pan del día. La demanda es normal con media 100 y desviación 20. Faltar una pieza pierde 0,90 de utilidad y sobrar una pierde 0,50. La razón crítica es 0,90 entre 1,40, igual a 0,643, y la cantidad óptima que se hornea es 107,3. A la izquierda de ese punto queda el 64,3 por ciento de la probabilidad, y a la derecha el 35,7 por ciento." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m115-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m115-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m115-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m115-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m115-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m115-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m115-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL PAN DEL DÍA: CUÁNTO HORNEAR SI NO SE SABE CUÁNTO SE VA A VENDER</text>
+<path d="M70.0 297.7 L74.1 297.4 L78.3 297.1 L82.4 296.8 L86.5 296.5 L90.7 296.2 L94.8 295.8 L99.0 295.4 L103.1 294.9 L107.2 294.4 L111.4 293.9 L115.5 293.3 L119.6 292.7 L123.8 292.0 L127.9 291.3 L132.1 290.5 L136.2 289.7 L140.3 288.8 L144.5 287.9 L148.6 286.8 L152.7 285.8 L156.9 284.6 L161.0 283.4 L165.1 282.1 L169.3 280.7 L173.4 279.2 L177.6 277.6 L181.7 276.0 L185.8 274.2 L190.0 272.4 L194.1 270.4 L198.2 268.4 L202.4 266.2 L206.5 264.0 L210.7 261.6 L214.8 259.2 L218.9 256.6 L223.1 253.9 L227.2 251.2 L231.3 248.3 L235.5 245.3 L239.6 242.2 L243.7 239.0 L247.9 235.6 L252.0 232.2 L256.2 228.7 L260.3 225.1 L264.4 221.4 L268.6 217.6 L272.7 213.7 L276.8 209.8 L281.0 205.8 L285.1 201.7 L289.3 197.5 L293.4 193.3 L297.5 189.1 L301.7 184.8 L305.8 180.5 L309.9 176.2 L314.1 171.9 L318.2 167.5 L322.3 163.2 L326.5 158.9 L330.6 154.7 L334.8 150.4 L338.9 146.3 L343.0 142.2 L347.2 138.2 L351.3 134.2 L355.4 130.4 L359.6 126.7 L363.7 123.1 L367.8 119.7 L372.0 116.4 L376.1 113.2 L380.3 110.2 L384.4 107.4 L388.5 104.8 L392.7 102.3 L396.8 100.1 L400.9 98.1 L405.1 96.3 L409.2 94.7 L413.4 93.3 L417.5 92.2 L421.6 91.3 L425.8 90.6 L429.9 90.2 L434.0 90.0 L438.2 90.1 L442.3 90.4 L446.4 90.9 L450.6 91.7 L454.7 92.7 L458.9 94.0 L463.0 95.5 L467.1 97.2 L471.3 99.1 L475.4 101.3 L479.5 103.6 L479.5 300.0 L70.0 300.0 Z" style="fill:var(--c-enl);opacity:.35;stroke:none"/>
+<path d="M479.5 103.6 L482.8 105.6 L486.0 107.7 L489.3 109.9 L492.5 112.2 L495.7 114.6 L499.0 117.1 L502.2 119.7 L505.4 122.4 L508.7 125.2 L511.9 128.0 L515.1 131.0 L518.4 134.0 L521.6 137.0 L524.9 140.1 L528.1 143.3 L531.3 146.5 L534.6 149.8 L537.8 153.0 L541.0 156.4 L544.3 159.7 L547.5 163.1 L550.8 166.4 L554.0 169.8 L557.2 173.2 L560.5 176.6 L563.7 180.0 L566.9 183.4 L570.2 186.7 L573.4 190.1 L576.7 193.4 L579.9 196.7 L583.1 199.9 L586.4 203.1 L589.6 206.3 L592.8 209.5 L596.1 212.6 L599.3 215.6 L602.5 218.6 L605.8 221.6 L609.0 224.5 L612.3 227.3 L615.5 230.1 L618.7 232.9 L622.0 235.5 L625.2 238.1 L628.4 240.7 L631.7 243.1 L634.9 245.6 L638.2 247.9 L641.4 250.2 L644.6 252.4 L647.9 254.5 L651.1 256.6 L654.3 258.6 L657.6 260.6 L660.8 262.5 L664.0 264.3 L667.3 266.1 L670.5 267.8 L673.8 269.4 L677.0 270.9 L680.2 272.5 L683.5 273.9 L686.7 275.3 L689.9 276.6 L693.2 277.9 L696.4 279.1 L699.7 280.3 L702.9 281.4 L706.1 282.5 L709.4 283.5 L712.6 284.4 L715.8 285.4 L719.1 286.2 L722.3 287.1 L725.6 287.9 L728.8 288.6 L732.0 289.3 L735.3 290.0 L738.5 290.6 L741.7 291.2 L745.0 291.8 L748.2 292.4 L751.4 292.9 L754.7 293.3 L757.9 293.8 L761.2 294.2 L764.4 294.6 L767.6 295.0 L770.9 295.4 L774.1 295.7 L777.3 296.0 L780.6 296.3 L783.8 296.6 L787.1 296.8 L790.3 297.0 L793.5 297.3 L796.8 297.5 L800.0 297.7 L800.0 300.0 L479.5 300.0 Z" style="fill:var(--warm);opacity:.40;stroke:none"/>
+<path d="M70.0 297.7 L73.7 297.4 L77.3 297.2 L81.0 297.0 L84.7 296.7 L88.3 296.4 L92.0 296.1 L95.7 295.7 L99.3 295.3 L103.0 294.9 L106.7 294.5 L110.4 294.0 L114.0 293.5 L117.7 293.0 L121.4 292.4 L125.0 291.8 L128.7 291.2 L132.4 290.5 L136.0 289.7 L139.7 289.0 L143.4 288.1 L147.0 287.2 L150.7 286.3 L154.4 285.3 L158.0 284.3 L161.7 283.2 L165.4 282.0 L169.0 280.7 L172.7 279.4 L176.4 278.1 L180.1 276.6 L183.7 275.1 L187.4 273.5 L191.1 271.9 L194.7 270.1 L198.4 268.3 L202.1 266.4 L205.7 264.4 L209.4 262.4 L213.1 260.2 L216.7 258.0 L220.4 255.7 L224.1 253.3 L227.7 250.8 L231.4 248.2 L235.1 245.6 L238.7 242.8 L242.4 240.0 L246.1 237.1 L249.7 234.1 L253.4 231.0 L257.1 227.9 L260.8 224.7 L264.4 221.4 L268.1 218.1 L271.8 214.6 L275.4 211.1 L279.1 207.6 L282.8 204.0 L286.4 200.4 L290.1 196.7 L293.8 192.9 L297.4 189.2 L301.1 185.4 L304.8 181.6 L308.4 177.7 L312.1 173.9 L315.8 170.1 L319.4 166.2 L323.1 162.4 L326.8 158.6 L330.5 154.8 L334.1 151.1 L337.8 147.4 L341.5 143.7 L345.1 140.1 L348.8 136.6 L352.5 133.2 L356.1 129.8 L359.8 126.5 L363.5 123.3 L367.1 120.3 L370.8 117.3 L374.5 114.4 L378.1 111.7 L381.8 109.1 L385.5 106.7 L389.1 104.4 L392.8 102.3 L396.5 100.3 L400.2 98.4 L403.8 96.8 L407.5 95.3 L411.2 94.0 L414.8 92.9 L418.5 91.9 L422.2 91.2 L425.8 90.6 L429.5 90.2 L433.2 90.0 L436.8 90.0 L440.5 90.2 L444.2 90.6 L447.8 91.2 L451.5 91.9 L455.2 92.9 L458.8 94.0 L462.5 95.3 L466.2 96.8 L469.8 98.4 L473.5 100.3 L477.2 102.3 L480.9 104.4 L484.5 106.7 L488.2 109.1 L491.9 111.7 L495.5 114.4 L499.2 117.3 L502.9 120.3 L506.5 123.3 L510.2 126.5 L513.9 129.8 L517.5 133.2 L521.2 136.6 L524.9 140.1 L528.5 143.7 L532.2 147.4 L535.9 151.1 L539.5 154.8 L543.2 158.6 L546.9 162.4 L550.6 166.2 L554.2 170.1 L557.9 173.9 L561.6 177.7 L565.2 181.6 L568.9 185.4 L572.6 189.2 L576.2 192.9 L579.9 196.7 L583.6 200.4 L587.2 204.0 L590.9 207.6 L594.6 211.1 L598.2 214.6 L601.9 218.1 L605.6 221.4 L609.2 224.7 L612.9 227.9 L616.6 231.0 L620.3 234.1 L623.9 237.1 L627.6 240.0 L631.3 242.8 L634.9 245.6 L638.6 248.2 L642.3 250.8 L645.9 253.3 L649.6 255.7 L653.3 258.0 L656.9 260.2 L660.6 262.4 L664.3 264.4 L667.9 266.4 L671.6 268.3 L675.3 270.1 L678.9 271.9 L682.6 273.5 L686.3 275.1 L689.9 276.6 L693.6 278.1 L697.3 279.4 L701.0 280.7 L704.6 282.0 L708.3 283.2 L712.0 284.3 L715.6 285.3 L719.3 286.3 L723.0 287.2 L726.6 288.1 L730.3 289.0 L734.0 289.7 L737.6 290.5 L741.3 291.2 L745.0 291.8 L748.6 292.4 L752.3 293.0 L756.0 293.5 L759.6 294.0 L763.3 294.5 L767.0 294.9 L770.7 295.3 L774.3 295.7 L778.0 296.1 L781.7 296.4 L785.3 296.7 L789.0 297.0 L792.7 297.2 L796.3 297.4 L800.0 297.7" class="ln" style="fill:none;stroke:var(--ink);stroke-width:2.6"/>
+<line x1="70" y1="300" x2="800" y2="300" class="ln"/>
+<line x1="70" y1="300" x2="70" y2="305" class="ln"/>
+<text x="70" y="319" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="191.667" y1="300" x2="191.667" y2="305" class="ln"/>
+<text x="191.667" y="319" class="t t-s t-m" text-anchor="middle">60</text>
+<line x1="313.333" y1="300" x2="313.333" y2="305" class="ln"/>
+<text x="313.333" y="319" class="t t-s t-m" text-anchor="middle">80</text>
+<line x1="435" y1="300" x2="435" y2="305" class="ln"/>
+<text x="435" y="319" class="t t-s t-m" text-anchor="middle">100</text>
+<line x1="556.667" y1="300" x2="556.667" y2="305" class="ln"/>
+<text x="556.667" y="319" class="t t-s t-m" text-anchor="middle">120</text>
+<line x1="678.333" y1="300" x2="678.333" y2="305" class="ln"/>
+<text x="678.333" y="319" class="t t-s t-m" text-anchor="middle">140</text>
+<line x1="800" y1="300" x2="800" y2="305" class="ln"/>
+<text x="800" y="319" class="t t-s t-m" text-anchor="middle">160</text>
+<text x="435" y="340" class="t t-s t-m" text-anchor="middle">demanda del día (panes)</text>
+<line x1="479.543" y1="300" x2="479.543" y2="64" class="ln ln-d" style="stroke:var(--ink);stroke-width:1.8"/>
+<text x="479.543" y="54" class="t t-b" text-anchor="middle">q* = 107,3</text>
+<line x1="435" y1="300" x2="435" y2="92" class="ln ln-d" style="stroke-width:1;opacity:.6"/>
+<text x="429" y="82" class="t t-s t-m" text-anchor="end">media 100</text>
+<text x="389.543" y="200" class="t t-b" text-anchor="middle" style="fill:var(--ink)">64,3 %</text>
+<text x="389.543" y="218" class="t t-s" text-anchor="middle">alcanza para</text>
+<text x="389.543" y="232" class="t t-s" text-anchor="middle">todos los clientes</text>
+<text x="554.543" y="230" class="t t-b" text-anchor="middle">35,7 %</text>
+<text x="554.543" y="248" class="t t-s" text-anchor="middle">se agota</text>
+<rect x="70" y="372" width="340" height="62" rx="6" class="caja"/>
+<text x="84" y="392" class="t t-s" text-anchor="start">Faltar una pieza: cu = 1,50 − 0,60 = 0,90</text>
+<text x="84" y="410" class="t t-s" text-anchor="start">Sobrar una pieza: co = 0,60 − 0,10 = 0,50</text>
+<text x="84" y="427" class="t t-s t-m" text-anchor="start">(la de mañana se rescata a 0,10)</text>
+<rect x="430" y="372" width="370" height="62" rx="6" class="c-enl"/>
+<text x="445" y="392" class="t t-s t-b" text-anchor="start">razón crítica = cu / (cu + co) = 0,90 / 1,40 = 0,643</text>
+<text x="445" y="410" class="t t-s" text-anchor="start">q* = 100 + 20 × z(0,643) = 100 + 20 × 0,366 = 107,3</text>
+<text x="445" y="427" class="t t-s t-m" text-anchor="start">se hornea más que la media, porque faltar cuesta más</text>
+</svg></div><figcaption><b>El pan del día.</b> La campana es la demanda del día, con media 100. La línea vertical es <span class="math">q^* = 107{,}3</span>: a su izquierda queda el 64,3 % de la probabilidad (los días en que alcanza para todos) y a su derecha el 35,7 % (los días en que se agota). Abajo, los dos costos de equivocarse y la razón crítica que los resume.</figcaption></figure><div class="prose"><p>Dos cosas más para recordar. Primero, la razón crítica es el único dato que importa de los costos: cambia <span class="math">q^*</span> al mover precio, costo o rescate. Con costo 0,90 la razón baja a 0,429 y <span class="math">q^* = 96{,}4</span> (hornear menos que la media); con costo 0,40 sube a 0,786 y <span class="math">q^* = 115{,}8</span>; sin rescate (0,00) es 0,600 y <span class="math">q^* = 105{,}1</span>. Segundo, hornear la media (100) parece sensato, pero da 78,83 USD al día contra 79,55 del óptimo: el error es pequeño porque la utilidad esperada es plana alrededor del máximo, igual que el costo del lote económico. Y con demanda <b>discreta</b> (piezas enteras), <span class="math">q^*</span> es el menor entero cuya probabilidad acumulada alcanza la razón crítica.</p></div><div class="lab" id="11-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El vendedor de periódicos: mueve costo y precio y mira cómo cambia la cantidad óptima sobre la distribución de la demanda</h3></div><p class="hint">Con los datos del capítulo la razón crítica es 0,643 y q* = 107,3. Sube el costo de la pieza de 0,60 a 0,90 y mira cómo la línea se mueve a la izquierda del 100. Sube el precio a 2,00 y mira que se mueve a la derecha. Fija «lo que tú hornearías» en 100 y compara la utilidad con la del óptimo. Sube σ a 40: la cantidad óptima se aleja más de la media, porque la demanda se dispersa más (<span class="math">q^* = \mu + z\sigma</span>).</p><style>
+[id="11-lab-2"] .i11b-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="11-lab-2"] .i11b-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="11-lab-2"] .i11b-svg text.i11b-b{fill:var(--ink);font-weight:700}
+[id="11-lab-2"] .i11b-svg text.i11b-w{fill:var(--warm);font-weight:600}
+</style>
+<div class="ctls">
+  <label class="ctl">Costo de cada pieza <output id="i11b-c-o">0,60</output><input id="i11b-c" type="range" min="0.20" max="1.40" step="0.05" value="0.60"></label>
+  <label class="ctl">Precio de venta <output id="i11b-p-o">1,50</output><input id="i11b-p" type="range" min="0.50" max="2.50" step="0.05" value="1.50"></label>
+  <label class="ctl">Rescate de lo que sobra <output id="i11b-s-o">0,10</output><input id="i11b-s" type="range" min="0" max="0.60" step="0.05" value="0.10"></label>
+  <label class="ctl">Variación de la demanda σ (piezas) <output id="i11b-g-o">20</output><input id="i11b-g" type="range" min="5" max="40" step="1" value="20"></label>
+  <label class="ctl">Lo que tú hornearías <output id="i11b-t-o">100</output><input id="i11b-t" type="range" min="50" max="170" step="1" value="100"></label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="i11b-reset">Datos del capítulo (pan del día)</button>
+</div>
+<svg class="i11b-svg" id="i11b-svg" viewBox="0 0 700 380" role="img" aria-label="Arriba, la distribución normal de la demanda del día con media 100, la cantidad óptima q estrella y el área a su izquierda igual a la razón crítica. Abajo, la utilidad esperada según la cantidad que se hornea, con su máximo en q estrella y la cantidad elegida por el lector"></svg>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>la demanda no pasa de q (razón crítica)</span><span><i style="background:var(--warm)"></i>la demanda pasa de q: se agota</span><span><i style="background:var(--ink)"></i>q* óptimo</span><span><i style="background:var(--c-apl)"></i>tu cantidad</span></div>
+<div class="readout texto" id="i11b-out" aria-live="polite"></div>
+<p class="hint">La demanda del día es normal con media 100. Cada pieza que falta pierde cu = precio − costo; cada pieza que sobra pierde co = costo − rescate. La cantidad óptima deja a su izquierda una probabilidad cu / (cu + co) de la demanda. La utilidad esperada de hornear q es precio · E[ventas] + rescate · E[sobrante] − costo · q, con E[ventas] = 100 − σ · L(z) y L(z) = φ(z) − z · (1 − Φ(z)).</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Encuentra el pan óptimo con una fórmula y con un millón de días simulados</h3></div><p>Con el mismo entorno virtual activo, guarda este programa como <code>vendedor.py</code>. Calcula <span class="math">q^*</span> con la razón crítica y después simula un millón de días con demanda normal para ver la utilidad media de varias cantidades. Corre en unos segundos y no toca archivos.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import numpy as np</span>
+<span class="ln">from scipy.stats import norm</span>
+<span class="ln"></span>
+<span class="ln">costo, precio, rescate = 0.60, 1.50, 0.10        # USD por pieza de pan</span>
+<span class="ln">media, sigma = 100, 20                           # demanda del día: normal</span>
+<span class="ln"></span>
+<span class="ln">razon = (precio - costo) / (precio - rescate)    # cu / (cu + co)</span>
+<span class="ln">q_opt = norm.ppf(razon, loc=media, scale=sigma)</span>
+<span class="ln">print(f"Razón crítica {razon:.3f}: hornear q* = {q_opt:.1f} piezas")</span>
+<span class="ln"></span>
+<span class="ln"># Un millón de días simulados para comparar cantidades</span>
+<span class="ln">rng = np.random.default_rng(11)</span>
+<span class="ln">demanda = np.maximum(rng.normal(media, sigma, 1_000_000), 0)</span>
+<span class="ln"></span>
+<span class="ln">def utilidad_media(q):</span>
+<span class="ln">    vendidas = np.minimum(q, demanda)</span>
+<span class="ln">    return (precio * vendidas + rescate * (q - vendidas) - costo * q).mean()</span>
+<span class="ln"></span>
+<span class="ln">for q in (90, 100, q_opt, 115, 120, 140):</span>
+<span class="ln">    agota = np.mean(demanda &gt; q)</span>
+<span class="ln">    print(f"q = {q:6.1f}: utilidad media {utilidad_media(q):5.2f} USD por día, se agota el {agota:.1%} de los días")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 21 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python vendedor.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 vendedor.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara el <span class="math">q^*</span> con el del capítulo y la utilidad máxima con la que se da en «Qué observar».</span></li><li><span>Cambia <code>costo = 0.60</code> por <code>costo = 0.90</code> y por <code>costo = 0.40</code> y mira hacia dónde se mueve <span class="math">q^*</span>.</span></li><li><span>Pon <code>rescate = 0.60</code> (lo que sobra se recupera entero): ¿qué le pasa a la razón crítica y a <span class="math">q^*</span>?</span></li></ol><p><b>Qué observar:</b> que <span class="math">q^*</span> da 107,3 y que la utilidad media máxima simulada, 79,56 USD, está ahí, con muy poca ventaja sobre hornear 100 (78,84) o 115 (78,83): el máximo es plano. Son promedios de un millón de días: la cuenta exacta da 79,55, 78,83 y 78,83, y la diferencia de un centavo es ruido de la simulación. El porcentaje de días en que se agota baja de 69,2 % con 90 piezas a 2,3 % con 140, pero la utilidad cae por encima de 107, que es lo que dice la razón crítica. Con rescate igual al costo (0,60), sobrar no cuesta nada (<span class="math">c_o = 0</span>), la razón crítica es 1 y la fórmula pide una cantidad infinita: <code>norm.ppf(1)</code> da <code>inf</code>. Por eso, con ese cambio, Python escribe un <code>RuntimeWarning</code> y la fila de <span class="math">q^*</span> muestra <code>nan</code> en la utilidad: la cuenta con una cantidad infinita no tiene sentido, y es lo esperado.</p></div></section>
+<section><h2>Políticas de revisión continua y periódica, (s, S) y el efecto látigo</h2><div class="prose"><p>Todo lo anterior supone que se mira el estante y se decide. Una <b>política de inventario</b> (<i>inventory policy</i>) es la regla que dice cuándo pedir y cuánto. Se distinguen dos grandes familias según cuándo se mira.</p><p><b>Revisión continua</b> (<i>continuous review</i>): se vigila el inventario todo el tiempo (hoy lo hace el sistema de caja o el código de barras) y se pide en el momento en que la posición baja de un umbral <span class="math">s</span>. La política de <span class="math">(s, Q)</span> es la del punto de reorden de la sección 3: al llegar a <span class="math">s</span>, se pide siempre <span class="math">Q</span>. Una variante es la política <span class="math">(s, S)</span>: al llegar a <span class="math">s</span> o menos, se pide <b>lo que haga falta para subir hasta <span class="math">S</span></b>. Cuando la demanda baja de a una caja, las dos coinciden con <span class="math">S = s + Q</span>. La diferencia aparece cuando la demanda llega en saltos (una tienda que se lleva 20 cajas de una vez): la posición puede quedar muy por debajo de <span class="math">s</span>, y <span class="math">(s, S)</span> repone todo el faltante, mientras que <span class="math">(s, Q)</span> pide solo <span class="math">Q</span> y puede quedarse corta. Herbert Scarf demostró en 1960 que, cuando pedir tiene un costo fijo, la mejor política posible es de tipo <span class="math">(s, S)</span>, bajo condiciones razonables de costos.</p><p><b>Revisión periódica</b> (<i>periodic review</i>): se mira el inventario cada <span class="math">T</span> días (cada semana, cuando pasa el camión del almacén) y se pide para subir hasta un nivel <span class="math">S</span>. Es la política <span class="math">(T, S)</span>. Aquí el pedido de hoy debe cubrir hasta que llegue el siguiente, que es después de <span class="math">T + L</span> días, por lo que <span class="math">S = d(T + L) + z\,\sigma\sqrt{T + L}</span>. Con la Caja Hogar al 95 %, revisando cada 5 días y con entrega de 5: <span class="math">S = 10 \times 10 + 1{,}645 \times 3 \times \sqrt{10} = 115{,}6</span> cajas, de las cuales 15,6 son de seguridad. Con revisión continua bastaban 11,0. Y revisando cada 10 días, la seguridad sube a 19,1. Mirar menos seguido sale más barato en trabajo, pero se paga en cajas guardadas.</p></div><figure class="fig fig-flujo" id="11-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 420" style="min-width:760px" role="img" aria-label="Diagrama de flujo de la política (s, S). En cada revisión se calcula la posición del inventario, que es lo que hay en mano más lo que viene en camino menos lo pendiente. Si la posición es mayor que s, no se pide nada y se espera a la siguiente revisión. Si es menor o igual que s, se piden S menos la posición cajas, se espera la entrega y el inventario sube cuando llega el pedido. Ejemplo con la Caja Hogar: s igual a 61 y S igual a 261." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m116-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m116-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m116-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m116-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m116-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m116-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m116-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA POLÍTICA (s, S): UNA REGLA DE DOS NÚMEROS</text>
+<rect x="300" y="40" width="260" height="46" rx="6" class="c-enl"/>
+<text x="430" y="60" class="t t-b" text-anchor="middle">Revisar el inventario</text>
+<text x="430" y="76" class="t t-s" text-anchor="middle">posición = en mano + en camino − pendiente</text>
+<path d="M430 126 L550 172 L430 218 L310 172 Z" class="c-apl"/>
+<text x="430" y="177" class="t t-b" text-anchor="middle">¿posición ≤ s?</text>
+<line x1="430" y1="86" x2="430" y2="126" class="ln" style="stroke-width:2" marker-end="url(#m116-g)"/>
+<rect x="30" y="147" width="200" height="50" rx="6" class="caja"/>
+<text x="130" y="168" class="t t-s t-b" text-anchor="middle">No se pide nada.</text>
+<text x="130" y="184" class="t t-s" text-anchor="middle">Esperar a la próxima revisión</text>
+<line x1="310" y1="172" x2="230" y2="172" class="ln" style="stroke-width:2" marker-end="url(#m116-g)"/>
+<text x="270" y="164" class="t t-s t-b" text-anchor="middle">no</text>
+<path d="M130 147 V63 H300" class="ln" style="fill:none;stroke-width:2" marker-end="url(#m116-g)"/>
+<rect x="630" y="147" width="200" height="50" rx="6" class="c-tra"/>
+<text x="730" y="168" class="t t-s t-b" text-anchor="middle">Pedir S − posición</text>
+<text x="730" y="184" class="t t-s" text-anchor="middle">(se sube hasta S)</text>
+<line x1="550" y1="172" x2="630" y2="172" class="ln" style="stroke-width:2" marker-end="url(#m116-g)"/>
+<text x="590" y="164" class="t t-s t-b" text-anchor="middle">sí</text>
+<rect x="630" y="237" width="200" height="50" rx="6" class="caja"/>
+<text x="730" y="258" class="t t-s t-b" text-anchor="middle">Esperar L días</text>
+<text x="730" y="274" class="t t-s" text-anchor="middle">(el tiempo de entrega)</text>
+<line x1="730" y1="197" x2="730" y2="237" class="ln" style="stroke-width:2" marker-end="url(#m116-g)"/>
+<rect x="630" y="327" width="200" height="50" rx="6" class="c-fis"/>
+<text x="730" y="348" class="t t-s t-b" text-anchor="middle">Llega el pedido:</text>
+<text x="730" y="364" class="t t-s" text-anchor="middle">sube el inventario en mano</text>
+<line x1="730" y1="287" x2="730" y2="327" class="ln" style="stroke-width:2" marker-end="url(#m116-g)"/>
+<path d="M830 352 H850 V63 H560" class="ln" style="fill:none;stroke-width:2;stroke-dasharray:4 4" marker-end="url(#m116-g)"/>
+<text x="843" y="215" class="t t-s t-m" text-anchor="middle" style="writing-mode:vertical-rl">se vuelve a revisar</text>
+<rect x="30" y="250" width="540" height="130" rx="6" class="caja"/>
+<text x="44" y="272" class="t t-b" text-anchor="start">Con la Caja Hogar: s = 61 y S = 261 (S − s = Q = 200)</text>
+<text x="44" y="296" class="t t-s" text-anchor="start">Posición 58 ≤ 61: se piden 261 − 58 = 203 cajas.</text>
+<text x="44" y="316" class="t t-s" text-anchor="start">Posición 70 &gt; 61: no se pide nada.</text>
+<text x="44" y="340" class="t t-s t-m" text-anchor="start">Si la demanda baja de a una caja, la posición pasa justo por s</text>
+<text x="44" y="356" class="t t-s t-m" text-anchor="start">y siempre se piden Q = 200: es la política (s, Q) del punto de reorden.</text>
+<text x="44" y="372" class="t t-s t-m" text-anchor="start">Si la demanda llega en saltos, la posición puede quedar muy por debajo de s.</text>
+</svg></div><figcaption><b>La política <span class="math">(s, S)</span>.</b> En cada revisión se calcula la posición. Si es mayor que <span class="math">s</span>, no se hace nada; si es menor o igual, se piden <span class="math">S</span> menos la posición cajas, se espera la entrega y el pedido llega. Abajo, el ejemplo con <span class="math">s = 61</span> y <span class="math">S = 261</span>: con posición 58 se piden 203 cajas, y con posición 70, nada.</figcaption></figure><div class="prose"><div class="tbl"><table><thead><tr><th></th><th>Revisión continua <span class="math">(s, Q)</span> o <span class="math">(s, S)</span></th><th>Revisión periódica <span class="math">(T, S)</span></th></tr></thead><tbody><tr><td>Cuándo se pide</td><td>al cruzar <span class="math">s</span></td><td>cada <span class="math">T</span> días</td></tr><tr><td>Cuánto se pide</td><td><span class="math">Q</span>, o hasta <span class="math">S</span></td><td>hasta <span class="math">S</span></td></tr><tr><td>La seguridad cubre</td><td><span class="math">L</span></td><td><span class="math">T + L</span></td></tr><tr><td>Seguridad de la Caja Hogar (95 %)</td><td>11,0 cajas</td><td>15,6 cajas con <span class="math">T = 5</span></td></tr><tr><td>Conviene cuando</td><td>el artículo es caro y se vigila solo</td><td>muchos artículos con el mismo proveedor y el mismo camión</td></tr></tbody></table></div><p><b>El efecto látigo</b> (<i>bullwhip effect</i>). Hay un fenómeno que ningún modelo de un solo estante muestra y que aparece al unir estantes en una cadena: tienda, almacén, fábrica, proveedor de materia prima. Cada eslabón ve la demanda del eslabón de abajo y la usa para pronosticar (<i>forecast</i>) y pedir. El resultado es que <b>los pedidos varían mucho más que las ventas</b>, y la variación crece a medida que se sube en la cadena, como la punta de un látigo. Lo describió Jay Forrester en 1961, se estudió con el juego de la cerveza (<i>beer game</i>) del MIT (<i>Massachusetts Institute of Technology</i>) y Lee, Padmanabhan y Whang lo documentaron en 1997 con el caso de los pañales desechables: las ventas en las tiendas eran casi planas y los pedidos a la fábrica oscilaban con fuerza.</p><p>Se puede ver con un modelo mínimo. Una tienda pronostica la demanda con el promedio de los últimos <span class="math">p</span> días y cada día pide para subir hasta un nivel que cubre <span class="math">L + 1</span> días de ese pronóstico (la entrega más el día de revisión). Si la demanda diaria es independiente, con varianza <span class="math">\sigma^2</span>, el pedido de cada día es lo que se vendió ayer más el cambio del nivel objetivo, y su varianza es</p><div class="math-display">\frac{\operatorname{Var}(\text{pedidos})}{\operatorname{Var}(\text{ventas})} = 1 + \frac{2(L+1)}{p} + \frac{2(L+1)^2}{p^2}.</div><p>Con la entrega de 5 días y un pronóstico de <span class="math">p = 10</span> días, la varianza de los pedidos es <b>2,92 veces</b> la de las ventas; la desviación, 1,7 veces. Una simulación de 400.000 días da 2,92. Chen, Drezner, Ryan y Simchi-Levi cuantificaron este efecto en 2000 para políticas de este tipo, con pronósticos de varios tipos. Nótese que el efecto crece con la entrega <span class="math">L</span> y baja con el promedio <span class="math">p</span>: pronosticar con más datos lo suaviza, pero nunca lo elimina.</p><p>Las causas, según Lee y sus coautores, son cuatro: <b>actualizar el pronóstico</b> con cada dato (lo que acaba de pasar), <b>agrupar los pedidos</b> en lotes (justo lo que hace el lote económico), <b>fluctuaciones de precio</b> (promociones que adelantan las compras) y <b>racionamiento</b> (cuando algo escasea, los clientes piden de más). Los remedios que se usan son compartir los datos de ventas de la última tienda con toda la cadena, reducir los tiempos de entrega y los lotes, estabilizar los precios y que el proveedor administre el inventario de sus clientes (<i>vendor-managed inventory</i>, VMI). El efecto látigo no es un error de nadie: es lo que ocurre cuando cada eslabón decide bien con la información que tiene.</p></div><div class="caso"><b>Un caso real</b><p><b>Una cadena de tiendas.</b> Un operador de tiendas de barrio de la región notó que sus pedidos al almacén central subían y bajaban mucho más que las ventas de caja. Descubrió que cada tienda pedía en lotes grandes por conveniencia, y que cada promoción del proveedor desataba un pico de pedidos. Pasó a que el almacén viera las ventas de todas las tiendas cada día y repusiera en cajas más chicas y más seguido. Los pedidos al proveedor se aplanaron y bajó el inventario del almacén. Es un caso genérico; no corresponde a ninguna empresa en particular.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Los sistemas de planificación de recursos empresariales (<i>enterprise resource planning</i>, ERP), como SAP (un producto comercial), Odoo o ERPNext (de código abierto), traen el punto de reorden, el inventario de seguridad por nivel de servicio y las políticas <span class="math">(s, S)</span> como parámetros de cada artículo, y los sistemas de caja de las tiendas generan los pedidos sugeridos. Las grandes cadenas pronostican la demanda de cada artículo en cada tienda con aprendizaje automático (<i>machine learning</i>) y calculan la seguridad con la incertidumbre del pronóstico, no con una <span class="math">\sigma</span> histórica fija. En Python, las bibliotecas de optimización de cadenas de suministro (por ejemplo, la de código abierto <code>stockpyl</code>) implementan estos modelos y los de varios escalones; la simulación de eventos discretos (el curso de <a href="https://aaramirez.github.io/mate-simulacion/temario.html" target="_blank" rel="noopener">Simulación</a>) sirve para los casos que no tienen fórmula. La optimización de lotes con restricciones (capacidad del camión, presupuesto, espacio) pasa a ser un problema entero, de los capítulos <a href="05-programacion-entera.html">5</a> y 14.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>El lote óptimo equilibra dos costos que se mueven en sentido contrario: pedir seguido (cada pedido cuesta <span class="math">S</span>) y guardar mucho (cada caja guardada cuesta <span class="math">H</span>). Con demanda conocida, <span class="math">Q^* = \sqrt{2DS/H}</span> y el costo es plano alrededor del mínimo, así que la fórmula perdona los errores. El <b>punto de reorden</b> <span class="math">R = d \times L</span> dice cuándo pedir, y con demanda incierta se le suma una <b>seguridad</b> <span class="math">z\,\sigma\sqrt{L}</span> que se paga en cajas guardadas y compra un nivel de servicio. Cuando la decisión es de una sola vez, la <b>razón crítica</b> <span class="math">c_u/(c_u + c_o)</span> da la cantidad óptima y la respuesta es hornear más que la media si faltar cuesta más que sobrar, aun a costa de agotarse un 35,7 % de los días. Y cuando muchos estantes se encadenan, los pedidos varían más que las ventas: es el efecto látigo.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Una tienda vende 1.800 cajas al año, pedir cuesta 40 USD y guardar una caja, 4 USD al año. ¿Cuál es el lote económico y cuánto cuesta al año?</summary><p><span class="math">Q^* = \sqrt{2 \times 1.800 \times 40 / 4} = \sqrt{36.000} \approx 190</span> cajas, y el costo es <span class="math">\sqrt{2 \times 1.800 \times 40 \times 4} \approx 759</span> USD al año.</p></details><details><summary>Si el costo de pedir se cuadruplica, ¿qué pasa con el lote óptimo y con el número de pedidos al año?</summary><p>El lote óptimo se duplica (<span class="math">Q^*</span> crece con la raíz cuadrada de <span class="math">S</span>) y, por tanto, el número de pedidos al año se reduce a la mitad.</p></details><details><summary>La demanda es de 10 cajas al día y el almacén tarda 8 días en entregar. ¿Cuál es el punto de reorden sin incertidumbre y qué significa «posición del inventario»?</summary><p><span class="math">R = 10 \times 8 = 80</span> cajas. La posición es lo que hay en el estante más lo que viene en camino; se pide cuando baja de <span class="math">R</span>, lo que sigue valiendo aunque la entrega sea más larga que el ciclo.</p></details><details><summary>¿Por qué las existencias de seguridad usan <span class="math">\sigma\sqrt{L}</span> y no <span class="math">\sigma L</span>?</summary><p>Porque las demandas de días distintos son independientes y sus varianzas se suman: la varianza de <span class="math">L</span> días es <span class="math">L\sigma^2</span>, así que la desviación es <span class="math">\sigma\sqrt{L}</span>. Las variaciones de un día se compensan en parte con las de otros.</p></details><details><summary>Un vendedor compra a 1,00 USD, vende a 2,00 y no recupera nada de lo que sobra. ¿Cuál es la razón crítica y qué cantidad conviene comprar?</summary><p><span class="math">c_u = 1{,}00</span> y <span class="math">c_o = 1{,}00</span>, así que la razón crítica es 0,5 y se compra la mediana de la demanda; con una normal, su media.</p></details><details><summary>Con el pan del día, ¿por qué es óptimo que se agote el 35,7 % de los días?</summary><p>Porque faltar cuesta 0,90 por pieza y sobrar, 0,50: la razón crítica 0,643 deja a la derecha de <span class="math">q^*</span> un 35,7 % de probabilidad. Hornear más para evitar esos días cuesta más en sobrantes de lo que se gana vendiendo.</p></details><details><summary>¿En qué se diferencian el nivel de servicio por ciclo y la tasa de surtido?</summary><p>El primero cuenta cuántos ciclos tienen algún faltante; la segunda, qué fracción de las cajas que piden los clientes se surte. Con servicio del 90 %, uno de cada diez ciclos falta, pero la tasa de surtido es de 99,84 %, porque faltan pocas cajas.</p></details><details><summary>¿Qué dos efectos hacen que los pedidos de una cadena varíen más que sus ventas?</summary><p>Por ejemplo, actualizar el pronóstico con cada dato y agrupar los pedidos en lotes. También cuentan las promociones y el racionamiento.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Cómo cambia el lote económico cuando el proveedor da un precio menor por comprar más (descuentos de todas las unidades o incrementales)?<small>Pista: busca «EOQ quantity discount all-units incremental».</small></li><li>¿Por qué no todos los artículos de un inventario merecen el mismo cuidado, y cómo se clasifican por su importancia?<small>Pista: busca «inventory classification Pareto principle».</small></li><li>¿Cómo se calcula la política <span class="math">(Q, r)</span> óptima cuando los faltantes se atrasan y se cobran (<i>backorders</i>) en vez de fijar un nivel de servicio?<small>Pista: busca «(Q,r) inventory model backorders optimal reorder point Hadley Whitin».</small></li><li>¿Cómo se estima la desviación <span class="math">\sigma</span> de la demanda con el error de un pronóstico (suavizamiento exponencial, error cuadrático medio)?<small>Pista: busca «safety stock forecast error standard deviation».</small></li><li>¿Qué es el juego de la cerveza del MIT y qué enseña sobre el efecto látigo?<small>Pista: busca «MIT beer distribution game Sterman».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Economic_order_quantity" target="_blank" rel="noopener">Wikipedia, «Economic order quantity» <small>la fórmula, su historia y sus extensiones (descuentos, producción), en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Newsvendor_model" target="_blank" rel="noopener">Wikipedia, «Newsvendor model» <small>la razón crítica y sus variantes, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Safety_stock" target="_blank" rel="noopener">Wikipedia, «Safety stock» <small>fórmulas de seguridad con demanda y entrega inciertas, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Bullwhip_effect" target="_blank" rel="noopener">Wikipedia, «Bullwhip effect» <small>causas, historia y remedios, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html" target="_blank" rel="noopener">Documentación de SciPy: <code>scipy.stats.norm</code> <small>la distribución normal que usan las prácticas, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-1"]');
+  const $=id=>raiz.querySelector('#i11a-'+id);
+  const nf=(x,d)=>{d=d||0;const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0&&Number(Math.abs(x).toFixed(d))!==0?'−':'')+s.join(',');};
+  const D=240,DEM=10,L=5,S=50,H=6,P=5;
+  let semilla=11;
+  function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function normal(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function simular(Q,R,sg,sem){
+    const r=mulberry(sem),llegan={};
+    let mano=Q,camino=0,vend=0,perd=0,suma=0;
+    const ini=[],fin=[],ped=[],lleg=[],faltan=[];
+    for(let t=0;t<D;t++){
+      if(llegan[t]){mano+=llegan[t];camino-=llegan[t];lleg.push(t);}
+      if(mano+camino<=R){llegan[t+L]=Q;camino+=Q;ped.push(t);}
+      const dem=Math.max(0,DEM+sg*normal(r)),v=Math.min(mano,dem);
+      vend+=v;perd+=dem-v;ini.push(mano);mano-=v;fin.push(mano);suma+=(ini[t]+mano)/2;
+      faltan.push(dem-v>1e-9);
+    }
+    return {ini,fin,ped,lleg,faltan,vend,perd,medio:suma/D};
+  }
+  function dibujar(){
+    const Q=+$('q').value,R=+$('r').value,sg=+$('s').value;
+    $('q-o').textContent=Q;$('r-o').textContent=R;$('s-o').textContent=sg;
+    const m=simular(Q,R,sg,semilla);
+    const cP=m.ped.length*S,cM=m.medio*H,cF=m.perd*P,tot=cP+cM+cF;
+    const X0=48,X1=690,YT=16,YB=250;
+    const ymax=Math.max(220,Math.ceil((Math.max(...m.ini)+10)/50)*50);
+    const X=d=>X0+d/D*(X1-X0),Y=v=>YB-v/ymax*(YB-YT);
+    let s='';
+    for(let v=0;v<=ymax;v+=50){s+='<line x1="'+X0+'" y1="'+Y(v)+'" x2="'+X1+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width=".6"/><text x="'+(X0-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';}
+    for(let d=0;d<=D;d+=40){s+='<text x="'+X(d)+'" y="'+(YB+16)+'" text-anchor="middle">'+d+'</text>';}
+    s+='<text x="'+X1+'" y="'+(YB+30)+'" text-anchor="end">días hábiles</text>';
+    // días sin existencias
+    m.faltan.forEach((f,t)=>{if(f)s+='<rect x="'+X(t)+'" y="'+YT+'" width="'+Math.max(1,(X1-X0)/D)+'" height="'+(YB-YT)+'" style="fill:var(--warm);opacity:.22"/>';});
+    s+='<line x1="'+X0+'" y1="'+Y(R)+'" x2="'+X1+'" y2="'+Y(R)+'" stroke="var(--warm)" stroke-width="1.4" stroke-dasharray="5 4"/>';
+    let d='';
+    for(let t=0;t<D;t++){d+=(t===0?'M':'L')+X(t).toFixed(1)+' '+Y(m.ini[t]).toFixed(1)+' L'+X(t+1).toFixed(1)+' '+Y(m.fin[t]).toFixed(1)+' ';}
+    s+='<path d="'+d+'" fill="none" stroke="var(--c-enl)" stroke-width="2"/>';
+    m.ped.forEach(t=>{s+='<circle cx="'+X(t)+'" cy="'+Y(m.ini[t])+'" r="3.2" fill="var(--warm)"/>';});
+    m.lleg.forEach(t=>{s+='<circle cx="'+X(t)+'" cy="'+Y(m.ini[t])+'" r="3.2" fill="var(--good)"/>';});
+    s+='<text x="'+(X0+4)+'" y="'+(YT+10)+'" class="i11a-b">cajas en el estante</text>';
+    s+='<text x="'+(X1-2)+'" y="'+(YT+10)+'" text-anchor="end" class="i11a-w">línea punteada: punto de reorden R = '+R+'</text>';
+    // barra de costos
+    const esc=Math.max(2000,tot*1.04),bx0=48,bx1=690,by=292,bh=26;
+    const W=v=>v/esc*(bx1-bx0);
+    s+='<text x="'+bx0+'" y="'+(by-8)+'" class="i11a-b">costo anual: '+nf(tot)+' USD</text>';
+    let x=bx0;
+    [[cP,'--c-apl','pedir'],[cM,'--c-fis','mantener'],[cF,'--c-red','faltantes']].forEach(([v,c,n])=>{
+      if(v<=0)return;const w=W(v);
+      s+='<rect x="'+x+'" y="'+by+'" width="'+w+'" height="'+bh+'" style="fill:var('+c+')"/>';
+      if(w>74)s+='<text x="'+(x+w/2)+'" y="'+(by+17)+'" text-anchor="middle" class="i11a-c">'+n+' '+nf(v)+'</text>';
+      x+=w;});
+    s+='<line x1="'+(bx0+W(1200))+'" y1="'+(by-4)+'" x2="'+(bx0+W(1200))+'" y2="'+(by+bh+4)+'" stroke="var(--ink)" stroke-width="2"/>';
+    s+='<text x="'+(bx0+W(1200))+'" y="'+(by+bh+17)+'" text-anchor="middle">mínimo teórico 1.200</text>';
+    $('svg').innerHTML=s;
+    const ciclosFalta=m.faltan.filter(Boolean).length;
+    let msg='Q = '+Q+' y R = '+R+': '+m.ped.length+' pedidos ('+nf(cP)+' USD) + '+nf(m.medio,1)+' cajas en promedio en el estante ('+nf(cM)+' USD)';
+    msg+=cF>0?' + '+nf(m.perd,1)+' cajas perdidas ('+nf(cF)+' USD)':' + ningún faltante';
+    msg+=' = '+nf(tot)+' USD al año. ';
+    if(sg===0&&cF===0&&Q===200&&R===50)msg+='Es el lote económico: pedir y mantener cuestan lo mismo (600 y 600) y el pedido llega justo cuando el estante se vacía.';
+    else if(sg===0&&cF>0)msg+='Con R = '+R+' el pedido sale demasiado tarde: el estante se vacía unos '+nf(Math.max(0,(50-R)/DEM),1)+' días antes de que llegue la entrega, en cada ciclo. Sube R a 50 y los faltantes desaparecen.';
+    else if(sg===0&&R>50)msg+='Con R = '+R+' el pedido llega con '+(R-50)+' cajas todavía en el estante: es inventario que no hacía falta y se paga cada año.';
+    else if(sg===0)msg+=(Q===200?'':'Cada Q distinto de 200 cuesta más que 1.200 (ver la figura del capítulo: 100 → 1.500, 150 → 1.250, 300 → 1.300, 400 → 1.500).');
+    else msg+='Con demanda variable, el '+nf(100*m.vend/(m.vend+m.perd),1)+' % de las cajas pedidas se surtió. '+(cF>0?'Cada día sin existencias está sombreado; subir R los quita a cambio de guardar más (6 USD por caja y año).':'Ningún día sin existencias en esta muestra; prueba otra muestra o baja R para ver cuántos faltantes aparecen.');
+    $('out').innerHTML='<span>'+msg+'</span>';
+  }
+  ['q','r','s'].forEach(k=>$(k).addEventListener('input',dibujar));
+  $('opt').addEventListener('click',()=>{$('q').value=200;$('r').value=50;$('s').value=0;dibujar();});
+  $('seg').addEventListener('click',()=>{$('q').value=200;$('r').value=61;$('s').value=3;dibujar();});
+  $('otra').addEventListener('click',()=>{semilla=semilla*7+3;dibujar();});
+  dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-2"]');
+  const $=id=>raiz.querySelector('#i11b-'+id);
+  const nf=(x,d)=>{d=d||0;const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0&&Number(Math.abs(x).toFixed(d))!==0?'−':'')+s.join(',');};
+  const MU=100;
+  const phi=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+  function erfc(x){const z=Math.abs(x),t=1/(1+.5*z);
+    const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));
+    return x>=0?r:2-r;}
+  const Phi=z=>0.5*erfc(-z/Math.SQRT2);
+  function inv(p){ // Acklam
+    const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+    const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+    const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+    const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+    const pl=0.02425;let q,r,x;
+    if(p<pl){q=Math.sqrt(-2*Math.log(p));x=(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    else if(p<=1-pl){q=p-0.5;r=q*q;x=(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+    else{q=Math.sqrt(-2*Math.log(1-p));x=-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    return x;}
+  const U=(q,c,p,s,g)=>{const z=(q-MU)/g,ventas=MU-g*(phi(z)-z*(1-Phi(z)));return p*ventas+s*(q-ventas)-c*q;};
+  function dibujar(){
+    const c=+$('c').value,p=+$('p').value,s=+$('s').value,g=+$('g').value,tu=+$('t').value;
+    $('c-o').textContent=nf(c,2);$('p-o').textContent=nf(p,2);$('s-o').textContent=nf(s,2);$('g-o').textContent=g;$('t-o').textContent=tu;
+    const cu=p-c,co=c-s;
+    let cr,qs,aviso='';
+    if(cu<=0){cr=0;qs=0;aviso='El precio no cubre el costo: no conviene hornear nada.';}
+    else if(co<=0){cr=1;qs=MU+4*g;aviso='Lo que sobra se rescata por lo que costó: no hay riesgo de sobrar, y conviene tener de más (se muestra hasta 4σ).';}
+    else{cr=cu/(cu+co);qs=MU+g*inv(cr);}
+    const X0=48,X1=690,lo=MU-4.2*g,hi=MU+4.2*g;
+    const X=x=>X0+(x-lo)/(hi-lo)*(X1-X0);
+    const pk=phi(0)/g,YB=190,YT=34,Y=v=>YB-v/pk*(YB-YT);
+    let s_='';
+    const pts=[];for(let x=lo;x<=hi+1e-9;x+=(hi-lo)/160)pts.push([x,phi((x-MU)/g)/g]);
+    const qd=Math.min(Math.max(qs,lo),hi);
+    const izq=pts.filter(a=>a[0]<=qd),der=pts.filter(a=>a[0]>=qd);
+    const area=(arr,x0,x1,col)=>{if(arr.length<1)return '';return '<path d="M'+X(x0)+' '+YB+' '+arr.map(a=>'L'+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join(' ')+' L'+X(x1)+' '+YB+' Z" style="fill:'+col+';opacity:.38"/>';};
+    s_+=area(izq,lo,qd,'var(--c-enl)')+area(der,qd,hi,'var(--warm)');
+    s_+='<path d="'+pts.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+    s_+='<line x1="'+X0+'" y1="'+YB+'" x2="'+X1+'" y2="'+YB+'" stroke="var(--muted)"/>';
+    const paso=g>=30?20:g>=15?10:5;
+    for(let v=Math.ceil(lo/paso)*paso;v<=hi;v+=paso)s_+='<text x="'+X(v)+'" y="'+(YB+14)+'" text-anchor="middle">'+v+'</text>';
+    s_+='<line x1="'+X(qd)+'" y1="'+YB+'" x2="'+X(qd)+'" y2="'+(YT-8)+'" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="4 3"/>';
+    s_+='<text x="'+X(qd)+'" y="'+(YT-12)+'" text-anchor="middle" class="i11b-b">q* = '+nf(qs,1)+'</text>';
+    if(tu>=lo&&tu<=hi){s_+='<line x1="'+X(tu)+'" y1="'+YB+'" x2="'+X(tu)+'" y2="'+(YT+30)+'" stroke="var(--c-apl)" stroke-width="2"/><text x="'+X(tu)+'" y="'+(YT+24)+'" text-anchor="middle" style="fill:var(--c-apl);font-weight:700">tu '+tu+'</text>';}
+    if(cr>0&&cr<1){s_+='<text x="'+(X(lo)+(X(qd)-X(lo))/2)+'" y="'+(YB-60)+'" text-anchor="middle" class="i11b-b">'+nf(100*cr,1)+' %</text><text x="'+(X(qd)+(X(hi)-X(qd))/2)+'" y="'+(YB-60)+'" text-anchor="middle" class="i11b-w">'+nf(100*(1-cr),1)+' %</text>';}
+    s_+='<text x="'+X1+'" y="'+(YB+30)+'" text-anchor="end">demanda del día (piezas)</text>';
+    // utilidad esperada
+    const T0=262,T1=348;
+    const qa=[];for(let x=Math.max(lo,0);x<=hi+1e-9;x+=(hi-lo)/120)qa.push([x,U(x,c,p,s,g)]);
+    const vmax=Math.max(...qa.map(a=>a[1])),vmin=Math.min(...qa.map(a=>a[1]));
+    const rango=Math.max(vmax-Math.max(vmin,vmax-40),1),vlo=vmax-Math.min(vmax-vmin,60)-4,vhi=vmax+Math.max(4,(vmax-vlo)*0.15);
+    const YU=v=>T1-(v-vlo)/(vhi-vlo)*(T1-T0);
+    s_+='<text x="'+X0+'" y="'+(T0-12)+'" class="i11b-b">utilidad esperada del día según cuánto se hornea (USD)</text>';
+    s_+='<path d="'+qa.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+YU(Math.max(a[1],vlo)).toFixed(1)).join(' ')+'" fill="none" stroke="var(--c-enl)" stroke-width="2.4"/>';
+    s_+='<line x1="'+X0+'" y1="'+T1+'" x2="'+X1+'" y2="'+T1+'" stroke="var(--muted)"/>';
+    const uq=U(qs,c,p,s,g),ut=U(tu,c,p,s,g);
+    if(qs>0){s_+='<circle cx="'+X(qd)+'" cy="'+YU(Math.max(uq,vlo))+'" r="5" style="fill:var(--ink)"/><text x="'+(X(qd)+8)+'" y="'+(YU(Math.max(uq,vlo))-8)+'" class="i11b-b">'+nf(uq,2)+'</text>';}
+    if(tu>=lo&&tu<=hi)s_+='<circle cx="'+X(tu)+'" cy="'+YU(Math.max(ut,vlo))+'" r="5" style="fill:var(--c-apl)"/><text x="'+X(tu)+'" y="'+(YU(Math.max(ut,vlo))+18)+'" text-anchor="middle" style="fill:var(--c-apl);font-weight:700">'+nf(ut,2)+'</text>';
+    $('svg').innerHTML=s_;
+    const z=(qs-MU)/g,ventas=MU-g*(phi(z)-z*(1-Phi(z)));
+    let m='cu = '+nf(cu,2)+' (lo que se pierde por faltar), co = '+nf(co,2)+' (lo que se pierde por sobrar), razón crítica = '+nf(cr,3)+'. ';
+    if(aviso)m+=aviso+' ';
+    else m+='La cantidad óptima es q* = '+nf(qs,1)+': '+nf(qs-MU,1)+' '+(qs>=MU?'por encima':'por debajo')+' de la media, porque '+(cu>co?'faltar cuesta más que sobrar':'sobrar cuesta más que faltar')+'. Con ella la probabilidad de agotarse es '+nf(100*(1-cr),1)+' %, se espera vender '+nf(ventas,1)+' piezas y que sobren '+nf(qs-ventas,1)+', para una utilidad esperada de '+nf(uq,2)+' USD. ';
+    if(qs>0)m+='Hornear '+tu+' da '+nf(ut,2)+' USD: '+(Math.abs(uq-ut)<0.005?'es la mejor cantidad.':nf(uq-ut,2)+' USD menos por día que q*.');
+    $('out').innerHTML='<span>'+m+'</span>';
+  }
+  ['c','p','s','g','t'].forEach(k=>$(k).addEventListener('input',dibujar));
+  $('reset').addEventListener('click',()=>{$('c').value=0.6;$('p').value=1.5;$('s').value=0.1;$('g').value=20;$('t').value=100;dibujar();});
+  dibujar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El método símplex · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="metodo-simplex">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 03 DE 14</span><h1>El método símplex</h1><p class="lede">El plan semanal de armado de la distribuidora tiene cinco vértices y el símplex solo pisa cuatro: sale del origen, sube de arista en arista y se detiene en (20, 60), con 2.600 USD, tras tres pivotes. Es el método que George Dantzig inventó en 1947: no revisa todos los vértices, camina por los vecinos mejorando el objetivo en cada paso. Este capítulo lo convierte en una tabla de números y una regla de cuatro pasos, y muestra cuándo se atasca (la degeneración y los ciclos), cuándo tarda una barbaridad (el cubo de Klee-Minty) y por qué, aun así, sigue siendo el caballo de batalla de los solucionadores.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>La idea: caminar por las aristas del poliedro hacia arriba</h2><div class="prose"><p>En <a href="02-programacion-lineal.html">Programación lineal: la geometría de la región factible</a> quedó demostrado que, si un problema lineal tiene óptimo, alguno de los vértices del poliedro factible lo alcanza. Eso reduce un problema con infinitas soluciones a uno con un número finito: basta revisar los vértices. Pero finito no es pequeño. Un problema con <span class="math">m</span> restricciones y <span class="math">n</span> variables puede tener hasta <span class="math">\binom{m+n}{m}</span> vértices, y con 50 restricciones y 50 variables son más de <span class="math">10^{29}</span>. Hacer una lista de todos y quedarse con el mejor no sirve.</p><p>El <b>método símplex</b> (<i>simplex method</i>), de George Dantzig (1947), evita la lista con una idea sencilla: parte de un vértice, mira sus vecinos (los que se alcanzan caminando por una sola arista) y se muda a uno que mejore el objetivo. Si ningún vecino es mejor, el vértice actual es el óptimo. Funciona porque el poliedro es <b>convexo</b> (<i>convex</i>): un vértice sin vecinos mejores es mejor que todos, no solo que sus vecinos.</p></div><div class="analogia"><b>Imagínalo así</b><p>Estás en un cerro con niebla y quieres llegar a la cima. No ves el mapa, pero sí puedes tantear alrededor: si algún sendero sube, lo tomas; si todos bajan, estás arriba. En un cerro normal esa regla te deja en una cumbre cualquiera, no necesariamente la más alta. En un poliedro convexo no hay cumbres falsas: cada «cima local» es la cima. Por eso en programación lineal esa regla ingenua da el óptimo de verdad.</p></div><div class="prose"><p>Con los datos del plan semanal de armado, <span class="math">\max z = 40x_1 + 30x_2</span> con armado <span class="math">2x_1 + x_2 \le 100</span>, muelle <span class="math">x_1 + x_2 \le 80</span> y demanda de Caja Hogar <span class="math">x_1 \le 40</span>, el símplex hace esto:</p></div><figure class="fig fig-esquema" id="03-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 500" style="min-width:760px" role="img" aria-label="El polígono de soluciones del plan semanal de armado con el camino del símplex. Cinco vértices: (0, 0) con z igual a 0, (40, 0) con 1.600, (40, 20) con 2.200, (20, 60) con 2.600 que es el óptimo, y (0, 80) con 2.400. El símplex sale del origen, sube a (40, 0), después a (40, 20) y termina en (20, 60) tras tres pivotes. Las rectas de las tres restricciones, armado, muelle y demanda de Caja Hogar, y la recta de ganancia z igual a 2.600 que toca el polígono solo en el óptimo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s031-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s031-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s031-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s031-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s031-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s031-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL SÍMPLEX CAMINA POR LOS VÉRTICES DEL POLÍGONO</text>
+<polygon points="70,410 366,410 366,342 218,206 70,138" class="c-enl"/>
+<line x1="70" y1="410" x2="480" y2="410" class="ln" style="stroke-width:1.6" marker-end="url(#s031-m)"/>
+<line x1="70" y1="410" x2="70" y2="44" class="ln" style="stroke-width:1.6" marker-end="url(#s031-m)"/>
+<line x1="70" y1="410" x2="70" y2="414" class="ln"/>
+<text x="70" y="427" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="144" y1="410" x2="144" y2="414" class="ln"/>
+<text x="144" y="427" class="t t-s t-m" text-anchor="middle">10</text>
+<line x1="218" y1="410" x2="218" y2="414" class="ln"/>
+<text x="218" y="427" class="t t-s t-m" text-anchor="middle">20</text>
+<line x1="292" y1="410" x2="292" y2="414" class="ln"/>
+<text x="292" y="427" class="t t-s t-m" text-anchor="middle">30</text>
+<line x1="366" y1="410" x2="366" y2="414" class="ln"/>
+<text x="366" y="427" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="440" y1="410" x2="440" y2="414" class="ln"/>
+<text x="440" y="427" class="t t-s t-m" text-anchor="middle">50</text>
+<line x1="66" y1="342" x2="70" y2="342" class="ln"/>
+<text x="62" y="346" class="t t-s t-m" text-anchor="end">20</text>
+<line x1="66" y1="274" x2="70" y2="274" class="ln"/>
+<text x="62" y="278" class="t t-s t-m" text-anchor="end">40</text>
+<line x1="66" y1="206" x2="70" y2="206" class="ln"/>
+<text x="62" y="210" class="t t-s t-m" text-anchor="end">60</text>
+<line x1="66" y1="138" x2="70" y2="138" class="ln"/>
+<text x="62" y="142" class="t t-s t-m" text-anchor="end">80</text>
+<line x1="66" y1="70" x2="70" y2="70" class="ln"/>
+<text x="62" y="74" class="t t-s t-m" text-anchor="end">100</text>
+<text x="480" y="444" class="t t-s t-m" text-anchor="end">x₁ = palés de Caja Hogar</text>
+<text x="74" y="40" class="t t-s t-m" text-anchor="start">x₂ = palés de Caja Negocio</text>
+<line x1="70" y1="70" x2="440" y2="410" class="ln s-apl" style="stroke-width:2"/>
+<line x1="70" y1="138" x2="454.8" y2="314.8" class="ln s-red" style="stroke-width:2"/>
+<line x1="366" y1="410" x2="366" y2="53" class="ln s-tra" style="stroke-width:2"/>
+<line x1="70" y1="115.333" x2="454.8" y2="351.067" class="ln s-fis ln-d" style="stroke-width:1.6"/>
+<text x="460.8" y="355.067" class="t t-s k-fis" text-anchor="start">z = 2.600</text>
+<text x="80" y="74" class="t t-b k-apl" text-anchor="start">①</text>
+<text x="460.8" y="312.8" class="t t-b k-red" text-anchor="start">②</text>
+<text x="374" y="59" class="t t-b k-tra" text-anchor="start">③</text>
+<line x1="70" y1="410" x2="366" y2="410" class="ln s-apl" style="stroke-width:4" marker-end="url(#s031-apl)"/>
+<line x1="366" y1="410" x2="366" y2="342" class="ln s-apl" style="stroke-width:4" marker-end="url(#s031-apl)"/>
+<line x1="366" y1="342" x2="218" y2="206" class="ln s-apl" style="stroke-width:4" marker-end="url(#s031-apl)"/>
+<circle cx="70" cy="410" r="7" class="c-apl" style="stroke-width:2.4"/>
+<circle cx="366" cy="410" r="7" class="c-apl" style="stroke-width:2.4"/>
+<circle cx="366" cy="342" r="7" class="c-apl" style="stroke-width:2.4"/>
+<circle cx="218" cy="206" r="9" class="c-apl" style="stroke-width:2.4"/>
+<circle cx="70" cy="138" r="6" class="caja"/>
+<text x="84" y="400" class="t t-s" text-anchor="start">(0, 0)</text>
+<text x="352" y="398" class="t t-s" text-anchor="end">(40, 0)</text>
+<text x="380" y="346" class="t t-s" text-anchor="start">(40, 20)</text>
+<text x="206" y="230" class="t t-s t-b" text-anchor="end">(20, 60) óptimo</text>
+<text x="520" y="70" class="t t-b" text-anchor="start">Los tres pivotes</text>
+<rect x="520" y="90" width="320" height="54" rx="5" class="caja"/>
+<circle cx="542" cy="117" r="12" class="c-apl"/>
+<text x="542" y="122" class="t t-b" text-anchor="middle">0</text>
+<text x="564" y="112" class="t t-b" text-anchor="start">inicio: (0, 0)</text>
+<text x="564" y="130" class="t t-s t-m" text-anchor="start">todas las holguras en la base</text>
+<text x="830" y="112" class="t t-b" text-anchor="end">z = 0</text>
+<rect x="520" y="156" width="320" height="54" rx="5" class="caja"/>
+<circle cx="542" cy="183" r="12" class="c-apl"/>
+<text x="542" y="188" class="t t-b" text-anchor="middle">1</text>
+<text x="564" y="178" class="t t-b" text-anchor="start">pivote 1: (40, 0)</text>
+<text x="564" y="196" class="t t-s t-m" text-anchor="start">entra x₁, sale s₃ (cociente 40)</text>
+<text x="830" y="178" class="t t-b" text-anchor="end">z = 1.600</text>
+<rect x="520" y="222" width="320" height="54" rx="5" class="caja"/>
+<circle cx="542" cy="249" r="12" class="c-apl"/>
+<text x="542" y="254" class="t t-b" text-anchor="middle">2</text>
+<text x="564" y="244" class="t t-b" text-anchor="start">pivote 2: (40, 20)</text>
+<text x="564" y="262" class="t t-s t-m" text-anchor="start">entra x₂, sale s₁ (cociente 20)</text>
+<text x="830" y="244" class="t t-b" text-anchor="end">z = 2.200</text>
+<rect x="520" y="288" width="320" height="54" rx="5" class="c-apl"/>
+<circle cx="542" cy="315" r="12" class="c-apl"/>
+<text x="542" y="320" class="t t-b" text-anchor="middle">3</text>
+<text x="564" y="310" class="t t-b" text-anchor="start">pivote 3: (20, 60)</text>
+<text x="564" y="328" class="t t-s t-m" text-anchor="start">entra s₃, sale s₂ (cociente 20)</text>
+<text x="830" y="310" class="t t-b" text-anchor="end">z = 2.600</text>
+<text x="520" y="372" class="t t-s t-m" text-anchor="start">En cada paso el objetivo sube y el punto es un vértice.</text>
+<text x="520" y="390" class="t t-s t-m" text-anchor="start">Al final, todos los costos reducidos son ≥ 0: 10, 20 y 0.</text>
+<text x="520" y="414" class="t t-s" text-anchor="start">① armado 2x₁ + x₂ ≤ 100</text>
+<text x="520" y="432" class="t t-s" text-anchor="start">② muelle x₁ + x₂ ≤ 80</text>
+<text x="520" y="450" class="t t-s" text-anchor="start">③ demanda de Caja Hogar x₁ ≤ 40</text>
+<text x="520" y="474" class="t t-s t-m" text-anchor="start">(0, 80), z = 2.400: el único vértice que</text>
+<text x="520" y="490" class="t t-s t-m" text-anchor="start">el camino del símplex no pisa (círculo vacío).</text>
+</svg></div><figcaption><b>El símplex en el polígono del plan de armado.</b> Los cinco vértices del polígono verde y las tres rectas: armado ①, muelle ② y demanda ③. La recta naranja punteada es la ganancia z = 2.600, que toca el polígono solo en el óptimo. Las flechas gruesas son el camino: del origen (0, 0) a (40, 0), a (40, 20) y a (20, 60), con z = 0, 1.600, 2.200 y 2.600. A la derecha, cada pivote con la variable que entra, la que sale y el cociente. El vértice (0, 80), de círculo vacío, no se visita.</figcaption></figure><div class="prose"><p>Cada salto es una arista y cada llegada es un vértice mejor que el anterior. Para que una computadora lo haga sin dibujar nada, hay que traducirlo al lenguaje del capítulo 2: un vértice es una <b>solución básica factible</b> (<i>basic feasible solution</i>). En la forma estándar con una holgura por restricción, el plan tiene cinco variables (<span class="math">x_1</span>, <span class="math">x_2</span> y las holguras <span class="math">s_1</span>, <span class="math">s_2</span>, <span class="math">s_3</span>) y tres ecuaciones:</p><div class="math-display">2x_1 + x_2 + s_1 = 100, \qquad x_1 + x_2 + s_2 = 80, \qquad x_1 + s_3 = 40.</div><p>Una solución básica deja en cero dos variables (las <b>no básicas</b>, <i>nonbasic</i>) y despeja las otras tres (las <b>básicas</b>, <i>basic</i>). El origen es la base <span class="math">\{s_1, s_2, s_3\}</span>: <span class="math">x_1 = x_2 = 0</span> y las holguras valen 100, 80 y 40. Moverse a un vértice vecino es cambiar una sola variable de la base: una sale (pasa a valer cero) y otra entra (deja de valer cero). Esa operación se llama <b>pivote</b> (<i>pivot</i>) y es todo el algoritmo: elegir quién entra, quién sale y actualizar los números.</p></div><figure class="fig fig-flujo" id="03-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 560" style="min-width:760px" role="img" aria-label="Diagrama de flujo del método símplex. Se parte de la forma estándar con las holguras en la base. Primero se pregunta si algún costo reducido es negativo; si no, la base es óptima y el algoritmo se detiene. Si lo hay, entra una variable con costo reducido negativo; se hace la prueba del cociente mínimo, que si no encuentra ninguna fila con coeficiente positivo indica que el problema es ilimitado; si no, sale la variable de la fila del mínimo; se pivotea y se vuelve a la pregunta." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s032-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s032-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s032-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s032-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s032-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s032-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL CICLO DEL SÍMPLEX</text>
+<rect x="100" y="40" width="400" height="60" rx="6" class="c-red"/>
+<text x="300" y="64.5" class="t t-b" text-anchor="middle">1 · Forma estándar: una holgura por restricción.</text>
+<text x="300" y="84.5" class="t" text-anchor="middle">La base son las holguras y el punto es el origen.</text>
+<rect x="100" y="130" width="400" height="60" rx="6" class="c-tra"/>
+<text x="300" y="154.5" class="t t-b" text-anchor="middle">2 · Prueba de optimalidad</text>
+<text x="300" y="174.5" class="t" text-anchor="middle">¿Algún costo reducido es negativo?</text>
+<rect x="100" y="220" width="400" height="70" rx="6" class="c-apl"/>
+<text x="300" y="249.5" class="t t-b" text-anchor="middle">3 · Entra una variable con costo reducido negativo</text>
+<text x="300" y="269.5" class="t" text-anchor="middle">Dantzig: la más negativa. Bland: la de menor índice.</text>
+<rect x="100" y="320" width="400" height="70" rx="6" class="c-fis"/>
+<text x="300" y="349.5" class="t t-b" text-anchor="middle">4 · Prueba del cociente mínimo</text>
+<text x="300" y="369.5" class="t" text-anchor="middle">Cada fila con a &gt; 0 da b/a; el mínimo dice quién sale.</text>
+<rect x="100" y="420" width="400" height="70" rx="6" class="c-enl"/>
+<text x="300" y="449.5" class="t t-b" text-anchor="middle">5 · Pivote: se divide la fila del pivote entre el pivote</text>
+<text x="300" y="469.5" class="t" text-anchor="middle">y se anula el resto de la columna con operaciones de fila.</text>
+<line x1="300" y1="100" x2="300" y2="130" class="ln" style="stroke-width:2" marker-end="url(#s032-m)"/>
+<line x1="300" y1="190" x2="300" y2="220" class="ln" style="stroke-width:2" marker-end="url(#s032-m)"/>
+<line x1="300" y1="290" x2="300" y2="320" class="ln" style="stroke-width:2" marker-end="url(#s032-m)"/>
+<line x1="300" y1="390" x2="300" y2="420" class="ln" style="stroke-width:2" marker-end="url(#s032-m)"/>
+<path d="M100 455 H64 V160 H98" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#s032-apl)"/>
+<text x="56" y="330" class="t t-s t-m" text-anchor="end">se repite</text>
+<line x1="500" y1="160" x2="560" y2="160" class="ln" style="stroke-width:2" marker-end="url(#s032-m)"/>
+<text x="530" y="152" class="t t-s t-b" text-anchor="middle">no</text>
+<rect x="560" y="130" width="280" height="60" rx="6" class="c-enl"/>
+<text x="700" y="154.5" class="t t-b" text-anchor="middle">Óptimo: se detiene.</text>
+<text x="700" y="174.5" class="t" text-anchor="middle">Plan de armado: z = 2.600</text>
+<line x1="500" y1="355" x2="560" y2="355" class="ln" style="stroke-width:2" marker-end="url(#s032-m)"/>
+<text x="530" y="347" class="t t-s t-b" text-anchor="middle">ninguna</text>
+<rect x="560" y="320" width="280" height="70" rx="6" class="c-fis"/>
+<text x="700" y="349.5" class="t t-b" text-anchor="middle">Ilimitado: el objetivo</text>
+<text x="700" y="369.5" class="t" text-anchor="middle">crece sin tope (falta una restricción).</text>
+<text x="314" y="118" class="t t-s t-b" text-anchor="start">sí</text>
+<text x="560" y="235" class="t t-b" text-anchor="start">En el plan de armado:</text>
+<text x="560" y="258" class="t t-s" text-anchor="start">3 vueltas completas y una cuarta que solo</text>
+<text x="560" y="276" class="t t-s" text-anchor="start">pregunta y se detiene.</text>
+<text x="560" y="430" class="t t-s t-m" text-anchor="start">Un pivote cuesta m × (n + m) operaciones</text>
+<text x="560" y="448" class="t t-s t-m" text-anchor="start">sobre la tabla, con m restricciones y</text>
+<text x="560" y="466" class="t t-s t-m" text-anchor="start">n variables de decisión.</text>
+<text x="300" y="530" class="t t-s t-m" text-anchor="middle">El cuerpo del algoritmo es el recuadro 3 a 5; las demás partes preparan y detienen.</text>
+</svg></div><figcaption><b>El ciclo del símplex.</b> Cinco pasos: preparar la forma estándar con las holguras como base; preguntar si algún costo reducido es negativo (si no, parar: óptimo); elegir la variable que entra; elegir la que sale con el cociente mínimo (si ninguna fila tiene coeficiente positivo, el problema es ilimitado); pivotear y volver a la pregunta. En el plan de armado se dan tres vueltas completas y una cuarta que solo pregunta.</figcaption></figure></section>
+<section><h2>La tabla símplex: variables básicas, costos reducidos y la prueba de optimalidad</h2><div class="prose"><p>La <b>tabla símplex</b> (<i>simplex tableau</i>) es una hoja con todo lo que el algoritmo necesita: una fila por restricción, una columna por variable y una columna final con el lado derecho <span class="math">b</span>. Cada fila dice cuánto vale su variable básica (<span class="math">x_B = b</span> cuando las no básicas valen cero), y la última fila, la del objetivo, dice si conviene cambiar la base.</p><p>Esta es la tabla del origen. Las filas llevan el nombre de la variable básica de cada una:</p><div class="tbl"><table><thead><tr><th>base</th><th><span class="math">x_1</span></th><th><span class="math">x_2</span></th><th><span class="math">s_1</span></th><th><span class="math">s_2</span></th><th><span class="math">s_3</span></th><th><span class="math">b</span></th></tr></thead><tbody><tr><td><span class="math">s_1</span></td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>100</td></tr><tr><td><span class="math">s_2</span></td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>80</td></tr><tr><td><span class="math">s_3</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>40</td></tr><tr><td><span class="math">z</span></td><td>−40</td><td>−30</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div><p>Las tres primeras filas son las ecuaciones de arriba; las columnas de las básicas (<span class="math">s_1</span>, <span class="math">s_2</span>, <span class="math">s_3</span>) forman una matriz identidad, que es lo que hace que la base se lea de un vistazo. La fila <span class="math">z</span> escribe el objetivo como <span class="math">z - 40x_1 - 30x_2 = 0</span>: los números <span class="math">-40</span> y <span class="math">-30</span> son los <b>costos reducidos</b> (<i>reduced costs</i>) del problema de maximizar con esta convención, que es la de la mayoría de los textos de cómputo (otros usan el signo contrario; lo que importa es leerlo igual en todo el cálculo).</p><p>¿Qué dice un costo reducido? Cuánto cambia <span class="math">z</span> por cada unidad que entre esa variable, con las demás no básicas en cero y las básicas ajustándose para que se sigan cumpliendo las ecuaciones. Un costo de <span class="math">-40</span> en <span class="math">x_1</span> significa: «cada palé de Caja Hogar que se arme sube <span class="math">z</span> en 40 USD». Si es negativo, la variable mejora el objetivo; si es positivo, lo empeora; si es cero, lo deja igual.</p><p>De ahí sale la <b>prueba de optimalidad</b> (<i>optimality test</i>): si <b>todos</b> los costos reducidos son mayores o iguales a cero, ninguna variable puede mejorar el objetivo y la base actual es óptima. Si alguno es negativo, entrar esa variable lo mejora, al menos mientras no choque con una restricción. Dos detalles que conviene fijar:</p><ul><li>El valor de <span class="math">z</span> está en la esquina de la fila <span class="math">z</span>: es 0 en el origen. Cada pivote lo actualiza solo.</li><li>Las columnas de las holguras en la fila <span class="math">z</span> guardarán, al final, los <b>precios sombra</b> (<i>shadow prices</i>): ahí aparecerán 10, 20 y 0 (se explican en el capítulo 4).</li></ul></div><div class="enunciado enunciado-teorema" id="c3-optimalidad"><p class="enunciado-t"><b>Teorema 3.1</b> <span class="nombre">(prueba de optimalidad)</span></p><p>Sea <span class="math">B</span> una base factible de <span class="math">\max\{c^\top x : Ax = b,\ x \ge 0\}</span> y sea <span class="math">d_j = c_B^\top B^{-1} a_j - c_j</span> el costo reducido de la variable <span class="math">j</span> (cero para las básicas). Si <span class="math">d_j \ge 0</span> para todo <span class="math">j</span>, la solución básica de <span class="math">B</span> es óptima.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c3-optimalidad">Teorema 3.1</a></summary><p>Sea <span class="math">x</span> cualquier solución factible. Con <span class="math">y^\top = c_B^\top B^{-1}</span> se tiene <span class="math">c^\top x = \sum_j c_j x_j = \sum_j (y^\top a_j - d_j)\,x_j = y^\top A x - d^\top x = y^\top b - d^\top x</span>, porque <span class="math">Ax = b</span>. Como <span class="math">d \ge 0</span> y <span class="math">x \ge 0</span>, resulta <span class="math">c^\top x \le y^\top b</span>. Para la solución básica de <span class="math">B</span> las variables no básicas valen cero y las básicas tienen <span class="math">d_j = 0</span>, así que <span class="math">d^\top x = 0</span> y <span class="math">c^\top x = y^\top b</span>. Ninguna solución factible supera ese valor. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Dos cosas se ganan de paso. La primera: <span class="math">y^\top b</span> es una cota superior para todos los planes factibles, igual que lo será el <b>dual</b> (<i>dual problem</i>, un problema espejo del original) en el capítulo 4 (aquí <span class="math">y</span> ya tiene nombre: es el vector de precios). La segunda: la prueba usa el vector <span class="math">y = c_B^\top B^{-1}</span>, que se lee en las columnas de las holguras de la fila <span class="math">z</span> y que, al terminar, resulta ser la solución del problema dual.</p></div></section>
+<section><h2>El pivoteo: quién entra, quién sale y la prueba del cociente mínimo</h2><div class="prose"><p>Un pivote tiene tres decisiones y una operación.</p><p><b>Quién entra.</b> Cualquier variable con costo reducido negativo mejora el objetivo. La regla de <b>Dantzig</b> (<i>Dantzig's rule</i>, «del mayor costo reducido») elige la más negativa. Otras reglas existen: la de <b>Bland</b> (<i>Bland's rule</i>), que elige la de menor índice y veremos en la sección 5, y la de <b>mayor mejora</b> (<i>greatest improvement</i>), que calcula cuánto subiría <span class="math">z</span> con cada candidata y elige la de más ganancia.</p><p><b>Quién sale.</b> Al entrar, la variable crece desde cero; las básicas cambian a medida que crece, y el crecimiento termina cuando la primera básica llega a cero. Esa es la que sale. Se calcula con la <b>prueba del cociente mínimo</b> (<i>minimum ratio test</i>): para cada fila con coeficiente positivo <span class="math">a_{ie}</span> en la columna de la variable que entra, el cociente <span class="math">b_i / a_{ie}</span> es hasta dónde puede crecer sin que la básica <span class="math">i</span> se vuelva negativa. Sale la fila con el cociente más pequeño. Las filas con coeficiente cero o negativo no limitan: la variable básica se queda igual o crece. Si <b>ninguna</b> fila tiene coeficiente positivo, la variable que entra puede crecer sin tope y el problema es <b>no acotado</b> (<i>unbounded</i>).</p><p><b>La operación.</b> El elemento donde se cruzan la columna que entra y la fila que sale se llama <b>pivote</b>. Se divide su fila entre el pivote (para que quede un 1) y se resta un múltiplo de ella a todas las demás filas, incluida la <span class="math">z</span>, para anular el resto de la columna. Son las mismas operaciones de fila de la eliminación gaussiana del curso de <a href="https://aaramirez.github.io/mate-algebra-lineal/temario.html" target="_blank" rel="noopener">Álgebra lineal</a>.</p><p>Con el plan de armado:</p><p><b>Pivote 1.</b> Los costos reducidos negativos son <span class="math">-40</span> (<span class="math">x_1</span>) y <span class="math">-30</span> (<span class="math">x_2</span>): con Dantzig entra <span class="math">x_1</span>. Los cocientes son <span class="math">100/2 = 50</span>, <span class="math">80/1 = 80</span> y <span class="math">40/1 = 40</span>: sale <span class="math">s_3</span>, con 40. Se resta 2 veces la fila de <span class="math">s_3</span> a la de <span class="math">s_1</span>, 1 vez a la de <span class="math">s_2</span>, y se suma 40 veces a la fila <span class="math">z</span>:</p><div class="tbl"><table><thead><tr><th>base</th><th><span class="math">x_1</span></th><th><span class="math">x_2</span></th><th><span class="math">s_1</span></th><th><span class="math">s_2</span></th><th><span class="math">s_3</span></th><th><span class="math">b</span></th></tr></thead><tbody><tr><td><span class="math">s_1</span></td><td>0</td><td>1</td><td>1</td><td>0</td><td>−2</td><td>20</td></tr><tr><td><span class="math">s_2</span></td><td>0</td><td>1</td><td>0</td><td>1</td><td>−1</td><td>40</td></tr><tr><td><span class="math">x_1</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>40</td></tr><tr><td><span class="math">z</span></td><td>0</td><td>−30</td><td>0</td><td>0</td><td>40</td><td>1.600</td></tr></tbody></table></div><p>El punto es <span class="math">(40, 0)</span> y <span class="math">z = 1.600</span>: es el vértice de la arista de la demanda de Caja Hogar. Falta un costo negativo, <span class="math">-30</span>.</p><p><b>Pivote 2.</b> Entra <span class="math">x_2</span>. Cocientes: <span class="math">20/1 = 20</span> (<span class="math">s_1</span>), <span class="math">40/1 = 40</span> (<span class="math">s_2</span>); la fila de <span class="math">x_1</span> tiene coeficiente 0 y no cuenta. Sale <span class="math">s_1</span>, con 20:</p><div class="tbl"><table><thead><tr><th>base</th><th><span class="math">x_1</span></th><th><span class="math">x_2</span></th><th><span class="math">s_1</span></th><th><span class="math">s_2</span></th><th><span class="math">s_3</span></th><th><span class="math">b</span></th></tr></thead><tbody><tr><td><span class="math">x_2</span></td><td>0</td><td>1</td><td>1</td><td>0</td><td>−2</td><td>20</td></tr><tr><td><span class="math">s_2</span></td><td>0</td><td>0</td><td>−1</td><td>1</td><td>1</td><td>20</td></tr><tr><td><span class="math">x_1</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>40</td></tr><tr><td><span class="math">z</span></td><td>0</td><td>0</td><td>30</td><td>0</td><td>−20</td><td>2.200</td></tr></tbody></table></div><p>Ahora el punto es <span class="math">(40, 20)</span> y <span class="math">z = 2.200</span>. Queda un costo negativo: <span class="math">-20</span> en <span class="math">s_3</span>.</p><p><b>Pivote 3.</b> Entra <span class="math">s_3</span> (la holgura de la demanda: quiere decir que conviene no llegar al tope de demanda, es decir, armar menos Caja Hogar de lo que los clientes piden). Cocientes: <span class="math">20/1 = 20</span> (<span class="math">s_2</span>) y <span class="math">40/1 = 40</span> (<span class="math">x_1</span>); en la fila de <span class="math">x_2</span> el coeficiente es <span class="math">-2</span>, que no limita. Sale <span class="math">s_2</span>, con 20:</p><div class="tbl"><table><thead><tr><th>base</th><th><span class="math">x_1</span></th><th><span class="math">x_2</span></th><th><span class="math">s_1</span></th><th><span class="math">s_2</span></th><th><span class="math">s_3</span></th><th><span class="math">b</span></th></tr></thead><tbody><tr><td><span class="math">x_2</span></td><td>0</td><td>1</td><td>−1</td><td>2</td><td>0</td><td>60</td></tr><tr><td><span class="math">s_3</span></td><td>0</td><td>0</td><td>−1</td><td>1</td><td>1</td><td>20</td></tr><tr><td><span class="math">x_1</span></td><td>1</td><td>0</td><td>1</td><td>−1</td><td>0</td><td>20</td></tr><tr><td><span class="math">z</span></td><td>0</td><td>0</td><td>10</td><td>20</td><td>0</td><td>2.600</td></tr></tbody></table></div><p>Todos los costos reducidos son mayores o iguales a cero: la base <span class="math">\{x_2, s_3, x_1\}</span> es óptima. El plan es <span class="math">x_1 = 20</span>, <span class="math">x_2 = 60</span>, <span class="math">z = 2.600</span>, y la holgura <span class="math">s_3 = 20</span> dice que la demanda de Caja Hogar sobra en 20 palés; el armado (<span class="math">s_1 = 0</span>) y el muelle (<span class="math">s_2 = 0</span>) están llenos. Los números <span class="math">10</span> y <span class="math">20</span> de la fila <span class="math">z</span>, bajo las holguras del armado y del muelle, son los precios sombra: cada hora de armado más vale 10 USD, y cada hora de muelle, 20 (el capítulo <a href="04-dualidad-y-sensibilidad.html">Dualidad y análisis de sensibilidad</a> explica por qué).</p></div><figure class="fig fig-esquema" id="03-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:800px" role="img" aria-label="Las cuatro tablas símplex del plan de armado con la regla de Dantzig: la inicial y la que sale de cada pivote. En cada una se resalta la celda pivote que sigue. La tabla inicial tiene la base s₁, s₂, s₃, punto (0, 0) y z igual a 0. Después del pivote 1: base s₁, s₂, x₁, z igual a 1.600. Después del pivote 2: base x₂, s₂, x₁, z igual a 2.200. Después del pivote 3: base x₂, s₃, x₁, z igual a 2.600, con costos reducidos 10, 20 y 0 en las holguras, todos no negativos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s033-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s033-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s033-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s033-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s033-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s033-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LAS CUATRO TABLAS DEL PLAN DE ARMADO</text>
+<text x="20" y="52" class="t t-b" text-anchor="start">Inicio · punto (0, 0) · z = 0</text>
+<text x="20" y="70" class="t t-s t-m" text-anchor="start">siguiente: entra x₁, sale s₃</text>
+<text x="83" y="96" class="t t-b k-apl" text-anchor="middle">x₁</text>
+<text x="129" y="96" class="t t-b" text-anchor="middle">x₂</text>
+<text x="175" y="96" class="t t-b" text-anchor="middle">s₁</text>
+<text x="221" y="96" class="t t-b" text-anchor="middle">s₂</text>
+<text x="267" y="96" class="t t-b" text-anchor="middle">s₃</text>
+<text x="313" y="96" class="t t-b" text-anchor="middle">b</text>
+<line x1="60" y1="102" x2="336" y2="102" class="ln" style="stroke-width:1.2"/>
+<line x1="290" y1="82" x2="290" y2="198" class="ln" style="stroke-width:1.2"/>
+<text x="52" y="119" class="t t-b" text-anchor="end">s₁</text>
+<text x="83" y="119" class="t t-s" text-anchor="middle">2</text>
+<text x="129" y="119" class="t t-s" text-anchor="middle">1</text>
+<text x="175" y="119" class="t t-s" text-anchor="middle">1</text>
+<text x="221" y="119" class="t t-s" text-anchor="middle">0</text>
+<text x="267" y="119" class="t t-s" text-anchor="middle">0</text>
+<text x="313" y="119" class="t t-s" text-anchor="middle">100</text>
+<text x="52" y="143" class="t t-b" text-anchor="end">s₂</text>
+<text x="83" y="143" class="t t-s" text-anchor="middle">1</text>
+<text x="129" y="143" class="t t-s" text-anchor="middle">1</text>
+<text x="175" y="143" class="t t-s" text-anchor="middle">0</text>
+<text x="221" y="143" class="t t-s" text-anchor="middle">1</text>
+<text x="267" y="143" class="t t-s" text-anchor="middle">0</text>
+<text x="313" y="143" class="t t-s" text-anchor="middle">80</text>
+<text x="52" y="167" class="t t-b k-apl" text-anchor="end">s₃</text>
+<rect x="63" y="152" width="40" height="20" rx="4" class="c-apl" style="stroke-width:2"/>
+<text x="83" y="167" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="129" y="167" class="t t-s" text-anchor="middle">0</text>
+<text x="175" y="167" class="t t-s" text-anchor="middle">0</text>
+<text x="221" y="167" class="t t-s" text-anchor="middle">0</text>
+<text x="267" y="167" class="t t-s" text-anchor="middle">1</text>
+<text x="313" y="167" class="t t-s" text-anchor="middle">40</text>
+<text x="52" y="191" class="t t-b" text-anchor="end">z</text>
+<line x1="60" y1="174" x2="336" y2="174" class="ln" style="stroke-width:1.2"/>
+<text x="83" y="191" class="t t-s" text-anchor="middle">-40</text>
+<text x="129" y="191" class="t t-s" text-anchor="middle">-30</text>
+<text x="175" y="191" class="t t-s" text-anchor="middle">0</text>
+<text x="221" y="191" class="t t-s" text-anchor="middle">0</text>
+<text x="267" y="191" class="t t-s" text-anchor="middle">0</text>
+<text x="313" y="191" class="t t-s" text-anchor="middle">0</text>
+<text x="450" y="52" class="t t-b" text-anchor="start">Pivote 1 · punto (40, 0) · z = 1.600</text>
+<text x="450" y="70" class="t t-s t-m" text-anchor="start">siguiente: entra x₂, sale s₁</text>
+<text x="513" y="96" class="t t-b" text-anchor="middle">x₁</text>
+<text x="559" y="96" class="t t-b k-apl" text-anchor="middle">x₂</text>
+<text x="605" y="96" class="t t-b" text-anchor="middle">s₁</text>
+<text x="651" y="96" class="t t-b" text-anchor="middle">s₂</text>
+<text x="697" y="96" class="t t-b" text-anchor="middle">s₃</text>
+<text x="743" y="96" class="t t-b" text-anchor="middle">b</text>
+<line x1="490" y1="102" x2="766" y2="102" class="ln" style="stroke-width:1.2"/>
+<line x1="720" y1="82" x2="720" y2="198" class="ln" style="stroke-width:1.2"/>
+<text x="482" y="119" class="t t-b k-apl" text-anchor="end">s₁</text>
+<text x="513" y="119" class="t t-s" text-anchor="middle">0</text>
+<rect x="539" y="104" width="40" height="20" rx="4" class="c-apl" style="stroke-width:2"/>
+<text x="559" y="119" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="605" y="119" class="t t-s" text-anchor="middle">1</text>
+<text x="651" y="119" class="t t-s" text-anchor="middle">0</text>
+<text x="697" y="119" class="t t-s" text-anchor="middle">-2</text>
+<text x="743" y="119" class="t t-s" text-anchor="middle">20</text>
+<text x="482" y="143" class="t t-b" text-anchor="end">s₂</text>
+<text x="513" y="143" class="t t-s" text-anchor="middle">0</text>
+<text x="559" y="143" class="t t-s" text-anchor="middle">1</text>
+<text x="605" y="143" class="t t-s" text-anchor="middle">0</text>
+<text x="651" y="143" class="t t-s" text-anchor="middle">1</text>
+<text x="697" y="143" class="t t-s" text-anchor="middle">-1</text>
+<text x="743" y="143" class="t t-s" text-anchor="middle">40</text>
+<text x="482" y="167" class="t t-b" text-anchor="end">x₁</text>
+<text x="513" y="167" class="t t-s" text-anchor="middle">1</text>
+<text x="559" y="167" class="t t-s" text-anchor="middle">0</text>
+<text x="605" y="167" class="t t-s" text-anchor="middle">0</text>
+<text x="651" y="167" class="t t-s" text-anchor="middle">0</text>
+<text x="697" y="167" class="t t-s" text-anchor="middle">1</text>
+<text x="743" y="167" class="t t-s" text-anchor="middle">40</text>
+<text x="482" y="191" class="t t-b" text-anchor="end">z</text>
+<line x1="490" y1="174" x2="766" y2="174" class="ln" style="stroke-width:1.2"/>
+<text x="513" y="191" class="t t-s" text-anchor="middle">0</text>
+<text x="559" y="191" class="t t-s" text-anchor="middle">-30</text>
+<text x="605" y="191" class="t t-s" text-anchor="middle">0</text>
+<text x="651" y="191" class="t t-s" text-anchor="middle">0</text>
+<text x="697" y="191" class="t t-s" text-anchor="middle">40</text>
+<text x="743" y="191" class="t t-s" text-anchor="middle">1.600</text>
+<text x="20" y="252" class="t t-b" text-anchor="start">Pivote 2 · punto (40, 20) · z = 2.200</text>
+<text x="20" y="270" class="t t-s t-m" text-anchor="start">siguiente: entra s₃, sale s₂</text>
+<text x="83" y="296" class="t t-b" text-anchor="middle">x₁</text>
+<text x="129" y="296" class="t t-b" text-anchor="middle">x₂</text>
+<text x="175" y="296" class="t t-b" text-anchor="middle">s₁</text>
+<text x="221" y="296" class="t t-b" text-anchor="middle">s₂</text>
+<text x="267" y="296" class="t t-b k-apl" text-anchor="middle">s₃</text>
+<text x="313" y="296" class="t t-b" text-anchor="middle">b</text>
+<line x1="60" y1="302" x2="336" y2="302" class="ln" style="stroke-width:1.2"/>
+<line x1="290" y1="282" x2="290" y2="398" class="ln" style="stroke-width:1.2"/>
+<text x="52" y="319" class="t t-b" text-anchor="end">x₂</text>
+<text x="83" y="319" class="t t-s" text-anchor="middle">0</text>
+<text x="129" y="319" class="t t-s" text-anchor="middle">1</text>
+<text x="175" y="319" class="t t-s" text-anchor="middle">1</text>
+<text x="221" y="319" class="t t-s" text-anchor="middle">0</text>
+<text x="267" y="319" class="t t-s" text-anchor="middle">-2</text>
+<text x="313" y="319" class="t t-s" text-anchor="middle">20</text>
+<text x="52" y="343" class="t t-b k-apl" text-anchor="end">s₂</text>
+<text x="83" y="343" class="t t-s" text-anchor="middle">0</text>
+<text x="129" y="343" class="t t-s" text-anchor="middle">0</text>
+<text x="175" y="343" class="t t-s" text-anchor="middle">-1</text>
+<text x="221" y="343" class="t t-s" text-anchor="middle">1</text>
+<rect x="247" y="328" width="40" height="20" rx="4" class="c-apl" style="stroke-width:2"/>
+<text x="267" y="343" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="313" y="343" class="t t-s" text-anchor="middle">20</text>
+<text x="52" y="367" class="t t-b" text-anchor="end">x₁</text>
+<text x="83" y="367" class="t t-s" text-anchor="middle">1</text>
+<text x="129" y="367" class="t t-s" text-anchor="middle">0</text>
+<text x="175" y="367" class="t t-s" text-anchor="middle">0</text>
+<text x="221" y="367" class="t t-s" text-anchor="middle">0</text>
+<text x="267" y="367" class="t t-s" text-anchor="middle">1</text>
+<text x="313" y="367" class="t t-s" text-anchor="middle">40</text>
+<text x="52" y="391" class="t t-b" text-anchor="end">z</text>
+<line x1="60" y1="374" x2="336" y2="374" class="ln" style="stroke-width:1.2"/>
+<text x="83" y="391" class="t t-s" text-anchor="middle">0</text>
+<text x="129" y="391" class="t t-s" text-anchor="middle">0</text>
+<text x="175" y="391" class="t t-s" text-anchor="middle">30</text>
+<text x="221" y="391" class="t t-s" text-anchor="middle">0</text>
+<text x="267" y="391" class="t t-s" text-anchor="middle">-20</text>
+<text x="313" y="391" class="t t-s" text-anchor="middle">2.200</text>
+<text x="450" y="252" class="t t-b" text-anchor="start">Pivote 3 · punto (20, 60) · z = 2.600</text>
+<text x="450" y="270" class="t t-s t-m" text-anchor="start">todos los costos reducidos ≥ 0: óptimo</text>
+<text x="513" y="296" class="t t-b" text-anchor="middle">x₁</text>
+<text x="559" y="296" class="t t-b" text-anchor="middle">x₂</text>
+<text x="605" y="296" class="t t-b" text-anchor="middle">s₁</text>
+<text x="651" y="296" class="t t-b" text-anchor="middle">s₂</text>
+<text x="697" y="296" class="t t-b" text-anchor="middle">s₃</text>
+<text x="743" y="296" class="t t-b" text-anchor="middle">b</text>
+<line x1="490" y1="302" x2="766" y2="302" class="ln" style="stroke-width:1.2"/>
+<line x1="720" y1="282" x2="720" y2="398" class="ln" style="stroke-width:1.2"/>
+<text x="482" y="319" class="t t-b" text-anchor="end">x₂</text>
+<text x="513" y="319" class="t t-s" text-anchor="middle">0</text>
+<text x="559" y="319" class="t t-s" text-anchor="middle">1</text>
+<text x="605" y="319" class="t t-s" text-anchor="middle">-1</text>
+<text x="651" y="319" class="t t-s" text-anchor="middle">2</text>
+<text x="697" y="319" class="t t-s" text-anchor="middle">0</text>
+<text x="743" y="319" class="t t-s" text-anchor="middle">60</text>
+<text x="482" y="343" class="t t-b" text-anchor="end">s₃</text>
+<text x="513" y="343" class="t t-s" text-anchor="middle">0</text>
+<text x="559" y="343" class="t t-s" text-anchor="middle">0</text>
+<text x="605" y="343" class="t t-s" text-anchor="middle">-1</text>
+<text x="651" y="343" class="t t-s" text-anchor="middle">1</text>
+<text x="697" y="343" class="t t-s" text-anchor="middle">1</text>
+<text x="743" y="343" class="t t-s" text-anchor="middle">20</text>
+<text x="482" y="367" class="t t-b" text-anchor="end">x₁</text>
+<text x="513" y="367" class="t t-s" text-anchor="middle">1</text>
+<text x="559" y="367" class="t t-s" text-anchor="middle">0</text>
+<text x="605" y="367" class="t t-s" text-anchor="middle">1</text>
+<text x="651" y="367" class="t t-s" text-anchor="middle">-1</text>
+<text x="697" y="367" class="t t-s" text-anchor="middle">0</text>
+<text x="743" y="367" class="t t-s" text-anchor="middle">20</text>
+<text x="482" y="391" class="t t-b" text-anchor="end">z</text>
+<line x1="490" y1="374" x2="766" y2="374" class="ln" style="stroke-width:1.2"/>
+<text x="513" y="391" class="t t-s" text-anchor="middle">0</text>
+<text x="559" y="391" class="t t-s" text-anchor="middle">0</text>
+<text x="605" y="391" class="t t-s" text-anchor="middle">10</text>
+<text x="651" y="391" class="t t-s" text-anchor="middle">20</text>
+<text x="697" y="391" class="t t-s" text-anchor="middle">0</text>
+<text x="743" y="391" class="t t-s" text-anchor="middle">2.600</text>
+<text x="20" y="450" class="t t-s t-m" text-anchor="start">La celda rodeada es el pivote: columna de la variable que entra, fila del cociente mínimo.</text>
+</svg></div><figcaption><b>Las cuatro tablas del plan de armado.</b> La tabla del origen y la que resulta de cada pivote, con la celda pivote de cada paso rodeada: la columna de la variable que entra (en rosa) y la fila de la que sale. En cada título, el punto, el valor de z y, debajo, lo que sigue. Se ve cómo la columna de las básicas se mantiene como una identidad y cómo la fila z sube de 0 a 2.600.</figcaption></figure><div class="prose"><p>Se hicieron tres pivotes con la regla de Dantzig. La de Bland da el mismo camino en este problema. Pero entrar <span class="math">x_2</span> primero habría llegado antes: sale <span class="math">s_2</span> (cociente 80), el punto es <span class="math">(0, 80)</span> con <span class="math">z = 2.400</span>; después entra <span class="math">x_1</span>, sale <span class="math">s_1</span> (cociente 20) y se llega a <span class="math">(20, 60)</span>: <b>dos pivotes</b>. El camino cambia con la regla; el resultado, no. El laboratorio siguiente deja probar las dos.</p></div><div class="lab" id="03-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El símplex paso a paso: la tabla y el polígono lado a lado, con el vértice actual resaltado en cada pivote</h3></div><p class="hint">Pulsa «Hacer el siguiente pivote» con la regla de Dantzig: el punto pasa de (0, 0) a (40, 0), (40, 20) y (20, 60), y z de 0 a 1.600, 2.200 y 2.600. Antes de cada pivote mira la columna azul (la que entra), los cocientes b/a de la tabla (el menor, en naranja) y la celda pivote. Cambia a «Mayor mejora» y comprueba que llega en dos pivotes pasando por (0, 80).</p><style>
+[id="03-lab-1"] .l31-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){[id="03-lab-1"] .l31-grid{grid-template-columns:minmax(0,1fr)}}
+[id="03-lab-1"] .l31-tw{overflow-x:auto}
+[id="03-lab-1"] .l31-t{border-collapse:collapse;font-family:var(--f-mono);font-size:.84rem;width:100%;min-width:430px}
+[id="03-lab-1"] .l31-t th,[id="03-lab-1"] .l31-t td{padding:5px 7px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+[id="03-lab-1"] .l31-t th{color:var(--muted);font-weight:600}
+[id="03-lab-1"] .l31-t td.l31-bs{text-align:left;font-weight:700;color:var(--ink)}
+[id="03-lab-1"] .l31-t tr.l31-z td{border-top:2px solid var(--ink)}
+[id="03-lab-1"] .l31-t .l31-ent{background:var(--accent-soft)}
+[id="03-lab-1"] .l31-t tr.l31-sal td.l31-bs{color:var(--warm)}
+[id="03-lab-1"] .l31-t td.l31-pv{background:var(--warm-soft);outline:2px solid var(--warm);outline-offset:-2px;font-weight:700}
+[id="03-lab-1"] .l31-t td.l31-q{color:var(--muted)}
+[id="03-lab-1"] .l31-t td.l31-qm{color:var(--warm);font-weight:700}
+[id="03-lab-1"] .l31-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="03-lab-1"] .l31-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="03-lab-1"] .l31-svg text.l31-b{fill:var(--ink);font-weight:700}
+</style>
+<div class="opciones">
+  <label>Regla para elegir la variable que entra
+    <select id="l31-regla">
+      <option value="dantzig" selected>Dantzig: el costo reducido más negativo</option>
+      <option value="bland">Bland: la de menor índice</option>
+      <option value="mejora">Mayor mejora: la que más sube z</option>
+    </select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Controles del símplex">
+  <button type="button" class="primary" id="l31-sig">Hacer el siguiente pivote</button>
+  <button type="button" id="l31-atras">Retroceder un pivote</button>
+  <button type="button" id="l31-ini">Volver al origen</button>
+</div>
+<div class="l31-grid">
+  <div class="l31-tw"><table class="l31-t" id="l31-tabla" aria-label="Tabla símplex del plan de armado"></table></div>
+  <svg class="l31-svg" id="l31-svg" viewBox="0 0 400 340" role="img" aria-label="Polígono de soluciones factibles del plan semanal de armado con el vértice actual del símplex resaltado y el camino recorrido"></svg>
+</div>
+<div class="readout texto" id="l31-out" aria-live="polite"></div>
+<p class="hint">Antes de cada pivote la tabla marca la columna que entra (azul), el cociente b/a de cada fila con a &gt; 0 (el menor, en naranja) y la celda pivote. El polígono muestra el vértice al que corresponde la base actual. Con los datos por omisión, Dantzig y Bland hacen tres pivotes (z = 1.600, 2.200 y 2.600); la regla de mayor mejora hace dos: de (0, 0) a (0, 80) y de ahí a (20, 60).</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Resuelve el plan de armado con <code>scipy.optimize.linprog</code> y compara con tu tabla final</h3></div><p>Vas a crear una carpeta de trabajo con un entorno virtual de Python, instalar SciPy y resolver el modelo de la distribuidora con HiGHS, el solucionador que <code>linprog</code> trae por dentro. Guarda este programa como <code>plan_armado.py</code>. No toca archivos ni red: hace cuentas e imprime.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">from scipy.optimize import linprog</span>
+<span class="ln"></span>
+<span class="ln">c = [-40, -30]                      # linprog minimiza: se cambia el signo para maximizar</span>
+<span class="ln">A = [[2, 1], [1, 1], [1, 0]]        # armado, muelle, demanda de Caja Hogar</span>
+<span class="ln">b = [100, 80, 40]</span>
+<span class="ln">nombres = ["armado", "muelle", "demanda"]</span>
+<span class="ln"></span>
+<span class="ln">for metodo in ("highs-ds", "highs-ipm"):</span>
+<span class="ln">    r = linprog(c, A_ub=A, b_ub=b, bounds=[(0, None), (0, None)], method=metodo)</span>
+<span class="ln">    print(f"{metodo}: x = {r.x.round(2)}, z = {-r.fun:.2f}, iteraciones = {r.nit}")</span>
+<span class="ln"></span>
+<span class="ln">r = linprog(c, A_ub=A, b_ub=b, bounds=[(0, None), (0, None)], method="highs-ds")</span>
+<span class="ln">print("x1, x2 =", r.x)</span>
+<span class="ln">print("z =", -r.fun)</span>
+<span class="ln">for n, h, p in zip(nombres, r.slack, r.ineqlin.marginals):</span>
+<span class="ln">    print(f"{n:8s} holgura {h:5.1f}   precio sombra {-p:5.1f}")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>mkdir operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Si ya tienes la carpeta <code>operaciones</code> del capítulo 1, no repitas el bloque: entra a ella con <code>cd operaciones</code> y activa el entorno con <code>.venv\Scripts\Activate.ps1</code> (Windows) o <code>source .venv/bin/activate</code> (macOS y Linux).</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python plan_armado.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Prepara la carpeta y el entorno con el primer bloque (o entra a la que ya tienes), guarda el programa como <code>plan_armado.py</code> dentro de la carpeta <code>operaciones</code> (con cualquier editor de texto) y ejecútalo con el segundo bloque.</span></li><li><span>Compara <code>x1, x2</code> y <code>z</code> con la última tabla del capítulo: <span class="math">x_1 = 20</span>, <span class="math">x_2 = 60</span>, <span class="math">z = 2.600</span>.</span></li><li><span>Mira las holguras: 0, 0 y 20. Son las columnas <span class="math">s_1</span>, <span class="math">s_2</span> y <span class="math">s_3</span> de la tabla, en el lado derecho: <span class="math">s_3 = 20</span>.</span></li><li><span>Mira los «precios sombra»: 10, 20 y 0, la fila <span class="math">z</span> de tu tabla bajo las holguras.</span></li></ol><p><b>Qué observar:</b> que los valores de las variables, el objetivo y las holguras de cada restricción coinciden con los de tu último pivote, y que los precios sombra son los números de la fila <span class="math">z</span> bajo las holguras. El número de iteraciones de <code>highs-ds</code> (2 en una corrida con SciPy 1.18) no coincide con tus tres pivotes: HiGHS usa el <b>símplex dual</b> (<i>dual simplex</i>, que aplica el símplex al problema dual) y simplifica el modelo antes de resolverlo, así que sigue otro camino al mismo vértice. <code>highs-ipm</code> es el método de puntos interiores de la sección 7: llega al mismo óptimo sin pasar por vértices.</p></div></section>
+<section><h2>Encontrar un primer vértice: el método de dos fases y el de la M grande</h2><div class="prose"><p>El símplex necesita un vértice de partida. En el plan de armado es gratis: todas las restricciones son <span class="math">\le</span> con lado derecho positivo, así que el origen es factible y la base de las holguras sirve. Pero basta una restricción de tipo <span class="math">\ge</span> o de igualdad para que el origen deje de serlo.</p><p>Suponga que una cadena de tiendas firma un contrato por <b>al menos 30 palés de Caja Hogar por semana</b>: <span class="math">x_1 \ge 30</span>. El origen ya no cumple. En la forma estándar la restricción se escribe con una variable de <b>exceso</b> (<i>surplus</i>) <span class="math">e_4</span> que se resta: <span class="math">x_1 - e_4 = 30</span>. Pero <span class="math">e_4</span> no sirve de base: en el origen valdría <span class="math">-30</span>, negativa. Falta una variable básica positiva en esa fila.</p><p>La salida es agregar una variable <b>artificial</b> (<i>artificial</i>) <span class="math">a_1</span> que sí cumple ese papel: <span class="math">x_1 - e_4 + a_1 = 30</span>, con <span class="math">a_1 = 30</span> en el origen. La base inicial es <span class="math">\{s_1, s_2, s_3, a_1\}</span>, que es factible para el problema ampliado. El truco es que <span class="math">a_1</span> no pertenece al modelo real: hay que sacarla de la base y que valga cero. Dos formas de hacerlo.</p><p>El <b>método de dos fases</b> (<i>two-phase method</i>) separa el trabajo:</p><ul><li><b>Fase 1.</b> Se resuelve otro problema, cuyo único objetivo es minimizar la suma de las artificiales, <span class="math">w = a_1</span>. Ese problema tiene una base factible a mano y se resuelve con el símplex normal. Si termina con <span class="math">w = 0</span>, se encontró un vértice del problema real (la base que quedó, sin artificiales). Si termina con <span class="math">w &gt; 0</span>, no hay forma de cumplir todas las restricciones: el modelo es <b>infactible</b> (<i>infeasible</i>).</li><li><b>Fase 2.</b> Se borran las artificiales, se vuelve a escribir el objetivo original <span class="math">z = 40x_1 + 30x_2</span> en términos de la base que dejó la fase 1, y se sigue con el símplex.</li></ul></div><figure class="fig fig-flujo" id="03-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 560" style="min-width:760px" role="img" aria-label="Diagrama de flujo del método de dos fases con el plan de armado más un contrato de al menos 30 palés de Caja Hogar. La restricción x₁ ≥ 30 deja al origen fuera de la región factible; la fase 1 agrega una variable artificial y minimiza su suma; si el mínimo es cero se pasa a la fase 2 con la misma base y el objetivo original; si es positivo, el modelo es infactible. En el ejemplo la fase 1 usa un pivote y llega a (30, 0); la fase 2 usa tres pivotes y llega a (30, 40) con z igual a 2.400." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s034-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s034-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s034-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s034-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s034-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s034-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL MÉTODO DE DOS FASES</text>
+<rect x="80" y="40" width="420" height="64" rx="6" class="c-fis"/>
+<text x="290" y="66.5" class="t" text-anchor="middle">Hay una restricción ≥ o =: el origen no es factible</text>
+<text x="290" y="86.5" class="t" text-anchor="middle">y no hay vértice de partida. Ejemplo: contrato x₁ ≥ 30.</text>
+<rect x="80" y="136" width="420" height="64" rx="6" class="c-red"/>
+<text x="290" y="162.5" class="t" text-anchor="middle">Fase 1: restar un exceso e₄ y sumar una artificial a₁:</text>
+<text x="290" y="182.5" class="t" text-anchor="middle">x₁ − e₄ + a₁ = 30. Se minimiza w = a₁.</text>
+<rect x="80" y="232" width="420" height="64" rx="6" class="c-tra"/>
+<text x="290" y="258.5" class="t" text-anchor="middle">¿Terminó la fase 1 con w = 0?</text>
+<text x="290" y="278.5" class="t" text-anchor="middle">(la artificial salió de la base)</text>
+<rect x="80" y="352" width="420" height="64" rx="6" class="c-apl"/>
+<text x="290" y="378.5" class="t" text-anchor="middle">Fase 2: se borra a₁, vuelve z = 40x₁ + 30x₂</text>
+<text x="290" y="398.5" class="t" text-anchor="middle">y se sigue con la base que dejó la fase 1.</text>
+<rect x="80" y="448" width="420" height="64" rx="6" class="c-enl"/>
+<text x="290" y="474.5" class="t" text-anchor="middle">Símplex normal hasta el óptimo:</text>
+<text x="290" y="494.5" class="t" text-anchor="middle">(30, 40), z = 2.400.</text>
+<line x1="290" y1="104" x2="290" y2="136" class="ln" style="stroke-width:2" marker-end="url(#s034-m)"/>
+<line x1="290" y1="200" x2="290" y2="232" class="ln" style="stroke-width:2" marker-end="url(#s034-m)"/>
+<line x1="290" y1="296" x2="290" y2="352" class="ln" style="stroke-width:2" marker-end="url(#s034-m)"/>
+<text x="304" y="330" class="t t-s t-b" text-anchor="start">sí</text>
+<line x1="290" y1="416" x2="290" y2="448" class="ln" style="stroke-width:2" marker-end="url(#s034-m)"/>
+<line x1="500" y1="264" x2="560" y2="264" class="ln" style="stroke-width:2" marker-end="url(#s034-m)"/>
+<text x="530" y="256" class="t t-s t-b" text-anchor="middle">no</text>
+<rect x="560" y="232" width="280" height="64" rx="6" class="c-fis"/>
+<text x="700" y="258.5" class="t t-b" text-anchor="middle">w &gt; 0: el modelo es infactible.</text>
+<text x="700" y="278.5" class="t" text-anchor="middle">No hay plan que cumpla todo.</text>
+<text x="560" y="70" class="t t-b" text-anchor="start">Con los datos del plan:</text>
+<text x="560" y="94" class="t t-s t-b" text-anchor="start">Fase 1: 1 pivote. Entra x₁, sale a₁</text>
+<text x="560" y="112" class="t t-s" text-anchor="start">(cociente 30). w baja de 30 a 0 y el</text>
+<text x="560" y="130" class="t t-s" text-anchor="start">punto es (30, 0) con z = 1.200.</text>
+<text x="560" y="148" class="t t-s" text-anchor="start"></text>
+<text x="560" y="166" class="t t-s t-b" text-anchor="start">Fase 2: 3 pivotes.</text>
+<text x="560" y="184" class="t t-s" text-anchor="start">(30, 0) → (40, 0) 1.600</text>
+<text x="560" y="202" class="t t-s" text-anchor="start">→ (40, 20) 2.200 → (30, 40) 2.400.</text>
+<text x="560" y="400" class="t t-b" text-anchor="start">Variante, el método de la M grande:</text>
+<text x="560" y="422" class="t t-s" text-anchor="start">a₁ entra al objetivo con un costo</text>
+<text x="560" y="440" class="t t-s" text-anchor="start">−M enorme (z = 40x₁ + 30x₂ − M a₁) y</text>
+<text x="560" y="458" class="t t-s" text-anchor="start">se resuelve en una sola fase.</text>
+<text x="290" y="540" class="t t-s t-m" text-anchor="middle">Los solucionadores usan variantes de la fase 1 (o el símplex dual) para hallar el primer vértice.</text>
+</svg></div><figcaption><b>El método de dos fases.</b> Un modelo con una restricción de tipo ≥ no tiene un vértice de partida evidente. La fase 1 agrega una artificial y minimiza su suma; si termina con w = 0, la base resultante es un vértice del problema real y la fase 2 sigue con el objetivo original; si w &gt; 0, el modelo es infactible. Con el contrato x₁ ≥ 30, la fase 1 usa un pivote y la fase 2, tres, hasta (30, 40) con z = 2.400. Abajo a la derecha, la variante de la M grande.</figcaption></figure><div class="prose"><p>En el ejemplo, la fase 1 tiene la tabla inicial con la fila <span class="math">w</span> ya limpia en la columna de <span class="math">a_1</span> (se le resta la fila de <span class="math">a_1</span> a la fila del objetivo):</p><div class="tbl"><table><thead><tr><th>base</th><th><span class="math">x_1</span></th><th><span class="math">x_2</span></th><th><span class="math">s_1</span></th><th><span class="math">s_2</span></th><th><span class="math">s_3</span></th><th><span class="math">e_4</span></th><th><span class="math">a_1</span></th><th><span class="math">b</span></th></tr></thead><tbody><tr><td><span class="math">s_1</span></td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>100</td></tr><tr><td><span class="math">s_2</span></td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>80</td></tr><tr><td><span class="math">s_3</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>40</td></tr><tr><td><span class="math">a_1</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>−1</td><td>1</td><td>30</td></tr><tr><td><span class="math">w</span></td><td>−1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>−30</td></tr></tbody></table></div><p>Entra <span class="math">x_1</span>; los cocientes son 50, 80, 40 y 30; sale <span class="math">a_1</span>. Un pivote y <span class="math">w = 0</span>: el punto es <span class="math">(30, 0)</span>, que ya cumple el contrato. En la fase 2 se sigue con <span class="math">z = 40x_1 + 30x_2</span> desde <span class="math">(30, 0)</span>, <span class="math">z = 1.200</span>: entra <span class="math">e_4</span> (cociente 10, sale <span class="math">s_3</span>) y se llega a <span class="math">(40, 0)</span> con 1.600; entra <span class="math">x_2</span> (cociente 20, sale <span class="math">s_1</span>) y se llega a <span class="math">(40, 20)</span> con 2.200; entra <span class="math">s_3</span> (cociente 10, sale <span class="math">e_4</span>) y se llega a <span class="math">(30, 40)</span> con 2.400. Nadie más mejora: el contrato cuesta 200 USD semanales frente al plan sin contrato de 2.600 (en <span class="math">(20, 60)</span> no cumple <span class="math">x_1 \ge 30</span>, así que el contrato es una restricción que ata).</p><p>El <b>método de la M grande</b> (<i>big-M method</i>) hace lo mismo en una sola fase: la artificial entra al objetivo con un costo tan malo que cualquier solución decente la saca. Se resuelve <span class="math">\max\ 40x_1 + 30x_2 - M a_1</span> con <span class="math">M</span> un número enorme (por ejemplo, <span class="math">10^6</span>). Es más corto de explicar y peor de programar: una <span class="math">M</span> demasiado grande estropea el redondeo del computador, y demasiado chica no saca la artificial. Por eso los solucionadores usan variantes de la fase 1 (o el símplex dual, que se ve en el capítulo 4). La técnica de la «M grande» reaparece en <a href="05-programacion-entera.html">Programación entera</a> con otro uso: modelar decisiones de sí o no.</p></div></section>
+<section><h2>Degeneración, ciclos y la regla de Bland</h2><div class="prose"><p>Hasta ahora cada pivote subió <span class="math">z</span> (de 0 a 1.600, 2.200 y 2.600). No siempre es así. Una solución básica es <b>degenerada</b> (<i>degenerate</i>) si alguna variable básica vale cero: el vértice tiene más restricciones activas de las necesarias para definirlo. En dos dimensiones, es un punto donde se cruzan tres rectas en lugar de dos.</p><p>El plan de armado lo muestra con un pequeño cambio: agrega una restricción de espacio, <span class="math">x_1 + 2x_2 \le 140</span>, que pasa justo por el óptimo <span class="math">(20, 60)</span> (<span class="math">20 + 120 = 140</span>). El símplex da los mismos tres pivotes, pero la tabla final trae una variable básica en cero: la holgura <span class="math">s_4</span> de la restricción nueva, con <span class="math">b = 0</span>. Tres rectas cruzan el vértice (20, 60) y la base solo necesita dos. En este problema la degeneración no estorba. En otros, el cociente mínimo da 0: la variable entra, la base cambia, pero el punto no se mueve y <span class="math">z</span> no sube. A ese pivote se le llama <b>pivote degenerado</b> (<i>degenerate pivot</i>): cambia la descripción algebraica del vértice, no el vértice.</p><p>Si hay muchos pivotes degenerados seguidos, puede ocurrir lo peor: una secuencia de bases que <b>vuelve a la primera</b>, y el algoritmo da vueltas para siempre. Es un <b>ciclo</b> (<i>cycling</i>). El primer ejemplo lo publicó Alan Hoffman en 1953 y el más citado es de E. M. L. Beale (1955). Con cuatro variables, tres restricciones y las holguras:</p><div class="math-display">\max\ \tfrac{3}{4}x_1 - 20x_2 + \tfrac{1}{2}x_3 - 6x_4</div><div class="math-display">\tfrac{1}{4}x_1 - 8x_2 - x_3 + 9x_4 \le 0, \qquad \tfrac{1}{2}x_1 - 12x_2 - \tfrac{1}{2}x_3 + 3x_4 \le 0, \qquad x_3 \le 1.</div><p>Con la regla de Dantzig y desempatando por menor índice, el símplex hace seis pivotes (entran <span class="math">x_1</span>, <span class="math">x_2</span>, <span class="math">x_3</span>, <span class="math">x_4</span>, <span class="math">s_1</span> y <span class="math">s_2</span>; salen <span class="math">s_1</span>, <span class="math">s_2</span>, <span class="math">x_1</span>, <span class="math">x_2</span>, <span class="math">x_3</span> y <span class="math">x_4</span>) y vuelve a la base <span class="math">\{s_1, s_2, s_3\}</span> con <span class="math">z = 0</span> todo el tiempo. Cada pivote tuvo cociente 0. Si se deja correr, no termina nunca. El óptimo existe (<span class="math">z = 5/4</span>, con <span class="math">x_1 = 1</span> y <span class="math">x_3 = 1</span>), y el algoritmo no lo encuentra por culpa de la regla.</p><p>La salida más elegante la dio Robert Bland en 1977: una regla que <b>nunca cicla</b>. La <b>regla de Bland</b> (<i>Bland's rule</i>) dice: entre las variables con costo reducido negativo, entra la de <b>menor índice</b>; entre las filas empatadas en el cociente mínimo, sale la variable de <b>menor índice</b>. Con ella, el ejemplo de Beale termina en seis pivotes, con <span class="math">z = 5/4</span>.</p></div><div class="enunciado enunciado-teorema" id="c3-bland"><p class="enunciado-t"><b>Teorema 3.2</b> <span class="nombre">(Bland (1977))</span></p><p>Con la regla de Bland, el método símplex no repite ninguna base y, por tanto, termina en un número finito de pivotes.</p></div><div class="prose"><p>La idea de la demostración: si hubiera un ciclo, las variables que entran a la base dentro de él son las mismas que salen (cada una que entra, sale después). Sea <span class="math">t</span> la de mayor índice. En el pivote en que <span class="math">t</span> vuelve a entrar, la regla dice que es la de menor índice con costo reducido negativo, así que todas las de índice menor tienen costo reducido no negativo; en el pivote en que <span class="math">t</span> salió, entró otra variable de índice menor, y la regla de salida eligió a <span class="math">t</span> entre las empatadas. Combinando las dos tablas, un mismo número sería a la vez positivo y no positivo: imposible. La demostración completa está en <i>Introduction to Linear Optimization</i>, de Bertsimas y Tsitsiklis.</p><p>El precio es la velocidad: la regla de Bland suele hacer más pivotes que la de Dantzig. En la práctica los solucionadores no ciclan por otra vía más sencilla: <b>perturban</b> (<i>perturbation</i>, mover un poco los datos) el lado derecho (le suman cantidades diminutas distintas a cada <span class="math">b_i</span>) para que ningún cociente empate; y la degeneración, que es muy común en los problemas reales (de planificación y de redes), se resuelve sin ciclos.</p></div><div class="lab" id="03-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Elige tú la variable que entra y compara cuántos pivotes necesitas frente a la regla de Dantzig y la de Bland</h3></div><p class="hint">Con el plan de armado, entra x₁ primero y cuenta tres pivotes; entra x₂ primero y bastan dos. Cambia al cubo de Klee-Minty: Dantzig hace 7, Bland 5 y la mejor secuencia, 1 (entra x₃). Con el ejemplo de Beale, la regla de Dantzig cicla cada seis pivotes (la barra dice «cicla»); elige tú las variables hasta llegar a z = 5/4 y compara con Bland, que lo logra en seis pivotes.</p><style>
+[id="03-lab-2"] .l32-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){[id="03-lab-2"] .l32-grid{grid-template-columns:minmax(0,1fr)}}
+[id="03-lab-2"] .l32-tw{overflow-x:auto}
+[id="03-lab-2"] .l32-t{border-collapse:collapse;font-family:var(--f-mono);font-size:.8rem;width:100%}
+[id="03-lab-2"] .l32-t th,[id="03-lab-2"] .l32-t td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+[id="03-lab-2"] .l32-t th{color:var(--muted);font-weight:600}
+[id="03-lab-2"] .l32-t td.l32-bs{text-align:left;font-weight:700}
+[id="03-lab-2"] .l32-t tr.l32-z td{border-top:2px solid var(--ink)}
+[id="03-lab-2"] .l32-neg{color:var(--warm);font-weight:700}
+[id="03-lab-2"] .l32-eleg button{min-width:3.2em}
+[id="03-lab-2"] .l32-eleg button:disabled{opacity:.35;cursor:not-allowed}
+[id="03-lab-2"] .l32-eleg button.l32-cand{border-color:var(--warm);color:var(--warm)}
+[id="03-lab-2"] .l32-bar{display:grid;grid-template-columns:9.5em 1fr 4.5em;gap:8px;align-items:center;margin:5px 0;font:500 .84rem var(--f-display)}
+[id="03-lab-2"] .l32-bar i{display:block;height:16px;border-radius:4px;background:var(--accent);min-width:3px}
+[id="03-lab-2"] .l32-bar.l32-tu i{background:var(--warm)}
+[id="03-lab-2"] .l32-bar.l32-bl i{background:var(--good)}
+[id="03-lab-2"] .l32-bar b{font-family:var(--f-mono);text-align:right;font-weight:600}
+</style>
+<div class="opciones">
+  <label>Problema
+    <select id="l32-prob">
+      <option value="plan" selected>Plan de armado (2 variables, 3 restricciones)</option>
+      <option value="km">Cubo de Klee-Minty en 3D (3 variables)</option>
+      <option value="beale">Ejemplo de Beale (4 variables; cicla con Dantzig)</option>
+    </select>
+  </label>
+</div>
+<p class="hint" id="l32-def"></p>
+<div>
+  <b style="font:700 .82rem var(--f-display);color:var(--muted)">Elige la variable que entra (solo las de costo reducido negativo se pueden elegir):</b>
+  <div class="btns l32-eleg" id="l32-eleg" role="group" aria-label="Variables que pueden entrar a la base"></div>
+</div>
+<div class="btns">
+  <button type="button" id="l32-atras">Deshacer el último pivote</button>
+  <button type="button" id="l32-ini">Empezar de nuevo</button>
+</div>
+<div class="l32-grid">
+  <div class="l32-tw"><table class="l32-t" id="l32-tabla" aria-label="Tabla símplex actual"></table></div>
+  <div id="l32-barras" aria-label="Pivotes de cada regla frente a los tuyos"></div>
+</div>
+<div class="readout texto" id="l32-out" aria-live="polite"></div>
+<p class="hint">Cuando la tabla llega al óptimo, los pivotes que hiciste se comparan con los de las tres reglas automáticas. En el plan de armado entrar primero x₂ lleva al óptimo en dos pivotes; en Klee-Minty entrar x₃ lo logra en uno. En el ejemplo de Beale, la regla de Dantzig con el desempate por menor índice vuelve a la misma base cada seis pivotes y nunca termina; Bland sí termina.</p></div></section>
+<section><h2>Cuánto tarda: el cubo de Klee-Minty y por qué en la práctica es rápido</h2><div class="prose"><p>El símplex es rapidísimo en la práctica y, a la vez, existe un poliedro donde la regla de Dantzig visita <b>todos</b> los vértices. En 1972 Victor Klee y George Minty construyeron un cubo deformado de <span class="math">n</span> dimensiones con <span class="math">2^n</span> vértices, en el que cada pivote de Dantzig sube un poquito el objetivo y recorre el cubo por una trayectoria que pasa por todos. En tres variables:</p><div class="math-display">\max\ 4x_1 + 2x_2 + x_3 \quad \text{con} \quad x_1 \le 5,\quad 4x_1 + x_2 \le 25,\quad 8x_1 + 4x_2 + x_3 \le 125.</div><p>Tiene ocho vértices. Dantzig sale de <span class="math">(0, 0, 0)</span> y los visita todos, en siete pivotes, así:</p><div class="tbl"><table><thead><tr><th>pivote</th><th>entra</th><th>sale</th><th>vértice</th><th><span class="math">z</span></th></tr></thead><tbody><tr><td>0</td><td></td><td></td><td>(0, 0, 0)</td><td>0</td></tr><tr><td>1</td><td><span class="math">x_1</span></td><td><span class="math">s_1</span></td><td>(5, 0, 0)</td><td>20</td></tr><tr><td>2</td><td><span class="math">x_2</span></td><td><span class="math">s_2</span></td><td>(5, 5, 0)</td><td>30</td></tr><tr><td>3</td><td><span class="math">s_1</span></td><td><span class="math">x_1</span></td><td>(0, 25, 0)</td><td>50</td></tr><tr><td>4</td><td><span class="math">x_3</span></td><td><span class="math">s_3</span></td><td>(0, 25, 25)</td><td>75</td></tr><tr><td>5</td><td><span class="math">x_1</span></td><td><span class="math">s_1</span></td><td>(5, 5, 65)</td><td>95</td></tr><tr><td>6</td><td><span class="math">s_2</span></td><td><span class="math">x_2</span></td><td>(5, 0, 85)</td><td>105</td></tr><tr><td>7</td><td><span class="math">s_1</span></td><td><span class="math">x_1</span></td><td>(0, 0, 125)</td><td>125</td></tr></tbody></table></div><p>Cada pivote es no degenerado y sube <span class="math">z</span> un poco; el último vértice es el óptimo, con 125. En cambio, la regla de Bland usa cinco pivotes (se salta <span class="math">(0, 25, 0)</span> y <span class="math">(0, 25, 25)</span>) y la de mayor mejora, uno solo: entrar <span class="math">x_3</span> lleva directo de <span class="math">(0, 0, 0)</span> a <span class="math">(0, 0, 125)</span>.</p></div><figure class="fig fig-esquema" id="03-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 500" style="min-width:800px" role="img" aria-label="El cubo de Klee-Minty en tres dimensiones, dibujado en perspectiva oblicua. Ocho vértices: (0, 0, 0), (5, 0, 0), (5, 5, 0), (0, 25, 0), (0, 25, 25), (5, 5, 65), (5, 0, 85) y (0, 0, 125). La regla de Dantzig los recorre todos en siete pivotes, con z igual a 0, 20, 30, 50, 75, 95, 105 y 125. La regla de Bland usa cinco pivotes: (0, 0, 0), (5, 0, 0), (5, 5, 0), (5, 5, 65), (5, 0, 85) y (0, 0, 125). Elegir bien la primera variable lleva al óptimo en un solo pivote." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s035-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s035-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s035-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s035-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s035-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s035-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL CUBO DE KLEE-MINTY EN 3D: max 4x₁ + 2x₂ + x₃</text>
+<line x1="150" y1="440" x2="350" y2="440" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="150" y1="440" x2="300" y2="355" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="150" y1="440" x2="150" y2="165" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="350" y1="440" x2="380" y2="423" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="350" y1="440" x2="350" y2="253" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="380" y1="423" x2="380" y2="280" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="300" y1="355" x2="380" y2="423" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="300" y1="355" x2="300" y2="300" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="300" y1="300" x2="380" y2="280" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="350" y1="253" x2="380" y2="280" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="150" y1="165" x2="300" y2="300" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="150" y1="165" x2="350" y2="253" class="ln ln-d" style="stroke-width:1.2"/>
+<line x1="162" y1="440" x2="338" y2="440" class="ln s-apl" style="stroke-width:3.5" marker-end="url(#s035-apl)"/>
+<line x1="360.44" y1="434.084" x2="369.56" y2="428.916" class="ln s-apl" style="stroke-width:3.5" marker-end="url(#s035-apl)"/>
+<line x1="370.857" y1="415.228" x2="309.143" y2="362.772" class="ln s-apl" style="stroke-width:3.5" marker-end="url(#s035-apl)"/>
+<line x1="300" y1="343" x2="300" y2="312" class="ln s-apl" style="stroke-width:3.5" marker-end="url(#s035-apl)"/>
+<line x1="311.642" y1="297.09" x2="368.358" y2="282.91" class="ln s-apl" style="stroke-width:3.5" marker-end="url(#s035-apl)"/>
+<line x1="371.08" y1="271.972" x2="358.92" y2="261.028" class="ln s-apl" style="stroke-width:3.5" marker-end="url(#s035-apl)"/>
+<line x1="339.016" y1="248.167" x2="160.984" y2="169.833" class="ln s-apl" style="stroke-width:3.5" marker-end="url(#s035-apl)"/>
+<line x1="388" y1="411" x2="388" y2="292" class="ln s-enl ln-d" style="stroke-width:3.5" marker-end="url(#s035-enl)"/>
+<line x1="134" y1="428" x2="134" y2="177" class="ln s-fis ln-d" style="stroke-width:3" marker-end="url(#s035-fis)"/>
+<circle cx="150" cy="440" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="150" y="444.5" class="t t-s t-b" text-anchor="middle">0</text>
+<circle cx="350" cy="440" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="350" y="444.5" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="380" cy="423" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="380" y="427.5" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="300" cy="355" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="300" y="359.5" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="300" cy="300" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="300" y="304.5" class="t t-s t-b" text-anchor="middle">4</text>
+<circle cx="380" cy="280" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="380" y="284.5" class="t t-s t-b" text-anchor="middle">5</text>
+<circle cx="350" cy="253" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="350" y="257.5" class="t t-s t-b" text-anchor="middle">6</text>
+<circle cx="150" cy="165" r="12" class="c-apl" style="stroke-width:2"/>
+<text x="150" y="169.5" class="t t-s t-b" text-anchor="middle">7</text>
+<text x="150" y="476" class="t t-s t-m" text-anchor="start">x₁ crece hacia la derecha; x₂, hacia el fondo; x₃, hacia arriba</text>
+<text x="130" y="169" class="t t-s t-b" text-anchor="end">(0, 0, 125): óptimo</text>
+<text x="540" y="70" class="t t-b" text-anchor="start">Cuántos pivotes</text>
+<rect x="540" y="84" width="300" height="44" rx="5" class="c-apl"/>
+<text x="552" y="103" class="t t-b" text-anchor="start">Dantzig (la más negativa): 7 pivotes</text>
+<text x="552" y="120" class="t t-s" text-anchor="start">pasa por los 8 vértices</text>
+<rect x="540" y="138" width="300" height="44" rx="5" class="c-enl"/>
+<text x="552" y="157" class="t t-b" text-anchor="start">Bland (el menor índice): 5 pivotes</text>
+<text x="552" y="174" class="t t-s" text-anchor="start">se salta (0, 25, 0), (0, 25, 25)</text>
+<rect x="540" y="192" width="300" height="44" rx="5" class="c-fis"/>
+<text x="552" y="211" class="t t-b" text-anchor="start">Mayor mejora, o entrar x₃: 1 pivote</text>
+<text x="552" y="228" class="t t-s" text-anchor="start">salta directo de (0, 0, 0) a (0, 0, 125)</text>
+<text x="540" y="270" class="t t-s t-b" text-anchor="start">Orden de visita de Dantzig (círculos numerados):</text>
+<text x="540" y="292" class="t t-s" text-anchor="start">0: (0, 0, 0), z = 0</text>
+<text x="690" y="292" class="t t-s" text-anchor="start">1: (5, 0, 0), z = 20</text>
+<text x="540" y="312" class="t t-s" text-anchor="start">2: (5, 5, 0), z = 30</text>
+<text x="690" y="312" class="t t-s" text-anchor="start">3: (0, 25, 0), z = 50</text>
+<text x="540" y="332" class="t t-s" text-anchor="start">4: (0, 25, 25), z = 75</text>
+<text x="690" y="332" class="t t-s" text-anchor="start">5: (5, 5, 65), z = 95</text>
+<text x="540" y="352" class="t t-s" text-anchor="start">6: (5, 0, 85), z = 105</text>
+<text x="690" y="352" class="t t-s" text-anchor="start">7: (0, 0, 125), z = 125</text>
+<text x="540" y="392" class="t t-s t-m" text-anchor="start">Línea gris punteada: aristas que no se recorren.</text>
+<text x="540" y="410" class="t t-s t-m" text-anchor="start">El cubo está deformado, pero cada cara tiene</text>
+<text x="540" y="428" class="t t-s t-m" text-anchor="start">la misma estructura que el cubo: 8 vértices,</text>
+<text x="540" y="446" class="t t-s t-m" text-anchor="start">12 aristas, 6 caras.</text>
+</svg></div><figcaption><b>El cubo de Klee-Minty en 3D.</b> Un cubo deformado con ocho vértices, en perspectiva (x₁ hacia la derecha, x₂ hacia el fondo, x₃ hacia arriba). Los círculos numerados son los vértices que visita la regla de Dantzig, en orden, y las flechas rosas son sus siete pivotes; la flecha verde punteada es el atajo de Bland, de (5, 5, 0) a (5, 5, 65); la naranja, el pivote único de mayor mejora, de (0, 0, 0) a (0, 0, 125). Las aristas grises no se recorren.</figcaption></figure><figure class="fig fig-comparacion" id="03-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 520" style="min-width:760px" role="img" aria-label="Gráfica de barras en escala logarítmica con el número de pivotes del símplex en el cubo de Klee-Minty de n variables, de 2 a 10. con n igual a 2, Dantzig 3 y Bland 3; con n igual a 3, Dantzig 7 y Bland 5; con n igual a 4, Dantzig 15 y Bland 9; con n igual a 5, Dantzig 31 y Bland 15; con n igual a 6, Dantzig 63 y Bland 25; con n igual a 7, Dantzig 127 y Bland 41; con n igual a 8, Dantzig 255 y Bland 67; con n igual a 9, Dantzig 511 y Bland 109; con n igual a 10, Dantzig 1023 y Bland 177. Dantzig necesita 2 elevado a n menos 1 pivotes; Bland también crece exponencialmente, aunque más despacio." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s036-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s036-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s036-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s036-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s036-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s036-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">PIVOTES EN EL CUBO DE KLEE-MINTY DE n VARIABLES (ESCALA LOGARÍTMICA)</text>
+<rect x="480" y="40" width="14" height="14" rx="5" class="c-apl"/>
+<text x="500" y="52" class="t t-s" text-anchor="start">Dantzig: 2ⁿ − 1</text>
+<rect x="640" y="40" width="14" height="14" rx="5" class="c-enl"/>
+<text x="660" y="52" class="t t-s" text-anchor="start">Bland</text>
+<line x1="120" y1="70" x2="120" y2="470" class="ln" style="stroke-width:1"/>
+<text x="120" y="488" class="t t-s t-m" text-anchor="middle">1</text>
+<line x1="330.43" y1="70" x2="330.43" y2="470" class="ln" style="stroke-width:1"/>
+<text x="330.43" y="488" class="t t-s t-m" text-anchor="middle">10</text>
+<line x1="540.86" y1="70" x2="540.86" y2="470" class="ln" style="stroke-width:1"/>
+<text x="540.86" y="488" class="t t-s t-m" text-anchor="middle">100</text>
+<line x1="751.29" y1="70" x2="751.29" y2="470" class="ln" style="stroke-width:1"/>
+<text x="751.29" y="488" class="t t-s t-m" text-anchor="middle">1.000</text>
+<text x="108" y="100" class="t t-s t-b" text-anchor="end">n = 2</text>
+<rect x="120" y="78" width="100.401" height="17" rx="3" class="c-apl"/>
+<text x="226.401" y="91" class="t t-s" text-anchor="start">3</text>
+<rect x="120" y="97" width="100.401" height="17" rx="3" class="c-enl"/>
+<text x="226.401" y="110" class="t t-s" text-anchor="start">3</text>
+<text x="108" y="144" class="t t-s t-b" text-anchor="end">n = 3</text>
+<rect x="120" y="122" width="177.834" height="17" rx="3" class="c-apl"/>
+<text x="303.834" y="135" class="t t-s" text-anchor="start">7</text>
+<rect x="120" y="141" width="147.084" height="17" rx="3" class="c-enl"/>
+<text x="273.084" y="154" class="t t-s" text-anchor="start">5</text>
+<text x="108" y="188" class="t t-s t-b" text-anchor="end">n = 4</text>
+<rect x="120" y="166" width="247.485" height="17" rx="3" class="c-apl"/>
+<text x="373.485" y="179" class="t t-s" text-anchor="start">15</text>
+<rect x="120" y="185" width="200.801" height="17" rx="3" class="c-enl"/>
+<text x="326.801" y="198" class="t t-s" text-anchor="start">9</text>
+<text x="108" y="232" class="t t-s t-b" text-anchor="end">n = 5</text>
+<rect x="120" y="210" width="313.827" height="17" rx="3" class="c-apl"/>
+<text x="439.827" y="223" class="t t-s" text-anchor="start">31</text>
+<rect x="120" y="229" width="247.485" height="17" rx="3" class="c-enl"/>
+<text x="373.485" y="242" class="t t-s" text-anchor="start">15</text>
+<text x="108" y="276" class="t t-s t-b" text-anchor="end">n = 6</text>
+<rect x="120" y="254" width="378.635" height="17" rx="3" class="c-apl"/>
+<text x="504.635" y="267" class="t t-s" text-anchor="start">63</text>
+<rect x="120" y="273" width="294.168" height="17" rx="3" class="c-enl"/>
+<text x="420.168" y="286" class="t t-s" text-anchor="start">25</text>
+<text x="108" y="320" class="t t-s t-b" text-anchor="end">n = 7</text>
+<rect x="120" y="298" width="442.703" height="17" rx="3" class="c-apl"/>
+<text x="568.703" y="311" class="t t-s" text-anchor="start">127</text>
+<rect x="120" y="317" width="339.378" height="17" rx="3" class="c-enl"/>
+<text x="465.378" y="330" class="t t-s" text-anchor="start">41</text>
+<text x="108" y="364" class="t t-s t-b" text-anchor="end">n = 8</text>
+<rect x="120" y="342" width="506.408" height="17" rx="3" class="c-apl"/>
+<text x="632.408" y="355" class="t t-s" text-anchor="start">255</text>
+<rect x="120" y="361" width="384.261" height="17" rx="3" class="c-enl"/>
+<text x="510.261" y="374" class="t t-s" text-anchor="start">67</text>
+<text x="108" y="408" class="t t-s t-b" text-anchor="end">n = 9</text>
+<rect x="120" y="386" width="569.933" height="17" rx="3" class="c-apl"/>
+<text x="695.933" y="399" class="t t-s" text-anchor="start">511</text>
+<rect x="120" y="405" width="428.735" height="17" rx="3" class="c-enl"/>
+<text x="554.735" y="418" class="t t-s" text-anchor="start">109</text>
+<text x="108" y="452" class="t t-s t-b" text-anchor="end">n = 10</text>
+<rect x="120" y="430" width="633.368" height="17" rx="3" class="c-apl"/>
+<text x="759.368" y="443" class="t t-s" text-anchor="start">1.023</text>
+<rect x="120" y="449" width="473.041" height="17" rx="3" class="c-enl"/>
+<text x="599.041" y="462" class="t t-s" text-anchor="start">177</text>
+<text x="20" y="508" class="t t-s t-m" text-anchor="start">Con n = 100 la regla de Dantzig haría más de 10³⁰ pivotes: el peor caso existe aunque casi nunca ocurra.</text>
+</svg></div><figcaption><b>Pivotes en el cubo de Klee-Minty de n variables, en escala logarítmica.</b> Una pareja de barras por tamaño, de n = 2 a n = 10: la regla de Dantzig (rosa) hace 2ⁿ − 1 pivotes (3, 7, 15, …, 1.023) y la de Bland (verde), 3, 5, 9, 15, 25, 41, 67, 109 y 177. Cada vez que n sube en 1, Dantzig duplica el trabajo; Bland también crece como una sucesión de Fibonacci (cada valor es la suma de los dos anteriores más uno), más despacio, pero sin dejar de ser exponencial.</figcaption></figure><div class="prose"><p>La generalización es el mismo patrón en <span class="math">n</span> variables, <span class="math">\max \sum_j 2^{n-j} x_j</span> con <span class="math">2\sum_{i&lt;j} 2^{j-i} x_i + x_j \le 5^j</span>: con la regla de Dantzig, el símplex hace <span class="math">2^n - 1</span> pivotes (en este mismo cubo, <span class="math">2^{100} - 1 \approx 1{,}3 \times 10^{30}</span> pivotes con <span class="math">n = 100</span>). Avis y Chvátal mostraron en 1978 que la regla de Bland también tiene ejemplos exponenciales. Hubo esperanzas de un símplex rápido en la <b>conjetura de Hirsch</b> (<i>Hirsch conjecture</i>): dos vértices cualesquiera de un poliedro acotado de <span class="math">d</span> dimensiones con <span class="math">n</span> restricciones estarían a lo sumo a <span class="math">n - d</span> aristas. Francisco Santos la refutó en 2010 con un poliedro de 43 dimensiones y 86 restricciones. No se sabe todavía si existe una regla de pivoteo con pasos polinomiales.</p><p>¿Entonces por qué el símplex sigue siendo el método de uso cotidiano en la industria? Porque los casos como Klee-Minty son una rareza geométrica, y el comportamiento típico es otro:</p><ul><li>En problemas reales, el número de pivotes crece más o menos como un múltiplo pequeño del número de restricciones <span class="math">m</span> (lo habitual que reportan los textos es entre <span class="math">m</span> y unas pocas veces <span class="math">m</span>), no como una potencia de <span class="math">n</span>.</li><li>Karl-Heinz Borgwardt (1982) mostró que, con datos aleatorios de cierto tipo, el número esperado de pivotes es polinomial.</li><li>Daniel Spielman y Shang-Hua Teng (2004) dieron el argumento que hoy se tiene por más convincente: el <b>análisis suavizado</b> (<i>smoothed analysis</i>). Si a un problema malo se le suma un ruido gaussiano pequeño a los datos, una variante del símplex (la del «<b>vértice sombra</b>», <i>shadow vertex</i>, que sigue la sombra del poliedro sobre un plano) tarda un tiempo polinomial en promedio. Los casos como Klee-Minty son agujas en un pajar: cualquier perturbación diminuta las deshace. Por ese trabajo recibieron el premio Gödel en 2008.</li></ul></div><div class="lab" id="03-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El cubo de Klee-Minty en 3D: el símplex visita los ocho vértices</h3></div><p class="hint">Con la regla de Dantzig, pulsa «Reproducir»: el círculo naranja recorre los ocho vértices en siete pivotes y z sube 0, 20, 30, 50, 75, 95, 105, 125. Cambia a Bland (cinco pivotes: se salta (0, 25, 0) y (0, 25, 25)) y a «Mayor mejora» (uno solo: salta de (0, 0, 0) a (0, 0, 125)). La tabla de la derecha marca los vértices visitados y su orden.</p><style>
+[id="03-lab-3"] .l33-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){[id="03-lab-3"] .l33-grid{grid-template-columns:minmax(0,1fr)}}
+[id="03-lab-3"] .l33-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="03-lab-3"] .l33-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="03-lab-3"] .l33-svg text.l33-n{fill:var(--card);font-weight:700;font-size:11px}
+[id="03-lab-3"] .l33-svg text.l33-b{fill:var(--ink);font-weight:700}
+[id="03-lab-3"] .l33-tw{overflow-x:auto}
+[id="03-lab-3"] .l33-t{border-collapse:collapse;font-family:var(--f-mono);font-size:.82rem;width:100%}
+[id="03-lab-3"] .l33-t th,[id="03-lab-3"] .l33-t td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+[id="03-lab-3"] .l33-t th{color:var(--muted);font-weight:600}
+[id="03-lab-3"] .l33-t td:first-child,[id="03-lab-3"] .l33-t th:first-child{text-align:left}
+[id="03-lab-3"] .l33-t tr.l33-v td{background:var(--accent-soft)}
+[id="03-lab-3"] .l33-t tr.l33-c td{background:var(--warm-soft);font-weight:700}
+</style>
+<div class="opciones">
+  <label>Regla para elegir la variable que entra
+    <select id="l33-regla">
+      <option value="dantzig" selected>Dantzig: el costo reducido más negativo</option>
+      <option value="bland">Bland: la de menor índice</option>
+      <option value="mejora">Mayor mejora: la que más sube z</option>
+    </select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Controles del símplex">
+  <button type="button" class="primary" id="l33-sig">Siguiente pivote</button>
+  <button type="button" id="l33-play" aria-pressed="false">Reproducir</button>
+  <button type="button" id="l33-atras">Retroceder</button>
+  <button type="button" id="l33-ini">Volver al origen</button>
+</div>
+<div class="l33-grid">
+  <svg class="l33-svg" id="l33-svg" viewBox="0 0 400 360" role="img" aria-label="Cubo deformado de Klee-Minty con ocho vértices. Los vértices visitados por el símplex se numeran en orden y las aristas recorridas se dibujan gruesas"></svg>
+  <div class="l33-tw"><table class="l33-t" id="l33-tabla" aria-label="Los ocho vértices del cubo de Klee-Minty"></table></div>
+</div>
+<div class="readout texto" id="l33-out" aria-live="polite"></div>
+<p class="hint">El problema es max 4x₁ + 2x₂ + x₃ con x₁ ≤ 5, 4x₁ + x₂ ≤ 25 y 8x₁ + 4x₂ + x₃ ≤ 125. Con Dantzig el símplex visita los ocho vértices en siete pivotes (z = 0, 20, 30, 50, 75, 95, 105 y 125); con Bland usa cinco y se salta (0, 25, 0) y (0, 25, 25); con mayor mejora basta uno, de (0, 0, 0) a (0, 0, 125). La perspectiva dibuja x₁ hacia la derecha, x₂ hacia el fondo y x₃ hacia arriba.</p></div></section>
+<section><h2>Más allá del símplex: el elipsoide de Khachiyan y los puntos interiores de Karmarkar</h2><div class="prose"><p>Si el símplex puede tardar un tiempo exponencial, ¿hay un método de tiempo polinomial para la programación lineal? Sí, desde 1979. Leonid Khachiyan (1979) adaptó el <b>método del elipsoide</b> (<i>ellipsoid method</i>) de Naum Shor y de Arkadi Nemirovski y David Yudin: se encierra la región factible en un elipsoide, se pregunta si su centro es factible y, si no lo es, se corta el elipsoide con una restricción violada y se encierra la mitad que queda en uno más pequeño. Cada paso reduce el volumen en un factor fijo, y en un número polinomial de pasos se llega a una solución o a la certeza de que no hay. Fue la primera demostración de que la programación lineal está en <b>P</b> (la clase de los problemas resolubles en tiempo polinomial, que se estudia en <a href="https://aaramirez.github.io/teoria-de-la-computacion/11-p-y-np.html" target="_blank" rel="noopener">P y NP</a>, de Teoría de la computación).</p><p>En la práctica, el elipsoide es lentísimo y nunca desplazó al símplex. Su valor es teórico: demostró que la programación lineal es de la clase fácil, y se usa para probar lo mismo de otros problemas de optimización.</p><p>Cinco años después, Narendra Karmarkar (1984) publicó un método distinto: en vez de caminar por la frontera del poliedro (los vértices y las aristas), avanza <b>por dentro</b>, por una trayectoria de puntos estrictamente factibles que se acerca al óptimo. Es un <b>método de puntos interiores</b> (<i>interior-point method</i>). La idea: se cambia la restricción <span class="math">x \ge 0</span> por un término de castigo que crece sin límite cuando una variable se acerca a cero, y se resuelve una familia de problemas suavizados que se acerca al óptimo; la sucesión de soluciones se llama <b>camino central</b> (<i>central path</i>). Cada iteración resuelve un sistema lineal grande y <b>ralo</b> (<i>sparse</i>, con casi todos sus coeficientes en cero); con las variantes modernas bastan decenas de iteraciones, casi sin importar el tamaño, y el número de iteraciones está acotado por un polinomio.</p><p>Hoy conviven los dos. El símplex es mejor cuando hay que resolver muchas veces problemas parecidos (se arranca desde la base anterior, como en el capítulo 6, Ramificación y acotamiento) y cuando se quiere una solución en un vértice, que es la que da los precios sombra más claros. Los puntos interiores ganan en problemas muy grandes, y se les suele agregar un paso final, el <b>cruce</b> (<i>crossover</i>), que convierte la solución interior en una básica. Los solucionadores traen los dos: HiGHS tiene un símplex dual y un método de puntos interiores, y <code>linprog</code> de SciPy los expone como <code>highs-ds</code> y <code>highs-ipm</code> (en la práctica de arriba corrieron los dos).</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Ningún solucionador guarda la tabla completa: usan el <b>símplex revisado</b> (<i>revised simplex</i>), que mantiene solo la factorización de la base <span class="math">B</span> (una descomposición LU (<i>lower-upper</i>, en triangular inferior y superior), de <a href="https://aaramirez.github.io/mate-algebra-lineal/temario.html" target="_blank" rel="noopener">Álgebra lineal</a>) y calcula las columnas que necesita en cada pivote. Eligen la variable que entra con reglas de precio más finas que la de Dantzig (<i>Devex</i>, <i>steepest edge</i>), hacen un preproceso (<i>presolve</i>) que quita restricciones y variables redundantes, perturban los datos para evitar ciclos y suelen usar el símplex dual por omisión. HiGHS, GLPK, Gurobi, CPLEX y el motor de LP de OR-Tools son ejemplos de solucionadores que lo implementan. En la hoja de cálculo, el «Solver» de Excel usa un símplex para los modelos lineales.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>El <b>símplex</b> resuelve un problema lineal caminando por los vértices del poliedro factible: parte de un vértice, pasa a un vecino mejor y se detiene cuando ningún vecino lo es. Cada vértice es una <b>base</b>, cada salto es un <b>pivote</b>: entra una variable con <b>costo reducido</b> negativo, sale la de <b>cociente mínimo</b> y las operaciones de fila actualizan la <b>tabla</b>. Si todos los costos reducidos son no negativos, la base es óptima. Con el plan de armado son tres pivotes: de (0, 0) a (40, 0), a (40, 20) y a (20, 60), con <span class="math">z</span> = 0, 1.600, 2.200 y 2.600. Si no hay un vértice inicial, el <b>método de dos fases</b> lo busca con variables artificiales. La <b>degeneración</b> puede producir ciclos y la <b>regla de Bland</b> los evita. En el peor caso (el <b>cubo de Klee-Minty</b>) la regla de Dantzig visita los <span class="math">2^n</span> vértices, pero en la práctica es rápido, y los métodos de <b>elipsoide</b> y <b>puntos interiores</b> muestran que la programación lineal es de tiempo polinomial.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué es una solución básica factible y qué relación tiene con los vértices del poliedro?</summary><p>Es la solución que se obtiene dejando en cero las variables no básicas y despejando las básicas, con todas <span class="math">\ge 0</span>. Corresponde a un vértice del poliedro: moverse entre bases que difieren en una variable es moverse por una arista.</p></details><details><summary>En la tabla del origen del plan de armado, ¿qué variable entra con la regla de Dantzig y qué variable sale? Muestra los cocientes.</summary><p>Entra <span class="math">x_1</span> (costo reducido <span class="math">-40</span>, el más negativo). Los cocientes son <span class="math">100/2 = 50</span>, <span class="math">80/1 = 80</span> y <span class="math">40/1 = 40</span>: sale <span class="math">s_3</span>, con 40.</p></details><details><summary>Después del pivote 2 los costos reducidos son 0, 0, 30, 0 y −20. ¿Qué variable entra y por qué sale <span class="math">s_2</span> y no <span class="math">x_1</span>?</summary><p>Entra <span class="math">s_3</span> (la única con costo negativo). En su columna <span class="math">x_2</span> tiene <span class="math">-2</span> (no limita), <span class="math">s_2</span> tiene 1 y <span class="math">x_1</span> tiene 1: los cocientes son <span class="math">20/1 = 20</span> y <span class="math">40/1 = 40</span>; gana <span class="math">s_2</span>.</p></details><details><summary>¿Qué indica que ninguna fila tenga coeficiente positivo en la columna de la variable que entra?</summary><p>Que la variable puede crecer sin tope sin que ninguna básica se vuelva negativa: el objetivo mejora sin límite y el problema es no acotado.</p></details><details><summary>¿Por qué el método de dos fases termina con <span class="math">w &gt; 0</span> cuando el modelo es infactible?</summary><p>Porque <span class="math">w</span> es la suma de las artificiales, y el mínimo de <span class="math">w</span> es cero exactamente cuando existe una solución factible del problema real; si el mínimo es positivo, ninguna solución cumple todas las restricciones.</p></details><details><summary>¿Qué es un pivote degenerado y qué riesgo trae?</summary><p>Es un pivote con cociente mínimo 0: cambia la base pero no mueve el punto ni sube <span class="math">z</span>. Una cadena de ellos puede volver a una base anterior y hacer que el algoritmo cicle; la regla de Bland lo evita.</p></details><details><summary>En el cubo de Klee-Minty de 4 variables, ¿cuántos pivotes hace Dantzig y cuántos Bland?</summary><p>Dantzig hace <span class="math">2^4 - 1 = 15</span> y Bland 9 (datos de la gráfica de la sección 6).</p></details><details><summary>¿Por qué los solucionadores no guardan la tabla completa?</summary><p>Usan el símplex revisado: guardan solo la factorización de la base y calculan las columnas que necesitan en cada pivote.</p></details><details><summary>¿Por qué el símplex es rápido en la práctica si su peor caso es exponencial?</summary><p>Porque los problemas como el de Klee-Minty son raros: con datos aleatorios el número esperado de pivotes es polinomial (Borgwardt) y, en el análisis suavizado de Spielman y Teng, un poco de ruido en los datos basta para que el tiempo esperado sea polinomial.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son las reglas de precio <i>Devex</i> y <i>steepest edge</i> y por qué superan a la regla de Dantzig?<small>Pista: busca «steepest edge pricing simplex Devex Forrest Goldfarb».</small></li><li>¿Cómo construyó Francisco Santos su contraejemplo a la conjetura de Hirsch con prismatoides, y por qué hizo falta tanta dimensión?<small>Pista: busca «Santos prismatoid counterexample Hirsch conjecture».</small></li><li>¿Qué es la perturbación lexicográfica y cómo evita los ciclos sin escoger una regla de entrada especial?<small>Pista: busca «lexicographic pivoting rule simplex cycling».</small></li><li>¿Cómo se actualiza la factorización de la base después de cada pivote sin volver a factorizar todo (actualización de Forrest-Tomlin)?<small>Pista: busca «Forrest Tomlin update basis factorization simplex».</small></li><li>¿Qué es la descomposición de Dantzig-Wolfe y para qué problemas grandes sirve?<small>Pista: busca «Dantzig-Wolfe decomposition linear programming».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/George_Dantzig" target="_blank" rel="noopener">Wikipedia, «George Dantzig» <small>la vida de quien inventó el símplex y cómo nació el método, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Simplex_algorithm" target="_blank" rel="noopener">Wikipedia, «Simplex algorithm» <small>una descripción completa con ejemplos de la tabla y variantes, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Klee%E2%80%93Minty_cube" target="_blank" rel="noopener">Wikipedia, «Klee–Minty cube» <small>la construcción del cubo y sus consecuencias, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/cs/0111050" target="_blank" rel="noopener">Spielman y Teng, «Smoothed Analysis of Algorithms» <small>por qué el símplex suele tardar un tiempo polinomial, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linprog.html" target="_blank" rel="noopener">SciPy: la función linprog <small>los métodos HiGHS y sus opciones, en inglés</small></a><a class="vid" href="https://highs.dev/" target="_blank" rel="noopener">HiGHS, solucionador de programación lineal <small>el solucionador de código abierto que usan SciPy y PuLP 4, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="03-lab-1"]');
+const $=id=>raiz.querySelector('#l31-'+id);
+// --- aritmética exacta con fracciones pequeñas
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a||1;}
+function fr(n,d){if(d===undefined)d=1;if(d<0){n=-n;d=-d;}const g=gcd(n,d);return{n:n/g,d:d/g};}
+const sum=(a,b)=>fr(a.n*b.d+b.n*a.d,a.d*b.d),res=(a,b)=>fr(a.n*b.d-b.n*a.d,a.d*b.d),mul=(a,b)=>fr(a.n*b.n,a.d*b.d),dvd=(a,b)=>fr(a.n*b.d,a.d*b.n);
+const cmp=(a,b)=>a.n*b.d-b.n*a.d,val=a=>a.n/a.d;
+const mil=n=>(n<0?'−':'')+String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const ft=a=>a.d===1?mil(a.n):mil(a.n)+'/'+a.d;
+// --- el problema
+const NOM=['x₁','x₂','s₁','s₂','s₃'];
+const P={n:2,m:3,c:[fr(40),fr(30)],A:[[2,1],[1,1],[1,0]].map(r=>r.map(v=>fr(v))),b:[100,80,40].map(v=>fr(v))};
+const NV=P.n+P.m;
+function inicial(){const T=[];for(let i=0;i<P.m;i++){const r=[];for(let j=0;j<P.n;j++)r.push(P.A[i][j]);for(let j=0;j<P.m;j++)r.push(fr(i===j?1:0));r.push(P.b[i]);T.push(r);}const z=[];for(let j=0;j<P.n;j++)z.push(fr(-P.c[j].n,P.c[j].d));for(let j=0;j<=P.m;j++)z.push(fr(0));T.push(z);return{T:T,base:[2,3,4]};}
+function candidatos(st){const r=[];for(let j=0;j<NV;j++)if(st.T[P.m][j].n<0)r.push(j);return r;}
+function cocientes(st,e){const r=[];for(let i=0;i<P.m;i++){const a=st.T[i][e];r.push(a.n>0?dvd(st.T[i][NV],a):null);}return r;}
+function filaSale(st,e){const q=cocientes(st,e);let s=-1;for(let i=0;i<P.m;i++){if(!q[i])continue;if(s<0||cmp(q[i],q[s])<0||(cmp(q[i],q[s])===0&&st.base[i]<st.base[s]))s=i;}return s;}
+function elegir(st,regla){const c=candidatos(st);if(!c.length)return -1;if(regla==='bland')return c[0];
+  if(regla==='dantzig'){let e=c[0];for(const j of c)if(cmp(st.T[P.m][j],st.T[P.m][e])<0)e=j;return e;}
+  let mejor=-1,mv=null;for(const j of c){const s=filaSale(st,j);if(s<0)return j;const g=mul(fr(-st.T[P.m][j].n,st.T[P.m][j].d),cocientes(st,j)[s]);if(mv===null||cmp(g,mv)>0){mv=g;mejor=j;}}return mejor;}
+function pivotear(st,s,e){const T=st.T,p=T[s][e];T[s]=T[s].map(v=>dvd(v,p));for(let i=0;i<=P.m;i++){if(i!==s&&T[i][e].n!==0){const k=T[i][e];T[i]=T[i].map((v,j)=>res(v,mul(k,T[s][j])));}}st.base[s]=e;}
+function punto(st){const x=[];for(let j=0;j<NV;j++)x.push(fr(0));st.base.forEach((b,i)=>{x[b]=st.T[i][NV];});return x;}
+function copia(st){return{T:st.T.map(r=>r.slice()),base:st.base.slice()};}
+// --- estado
+let hist=[];
+function reiniciar(){hist=[{st:inicial(),e:-1,s:-1,regla:''}];dibujar();}
+function actual(){return hist[hist.length-1];}
+function siguiente(){
+  const h=actual(),regla=$('regla').value,e=elegir(h.st,regla);if(e<0)return;
+  const s=filaSale(h.st,e);if(s<0)return;
+  const st=copia(h.st);pivotear(st,s,e);
+  hist.push({st:st,e:e,s:s,regla:regla,salio:h.st.base[s],cq:cocientes(h.st,e)[s]});dibujar();
+}
+// --- dibujo
+const X=v=>36+6.6*v,Y=v=>310-2.9*v;
+function polig(h){
+  let s='';
+  s+='<polygon points="'+[[0,0],[40,0],[40,20],[20,60],[0,80]].map(p=>X(p[0])+','+Y(p[1])).join(' ')+'" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>';
+  s+='<line x1="36" y1="310" x2="390" y2="310" style="stroke:var(--muted)"/><line x1="36" y1="310" x2="36" y2="14" style="stroke:var(--muted)"/>';
+  [0,10,20,30,40,50].forEach(v=>{s+='<text x="'+X(v)+'" y="326" text-anchor="middle">'+v+'</text>';});
+  [0,20,40,60,80,100].forEach(v=>{s+='<text x="30" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';});
+  s+='<text x="390" y="338" text-anchor="end">x₁ (palés de Caja Hogar)</text><text x="42" y="14">x₂ (palés de Caja Negocio)</text>';
+  s+='<line x1="'+X(0)+'" y1="'+Y(100)+'" x2="'+X(50)+'" y2="'+Y(0)+'" style="stroke:var(--warm);stroke-width:1.2"/><text x="'+(X(0)+6)+'" y="'+(Y(100)+12)+'" style="fill:var(--warm)">armado</text>';
+  s+='<line x1="'+X(0)+'" y1="'+Y(80)+'" x2="'+X(52)+'" y2="'+Y(28)+'" style="stroke:var(--accent);stroke-width:1.2"/><text x="'+(X(52)-4)+'" y="'+(Y(28)-6)+'" text-anchor="end" style="fill:var(--accent)">muelle</text>';
+  s+='<line x1="'+X(40)+'" y1="'+Y(0)+'" x2="'+X(40)+'" y2="'+Y(100)+'" style="stroke:var(--muted);stroke-width:1.2"/><text x="'+(X(40)+4)+'" y="'+Y(98)+'">demanda</text>';
+  const pts=hist.map(q=>{const x=punto(q.st);return [val(x[0]),val(x[1])];});
+  for(let i=1;i<pts.length;i++)s+='<line x1="'+X(pts[i-1][0])+'" y1="'+Y(pts[i-1][1])+'" x2="'+X(pts[i][0])+'" y2="'+Y(pts[i][1])+'" style="stroke:var(--accent);stroke-width:3"/>';
+  [[0,0],[40,0],[40,20],[20,60],[0,80]].forEach(p=>{s+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4" style="fill:var(--card);stroke:var(--muted);stroke-width:1.4"/>';});
+  pts.forEach((p,i)=>{s+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="5" style="fill:var(--accent)"/>';});
+  const c=pts[pts.length-1];
+  s+='<circle cx="'+X(c[0])+'" cy="'+Y(c[1])+'" r="9" style="fill:none;stroke:var(--warm);stroke-width:3"/>';
+  s+='<text class="l31-b" x="'+(X(c[0])+(c[0]>30?-14:14))+'" y="'+(Y(c[1])-12)+'" text-anchor="'+(c[0]>30?'end':'start')+'">('+Math.round(c[0])+', '+Math.round(c[1])+')</text>';
+  $('svg').innerHTML=s;
+}
+function tabla(h,e,s){
+  const st=h.st;let t='<thead><tr><th style="text-align:left">base</th>';
+  for(let j=0;j<NV;j++)t+='<th'+(j===e?' class="l31-ent"':'')+'>'+NOM[j]+'</th>';
+  t+='<th>b</th><th>b / a</th></tr></thead><tbody>';
+  const q=e>=0?cocientes(st,e):[];
+  for(let i=0;i<P.m;i++){
+    t+='<tr'+(i===s?' class="l31-sal"':'')+'><td class="l31-bs">'+NOM[st.base[i]]+'</td>';
+    for(let j=0;j<=NV;j++){const cl=(j===e&&i===s)?'l31-pv':(j===e?'l31-ent':'');t+='<td'+(cl?' class="'+cl+'"':'')+'>'+ft(st.T[i][j])+'</td>';}
+    t+='<td class="'+(i===s?'l31-qm':'l31-q')+'">'+(q[i]?ft(q[i]):(e>=0?'—':''))+'</td></tr>';
+  }
+  t+='<tr class="l31-z"><td class="l31-bs">z</td>';
+  for(let j=0;j<=NV;j++)t+='<td'+(j===e?' class="l31-ent"':'')+'>'+ft(st.T[P.m][j])+'</td>';
+  t+='<td></td></tr></tbody>';
+  $('tabla').innerHTML=t;
+}
+function dibujar(){
+  const h=actual(),regla=$('regla').value,e=elegir(h.st,regla),s=e>=0?filaSale(h.st,e):-1;
+  tabla(h,e,s);polig(h);
+  const x=punto(h.st),z=h.st.T[P.m][NV],k=hist.length-1;
+  $('atras').disabled=k===0;$('sig').disabled=e<0;
+  let m='';
+  if(k===0)m='Inicio: todas las holguras en la base, punto (0, 0), z = 0. ';
+  else{const a=hist[k-1],zp=a.st.T[P.m][NV];m='Pivote '+k+' hecho: entró '+NOM[h.e]+' y salió '+NOM[h.salio]+' (cociente '+ft(h.cq)+'). Ahora el punto es ('+ft(x[0])+', '+ft(x[1])+') y z = '+ft(z)+' (subió '+ft(res(z,zp))+'). ';}
+  if(e<0)m+='Todos los costos reducidos son ≥ 0: es el óptimo. Los precios de la fila z bajo las holguras son 10, 20 y 0, y sobraron '+ft(st0(h,4))+' palés de demanda.';
+  else{
+    const c=candidatos(h.st).map(j=>NOM[j]+' ('+ft(h.st.T[P.m][j])+')').join(' y ');
+    const q=cocientes(h.st,e).map((v,i)=>v?ft(h.st.T[i][NV])+'/'+ft(h.st.T[i][e])+' = '+ft(v):null).filter(Boolean).join('; ');
+    m+='Siguiente: con costos reducidos negativos en '+c+', la regla elige '+NOM[e]+'. Cocientes: '+q+'. Sale '+NOM[h.st.base[s]]+'.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+function st0(h,j){return h.st.base.indexOf(j)>=0?h.st.T[h.st.base.indexOf(j)][NV]:fr(0);}
+$('sig').addEventListener('click',siguiente);
+$('atras').addEventListener('click',()=>{if(hist.length>1){hist.pop();dibujar();}});
+$('ini').addEventListener('click',reiniciar);
+$('regla').addEventListener('change',dibujar);
+reiniciar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="03-lab-2"]');
+const $=id=>raiz.querySelector('#l32-'+id);
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a||1;}
+function fr(n,d){if(d===undefined)d=1;if(d<0){n=-n;d=-d;}const g=gcd(n,d);return{n:n/g,d:d/g};}
+const res=(a,b)=>fr(a.n*b.d-b.n*a.d,a.d*b.d),mul=(a,b)=>fr(a.n*b.n,a.d*b.d),dvd=(a,b)=>fr(a.n*b.d,a.d*b.n);
+const cmp=(a,b)=>a.n*b.d-b.n*a.d,val=a=>a.n/a.d;
+const mil=n=>(n<0?'−':'')+String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const ft=a=>a.d===1?mil(a.n):mil(a.n)+'/'+a.d;
+const SUB=['₁','₂','₃','₄','₅','₆','₇'];
+const V=a=>a.map(v=>Array.isArray(v)?fr(v[0],v[1]):fr(v)),Mx=a=>a.map(V);
+const PROBS={
+  plan:{n:2,m:3,c:V([40,30]),A:Mx([[2,1],[1,1],[1,0]]),b:V([100,80,40]),def:'max z = 40x₁ + 30x₂ sujeto a 2x₁ + x₂ ≤ 100, x₁ + x₂ ≤ 80, x₁ ≤ 40. Óptimo: (20, 60), z = 2.600.'},
+  km:{n:3,m:3,c:V([4,2,1]),A:Mx([[1,0,0],[4,1,0],[8,4,1]]),b:V([5,25,125]),def:'max z = 4x₁ + 2x₂ + x₃ sujeto a x₁ ≤ 5, 4x₁ + x₂ ≤ 25, 8x₁ + 4x₂ + x₃ ≤ 125. Óptimo: (0, 0, 125), z = 125.'},
+  beale:{n:4,m:3,c:V([[3,4],-20,[1,2],-6]),A:Mx([[[1,4],-8,-1,9],[[1,2],-12,[-1,2],3],[0,0,1,0]]),b:V([0,0,1]),def:'max z = (3/4)x₁ − 20x₂ + (1/2)x₃ − 6x₄ sujeto a (1/4)x₁ − 8x₂ − x₃ + 9x₄ ≤ 0, (1/2)x₁ − 12x₂ − (1/2)x₃ + 3x₄ ≤ 0, x₃ ≤ 1. Óptimo: z = 5/4. (Beale, 1955.)'}
+};
+let P=PROBS.plan,NV=5,NOM=[];
+function nombres(){NOM=[];for(let j=0;j<P.n;j++)NOM.push('x'+SUB[j]);for(let i=0;i<P.m;i++)NOM.push('s'+SUB[i]);NV=P.n+P.m;}
+function inicial(){const T=[];for(let i=0;i<P.m;i++){const r=[];for(let j=0;j<P.n;j++)r.push(P.A[i][j]);for(let j=0;j<P.m;j++)r.push(fr(i===j?1:0));r.push(P.b[i]);T.push(r);}const z=[];for(let j=0;j<P.n;j++)z.push(fr(-P.c[j].n,P.c[j].d));for(let j=0;j<=P.m;j++)z.push(fr(0));T.push(z);const base=[];for(let i=0;i<P.m;i++)base.push(P.n+i);return{T:T,base:base};}
+function candidatos(st){const r=[];for(let j=0;j<NV;j++)if(st.T[P.m][j].n<0)r.push(j);return r;}
+function cocientes(st,e){const r=[];for(let i=0;i<P.m;i++){const a=st.T[i][e];r.push(a.n>0?dvd(st.T[i][NV],a):null);}return r;}
+function filaSale(st,e){const q=cocientes(st,e);let s=-1;for(let i=0;i<P.m;i++){if(!q[i])continue;if(s<0||cmp(q[i],q[s])<0||(cmp(q[i],q[s])===0&&st.base[i]<st.base[s]))s=i;}return s;}
+function elegir(st,regla){const c=candidatos(st);if(!c.length)return -1;if(regla==='bland')return c[0];
+  if(regla==='dantzig'){let e=c[0];for(const j of c)if(cmp(st.T[P.m][j],st.T[P.m][e])<0)e=j;return e;}
+  let mejor=-1,mv=null;for(const j of c){const s=filaSale(st,j);if(s<0)return j;const g=mul(fr(-st.T[P.m][j].n,st.T[P.m][j].d),cocientes(st,j)[s]);if(mv===null||cmp(g,mv)>0){mv=g;mejor=j;}}return mejor;}
+function pivotear(st,s,e){const T=st.T,p=T[s][e];T[s]=T[s].map(v=>dvd(v,p));for(let i=0;i<=P.m;i++){if(i!==s&&T[i][e].n!==0){const k=T[i][e];T[i]=T[i].map((v,j)=>res(v,mul(k,T[s][j])));}}st.base[s]=e;}
+function copia(st){return{T:st.T.map(r=>r.slice()),base:st.base.slice()};}
+// corre una regla completa; detecta ciclos
+function correr(regla){
+  const st=inicial(),vistas={};let k=0;
+  while(k<500){
+    const clave=st.base.join(',');
+    if(vistas[clave]!==undefined)return{ciclo:true,largo:k-vistas[clave],k:k};
+    vistas[clave]=k;
+    const e=elegir(st,regla);if(e<0)return{ciclo:false,k:k};
+    const s=filaSale(st,e);if(s<0)return{ciclo:false,k:k,ilimitado:true};
+    pivotear(st,s,e);k++;
+  }
+  return{ciclo:true,largo:0,k:k};
+}
+let hist=[],ref={};
+function reiniciar(){hist=[inicial()];dibujar();}
+function elegirTu(e){const st=copia(hist[hist.length-1]);const s=filaSale(st,e);if(s<0)return;pivotear(st,s,e);hist.push(st);dibujar();}
+function dibujar(){
+  const st=hist[hist.length-1],cand=candidatos(st),z=st.T[P.m],k=hist.length-1;
+  let t='<thead><tr><th style="text-align:left">base</th>';
+  for(let j=0;j<NV;j++)t+='<th>'+NOM[j]+'</th>';
+  t+='<th>b</th></tr></thead><tbody>';
+  for(let i=0;i<P.m;i++){t+='<tr><td class="l32-bs">'+NOM[st.base[i]]+'</td>';for(let j=0;j<=NV;j++)t+='<td>'+ft(st.T[i][j])+'</td>';t+='</tr>';}
+  t+='<tr class="l32-z"><td class="l32-bs">z</td>';
+  for(let j=0;j<=NV;j++)t+='<td'+(j<NV&&z[j].n<0?' class="l32-neg"':'')+'>'+ft(z[j])+'</td>';
+  t+='</tr></tbody>';$('tabla').innerHTML=t;
+  let b='';
+  for(let j=0;j<NV;j++){const ok=cand.indexOf(j)>=0&&filaSale(st,j)>=0;b+='<button type="button" data-j="'+j+'"'+(cand.indexOf(j)>=0?' class="l32-cand"':'')+(ok?'':' disabled')+'>'+NOM[j]+'</button>';}
+  $('eleg').innerHTML=b;
+  $('eleg').querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>elegirTu(+x.dataset.j)));
+  $('atras').disabled=k===0;
+  barras(k,cand.length===0);
+  mensaje(st,k,cand);
+}
+function barras(k,fin){
+  const filas=[['Regla de Dantzig',ref.dantzig,''],['Regla de Bland',ref.bland,'l32-bl'],['Regla de mayor mejora',ref.mejora,'l32-bl'],['Tus pivotes'+(fin?'':' (hasta ahora)'),{k:k,ciclo:false},'l32-tu']];
+  const mx=Math.max(3,...filas.map(f=>f[1].ciclo?30:f[1].k));
+  let h='';
+  filas.forEach(f=>{const r=f[1],w=Math.min(100,100*(r.ciclo?30:r.k)/mx);h+='<div class="l32-bar '+f[2]+'"><span>'+f[0]+'</span><i style="width:'+w+'%"></i><b>'+(r.ciclo?'cicla':r.k)+'</b></div>';});
+  $('barras').innerHTML=h;
+}
+function mensaje(st,k,cand){
+  let m;
+  if(cand.length){m='Llevas '+k+' pivote'+(k===1?'':'s')+'. Pueden entrar: '+cand.map(j=>NOM[j]+' (costo reducido '+ft(st.T[P.m][j])+')').join(', ')+'. Elige una y mira cómo cambian la tabla y las barras.';
+    if(k>=24)m+=' Ya van '+k+' pivotes: si la base se repite, estás dando vueltas en un ciclo.';}
+  else{
+    const zf=ft(st.T[P.m][NV]);
+    const r=[ref.dantzig,ref.bland,ref.mejora];
+    const finitos=r.filter(x=>!x.ciclo).map(x=>x.k),mejor=Math.min(...finitos);
+    let c;
+    if(k<mejor)c='menos que cualquier regla automática';
+    else if(k===mejor)c='igual que la mejor regla automática ('+mejor+')';
+    else c='más que la mejor regla automática ('+mejor+')';
+    m='Óptimo alcanzado con z = '+zf+' en '+k+' pivote'+(k===1?'':'s')+': '+c+'. Dantzig: '+(ref.dantzig.ciclo?'cicla (la base se repite cada '+ref.dantzig.largo+' pivotes)':ref.dantzig.k)+'; Bland: '+ref.bland.k+'; mayor mejora: '+ref.mejora.k+'.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+function cargar(){
+  P=PROBS[$('prob').value];nombres();$('def').textContent=P.def;
+  ref={dantzig:correr('dantzig'),bland:correr('bland'),mejora:correr('mejora')};
+  reiniciar();
+}
+$('prob').addEventListener('change',cargar);
+$('atras').addEventListener('click',()=>{if(hist.length>1){hist.pop();dibujar();}});
+$('ini').addEventListener('click',reiniciar);
+cargar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="03-lab-3"]');
+const $=id=>raiz.querySelector('#l33-'+id);
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a||1;}
+function fr(n,d){if(d===undefined)d=1;if(d<0){n=-n;d=-d;}const g=gcd(n,d);return{n:n/g,d:d/g};}
+const res=(a,b)=>fr(a.n*b.d-b.n*a.d,a.d*b.d),mul=(a,b)=>fr(a.n*b.n,a.d*b.d),dvd=(a,b)=>fr(a.n*b.d,a.d*b.n);
+const cmp=(a,b)=>a.n*b.d-b.n*a.d,val=a=>a.n/a.d;
+const mil=n=>(n<0?'−':'')+String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const ft=a=>a.d===1?mil(a.n):mil(a.n)+'/'+a.d;
+const NOM=['x₁','x₂','x₃','s₁','s₂','s₃'];
+const P={n:3,m:3,c:[4,2,1].map(v=>fr(v)),A:[[1,0,0],[4,1,0],[8,4,1]].map(r=>r.map(v=>fr(v))),b:[5,25,125].map(v=>fr(v))};
+const NV=6;
+function inicial(){const T=[];for(let i=0;i<3;i++){const r=[];for(let j=0;j<3;j++)r.push(P.A[i][j]);for(let j=0;j<3;j++)r.push(fr(i===j?1:0));r.push(P.b[i]);T.push(r);}const z=[];for(let j=0;j<3;j++)z.push(fr(-P.c[j].n));for(let j=0;j<4;j++)z.push(fr(0));T.push(z);return{T:T,base:[3,4,5]};}
+function candidatos(st){const r=[];for(let j=0;j<NV;j++)if(st.T[3][j].n<0)r.push(j);return r;}
+function cocientes(st,e){const r=[];for(let i=0;i<3;i++){const a=st.T[i][e];r.push(a.n>0?dvd(st.T[i][NV],a):null);}return r;}
+function filaSale(st,e){const q=cocientes(st,e);let s=-1;for(let i=0;i<3;i++){if(!q[i])continue;if(s<0||cmp(q[i],q[s])<0||(cmp(q[i],q[s])===0&&st.base[i]<st.base[s]))s=i;}return s;}
+function elegir(st,regla){const c=candidatos(st);if(!c.length)return -1;if(regla==='bland')return c[0];
+  if(regla==='dantzig'){let e=c[0];for(const j of c)if(cmp(st.T[3][j],st.T[3][e])<0)e=j;return e;}
+  let mejor=-1,mv=null;for(const j of c){const s=filaSale(st,j);if(s<0)return j;const g=mul(fr(-st.T[3][j].n,st.T[3][j].d),cocientes(st,j)[s]);if(mv===null||cmp(g,mv)>0){mv=g;mejor=j;}}return mejor;}
+function pivotear(st,s,e){const T=st.T,p=T[s][e];T[s]=T[s].map(v=>dvd(v,p));for(let i=0;i<4;i++){if(i!==s&&T[i][e].n!==0){const k=T[i][e];T[i]=T[i].map((v,j)=>res(v,mul(k,T[s][j])));}}st.base[s]=e;}
+function punto(st){const x=[0,0,0,0,0,0];st.base.forEach((b,i)=>{x[b]=val(st.T[i][NV]);});return x.slice(0,3);}
+function copia(st){return{T:st.T.map(r=>r.slice()),base:st.base.slice()};}
+const VERT=[[0,0,0],[5,0,0],[5,5,0],[0,25,0],[0,25,25],[5,5,65],[5,0,85],[0,0,125]];
+const Z=v=>4*v[0]+2*v[1]+v[2];
+const clave=v=>v.join(',');
+// aristas: vértices que difieren en un bit del cubo (b1: x1=5; b2: x2 alto; b3: x3 alto)
+const COD={'0,0,0':'000','5,0,0':'100','5,5,0':'110','0,25,0':'010','0,25,25':'011','5,5,65':'111','5,0,85':'101','0,0,125':'001'};
+const OX=70,OY=320;
+const Pj=v=>[OX+40*v[0]+6*v[1],OY-2*v[2]-3*v[1]];
+const ARISTAS=[];
+VERT.forEach((a,i)=>VERT.forEach((b,j)=>{if(i<j){const ca=COD[clave(a)],cb=COD[clave(b)];let d=0;for(let k=0;k<3;k++)if(ca[k]!==cb[k])d++;if(d===1)ARISTAS.push([i,j]);}}));
+let hist=[],timer=null;
+function parar(){if(timer){clearInterval(timer);timer=null;}$('play').setAttribute('aria-pressed','false');$('play').textContent='Reproducir';}
+function reiniciar(){parar();hist=[{st:inicial()}];dibujar();}
+function siguiente(){const h=hist[hist.length-1],e=elegir(h.st,$('regla').value);if(e<0){parar();return false;}const s=filaSale(h.st,e);if(s<0){parar();return false;}const st=copia(h.st);const sale=h.st.base[s];pivotear(st,s,e);hist.push({st:st,e:e,salio:sale});dibujar();return true;}
+function idx(p){const k=clave(p.map(v=>Math.round(v)));for(let i=0;i<8;i++)if(clave(VERT[i])===k)return i;return -1;}
+function dibujar(){
+  const pts=hist.map(h=>punto(h.st)),vis=pts.map(idx);
+  let s='';
+  ARISTAS.forEach(a=>{const p=Pj(VERT[a[0]]),q=Pj(VERT[a[1]]);s+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" style="stroke:var(--line);stroke-width:1.6;stroke-dasharray:4 4"/>';});
+  for(let i=1;i<pts.length;i++){const p=Pj(pts[i-1]),q=Pj(pts[i]);s+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" style="stroke:var(--accent);stroke-width:4"/>';}
+  VERT.forEach((v,i)=>{const p=Pj(v),k=vis.indexOf(i);s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(k>=0?11:7)+'" style="fill:'+(k>=0?'var(--accent)':'var(--card)')+';stroke:'+(k>=0?'var(--accent)':'var(--muted)')+';stroke-width:1.6"/>';if(k>=0)s+='<text class="l33-n" x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle">'+k+'</text>';});
+  const cur=Pj(pts[pts.length-1]);
+  s+='<circle cx="'+cur[0]+'" cy="'+cur[1]+'" r="16" style="fill:none;stroke:var(--warm);stroke-width:3"/>';
+  s+='<text x="394" y="352" text-anchor="end">x₁ → derecha, x₂ → fondo, x₃ → arriba</text>';
+  $('svg').innerHTML=s;
+  let t='<thead><tr><th>vértice</th><th>z</th><th>orden</th></tr></thead><tbody>';
+  VERT.forEach((v,i)=>{const k=vis.indexOf(i);const c=i===vis[vis.length-1];t+='<tr'+(c?' class="l33-c"':(k>=0?' class="l33-v"':''))+'><td>('+v.join(', ')+')</td><td>'+Z(v)+'</td><td>'+(k>=0?k:'—')+'</td></tr>';});
+  $('tabla').innerHTML=t+'</tbody>';
+  const h=hist[hist.length-1],k=hist.length-1,e=elegir(h.st,$('regla').value);
+  const p=pts[k];
+  $('atras').disabled=k===0;$('sig').disabled=e<0;
+  let m;
+  if(k===0)m='Inicio en (0, 0, 0), z = 0.';
+  else m='Pivote '+k+': entró '+NOM[h.e]+' y salió '+NOM[h.salio]+'. Vértice ('+p.map(v=>Math.round(v)).join(', ')+'), z = '+ft(h.st.T[3][NV])+'.';
+  if(e<0)m+=' Todos los costos reducidos son ≥ 0: óptimo tras '+k+' pivote'+(k===1?'':'s')+', pasando por '+new Set(vis).size+' de los 8 vértices.';
+  else m+=' Falta al menos otro pivote: la regla elegirá '+NOM[e]+'.';
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+$('sig').addEventListener('click',()=>{parar();siguiente();});
+$('atras').addEventListener('click',()=>{parar();if(hist.length>1){hist.pop();dibujar();}});
+$('ini').addEventListener('click',reiniciar);
+$('regla').addEventListener('change',reiniciar);
+$('play').addEventListener('click',()=>{
+  if(timer){parar();return;}
+  const ok=siguiente();if(!ok)return;
+  $('play').setAttribute('aria-pressed','true');$('play').textContent='Pausar';
+  timer=setInterval(()=>{if(!siguiente())parar();},900);
+});
+reiniciar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flujos y rutas · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="flujos-y-rutas">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 08 DE 14</span><h1>Flujo máximo, ruta más corta y costo mínimo</h1><p class="lede">Cuántos camiones por hora pueden llegar a Los Cedros, por qué camino conviene ir y cuánto cuesta mover los palés cuando las avenidas tienen un límite: tres preguntas sobre la misma red. En la ciudad de la distribuidora, la respuesta a la primera es 21 camiones por hora, y está escrita en tres avenidas, las que llegan a ese barrio: ahí está el cuello de botella. Este capítulo muestra que las tres preguntas son programas lineales sobre una red, demuestra que el flujo máximo es igual al corte mínimo y termina con el flujo de costo mínimo, el modelo que contiene a todos los demás: 722 USD por día.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>La red como modelo: nodos, arcos, capacidades y conservación del flujo</h2><div class="analogia"><b>Imagínalo así</b><p>Una red de carreteras es un sistema de tuberías. Los barrios son las uniones, las avenidas son los tubos, y cada tubo deja pasar a lo sumo cierta cantidad por hora. Si abres una llave en un extremo y un desagüe en el otro, lo que entra en cada unión tiene que salir: nada se acumula. Y el caudal total nunca puede superar al tubo más angosto del camino... ni, en general, al conjunto de tubos más angosto que separe la llave del desagüe.</p></div><div class="prose"><p>Una <b>red</b> (<i>network</i>) es un grafo dirigido con números en sus arcos. Sus piezas son:</p><ul><li><b>Nodos</b> (<i>nodes</i>): los puntos. Aquí, los ocho barrios de Ciudad Ejemplo.</li><li><b>Arcos</b> (<i>arcs</i>): las conexiones con dirección. Cada avenida son dos arcos, uno por sentido.</li><li><b>Capacidad</b> <span class="math">k_{ij}</span> de un arco: lo máximo que puede pasar por él. Aquí, camiones por hora (o palés por día).</li><li><b>Costo</b> <span class="math">c_{ij}</span> de un arco: lo que cuesta cada unidad que pasa. Aquí, 2 USD por palé y por kilómetro.</li><li><b>Oferta neta</b> (<i>net supply</i>) <span class="math">b_i</span> de un nodo: lo que el nodo aporta menos lo que consume. Positiva si es origen, negativa si es destino, cero si es de paso.</li></ul><p>La variable es el <b>flujo</b> (<i>flow</i>) <span class="math">x_{ij}</span>, lo que pasa por cada arco, y siempre se piden dos cosas. Los límites, <span class="math">0 \le x_{ij} \le k_{ij}</span>, y la <b>conservación del flujo</b> (<i>flow conservation</i>) en cada nodo, lo que sale menos lo que entra es la oferta neta:</p><div class="math-display">\sum_{j} x_{ij} - \sum_{j} x_{ji} = b_i \quad \text{para cada nodo } i.</div><p>Es la misma ecuación del transbordo del <a href="07-transporte-y-asignacion.html">capítulo 7</a>. La matriz de esas ecuaciones es la de incidencia nodo-arco, que ese capítulo demostró totalmente unimodular: con capacidades y ofertas enteras, los vértices del poliedro tienen flujos enteros. Esa es la razón de fondo de que todo lo que sigue dé camiones y palés completos.</p><p>El mapa de la ciudad (el de <a href="https://aaramirez.github.io/matematicas-discretas/08-grafos.html" target="_blank" rel="noopener">Matemáticas discretas</a>) es la red del capítulo. Las capacidades, en camiones por hora y en cada sentido, son:</p><div class="tbl"><table><thead><tr><th>Avenida</th><th>Cap.</th><th>Avenida</th><th>Cap.</th><th>Avenida</th><th>Cap.</th></tr></thead><tbody><tr><td>Centro–Puerto</td><td>12</td><td>Puerto–Bellavista</td><td>6</td><td>El Prado–Los Cedros</td><td>10</td></tr><tr><td>Centro–Mirador</td><td>8</td><td>Mirador–La Vega</td><td>6</td><td>San Rafael–Los Cedros</td><td>7</td></tr><tr><td>Centro–La Vega</td><td>10</td><td>La Vega–El Prado</td><td>8</td><td>San Rafael–Bellavista</td><td>8</td></tr><tr><td>Centro–El Prado</td><td>9</td><td>La Vega–San Rafael</td><td>5</td><td>Los Cedros–Bellavista</td><td>4</td></tr><tr><td>Puerto–Mirador</td><td>7</td><td>Mirador–San Rafael</td><td>3</td><td></td><td></td></tr></tbody></table></div></div><figure class="fig fig-mapa" id="08-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 600" style="min-width:780px" role="img" aria-label="Mapa de Ciudad Ejemplo como red de flujo. Ocho barrios son los nodos y catorce avenidas son los arcos, cada una con su capacidad en camiones por hora, igual en cada sentido: Centro–Puerto 12, Centro–Mirador 8, Centro–La Vega 10, Centro–El Prado 9, Puerto–Mirador 7, Puerto–Bellavista 6, Mirador–La Vega 6, La Vega–El Prado 8, La Vega–San Rafael 5, El Prado–Los Cedros 10, San Rafael–Los Cedros 7, San Rafael–Bellavista 8, Los Cedros–Bellavista 4 y Mirador–San Rafael 3. La fuente es Puerto y el sumidero, Los Cedros." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p81-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p81-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p81-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p81-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p81-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p81-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p81-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA RED DE FLUJO: CAPACIDAD DE CADA AVENIDA EN CAMIONES POR HORA, EN CADA SENTIDO</text>
+<line x1="209.399" y1="267.852" x2="177.001" y2="152.148" class="ln" style="stroke-width:4.56;"/>
+<line x1="235.684" y1="278.792" x2="374.716" y2="201.208" class="ln" style="stroke-width:3.44;"/>
+<line x1="237.41" y1="297.302" x2="372.99" y2="342.698" class="ln" style="stroke-width:4;"/>
+<line x1="221.801" y1="312.148" x2="254.199" y2="427.852" class="ln" style="stroke-width:3.72;"/>
+<line x1="193.017" y1="135.951" x2="372.583" y2="184.049" class="ln" style="stroke-width:3.16;"/>
+<line x1="193.8" y1="130" x2="730.2" y2="130" class="ln" style="stroke-width:2.88;"/>
+<line x1="394.8" y1="213" x2="394.8" y2="327" class="ln" style="stroke-width:2.88;"/>
+<line x1="376.347" y1="363.73" x2="278.853" y2="436.27" class="ln" style="stroke-width:3.44;"/>
+<line x1="416.178" y1="341.517" x2="575.022" y2="278.483" class="ln" style="stroke-width:2.6;"/>
+<line x1="283.4" y1="450" x2="595.8" y2="450" class="ln" style="stroke-width:4;"/>
+<line x1="599.24" y1="292.824" x2="615.96" y2="427.176" class="ln" style="stroke-width:3.16;"/>
+<line x1="613.557" y1="254.682" x2="736.043" y2="145.318" class="ln" style="stroke-width:3.44;"/>
+<line x1="627.706" y1="428.794" x2="744.294" y2="151.206" class="ln" style="stroke-width:2.32;"/>
+<line x1="416.178" y1="198.483" x2="575.022" y2="261.517" class="ln" style="stroke-width:2.04;"/>
+<circle cx="170.8" cy="130" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="170.8" y="135" class="t t-b" text-anchor="middle">P</text>
+<circle cx="618.8" cy="450" r="21" class="c-apl" style="stroke-width:2"/>
+<text x="618.8" y="455" class="t t-b" text-anchor="middle">E</text>
+<circle cx="215.6" cy="290" r="21" class="caja" style="stroke-width:2"/>
+<text x="215.6" y="295" class="t t-b" text-anchor="middle">C</text>
+<circle cx="394.8" cy="190" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="195" class="t t-b" text-anchor="middle">M</text>
+<circle cx="394.8" cy="350" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="355" class="t t-b" text-anchor="middle">V</text>
+<circle cx="260.4" cy="450" r="21" class="caja" style="stroke-width:2"/>
+<text x="260.4" y="455" class="t t-b" text-anchor="middle">D</text>
+<circle cx="596.4" cy="270" r="21" class="caja" style="stroke-width:2"/>
+<text x="596.4" y="275" class="t t-b" text-anchor="middle">R</text>
+<circle cx="753.2" cy="130" r="21" class="caja" style="stroke-width:2"/>
+<text x="753.2" y="135" class="t t-b" text-anchor="middle">B</text>
+<rect x="181.2" y="200" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="193.2" y="212" class="t t-s t-b k-red" text-anchor="middle">12</text>
+<rect x="293.2" y="230" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="242" class="t t-s t-b k-red" text-anchor="middle">8</text>
+<rect x="293.2" y="310" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="322" class="t t-s t-b k-red" text-anchor="middle">10</text>
+<rect x="226" y="360" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="238" y="372" class="t t-s t-b k-red" text-anchor="middle">9</text>
+<rect x="270.8" y="150" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="282.8" y="162" class="t t-s t-b k-red" text-anchor="middle">7</text>
+<rect x="450" y="120" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="462" y="132" class="t t-s t-b k-red" text-anchor="middle">6</text>
+<rect x="382.8" y="260" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="394.8" y="272" class="t t-s t-b k-red" text-anchor="middle">6</text>
+<rect x="315.6" y="390" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="327.6" y="402" class="t t-s t-b k-red" text-anchor="middle">8</text>
+<rect x="483.6" y="300" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="312" class="t t-s t-b k-red" text-anchor="middle">5</text>
+<rect x="427.6" y="440" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="439.6" y="452" class="t t-s t-b k-red" text-anchor="middle">10</text>
+<rect x="595.6" y="350" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="607.6" y="362" class="t t-s t-b k-red" text-anchor="middle">7</text>
+<rect x="662.8" y="190" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="674.8" y="202" class="t t-s t-b k-red" text-anchor="middle">8</text>
+<rect x="674" y="280" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="686" y="292" class="t t-s t-b k-red" text-anchor="middle">4</text>
+<rect x="483.6" y="220" width="24" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="232" class="t t-s t-b k-red" text-anchor="middle">3</text>
+<text x="185.6" y="288" class="t t-s t-b" text-anchor="end">Centro</text>
+<text x="170.8" y="94" class="t t-s t-b" text-anchor="middle">Puerto (fuente)</text>
+<text x="394.8" y="154" class="t t-s t-b" text-anchor="middle">Mirador</text>
+<text x="394.8" y="390" class="t t-s t-b" text-anchor="middle">La Vega</text>
+<text x="260.4" y="490" class="t t-s t-b" text-anchor="middle">El Prado</text>
+<text x="626.4" y="268" class="t t-s t-b" text-anchor="start">San Rafael</text>
+<text x="618.8" y="490" class="t t-s t-b" text-anchor="middle">Los Cedros (sumidero)</text>
+<text x="753.2" y="94" class="t t-s t-b" text-anchor="middle">Bellavista</text>
+<text x="20" y="575" class="t t-s t-m" text-anchor="start">El grosor de cada avenida es proporcional a su capacidad. Cada avenida son dos arcos, uno por sentido, con la misma capacidad.</text>
+</svg></div><figcaption><b>La red de flujo de la distribuidora.</b> Ocho barrios, catorce avenidas y su capacidad en camiones por hora en cada sentido; el grosor de la línea es proporcional a ella. Puerto es la fuente (<i>source</i>, de donde sale el flujo; verde) y Los Cedros, el sumidero (<i>sink</i>, donde llega; rosa). Los tres problemas del capítulo viven sobre este mapa.</figcaption></figure></section>
+<section><h2>Ruta más corta como programa lineal; Dijkstra y Bellman-Ford están en Algoritmos</h2><div class="prose"><p>La pregunta más simple sobre la red es por dónde ir. Con un solo camión que sale de Puerto y llega a Los Cedros, la oferta neta es <span class="math">b_{\text{Puerto}} = +1</span>, <span class="math">b_{\text{Los Cedros}} = -1</span> y cero en los demás nodos, sin capacidades. Minimizar el costo de ese camión es el <b>problema de la ruta más corta</b> (<i>shortest path problem</i>):</p><div class="math-display">\min \sum_{(i,j)} c_{ij}\,x_{ij} \quad \text{s.a.} \quad \sum_{j} x_{ij} - \sum_{j} x_{ji} = b_i,\quad x \ge 0.</div><p>Por la unimodularidad total, el óptimo es un vértice entero, es decir, ceros y unos, y un vértice así es un camino: los arcos que llevan flujo 1. Con las avenidas en kilómetros, el óptimo es de <b>11 km</b>: Puerto–Centro–El Prado–Los Cedros (<span class="math">3 + 5 + 3</span>), que es el recorrido que sale en el mapa. El dual del capítulo 4 da una lectura de oro. Tiene una variable <span class="math">\pi_i</span> por nodo, un <b>potencial</b> (<i>potential</i>):</p><div class="math-display">\max\ \pi_{\text{Los Cedros}} - \pi_{\text{Puerto}} \quad \text{s.a.} \quad \pi_j - \pi_i \le c_{ij}\ \text{ para cada arco } (i,j).</div><p>Con <span class="math">\pi_{\text{Puerto}} = 0</span>, <span class="math">\pi_i</span> es la distancia más corta de Puerto a <span class="math">i</span>: la restricción es la <b>desigualdad triangular</b> (llegar a <span class="math">j</span> por <span class="math">i</span> no puede ser más corto que la distancia a <span class="math">j</span>), y los arcos del camino óptimo cumplen la igualdad, por holgura complementaria. Lo que hacen los algoritmos de caminos mínimos es construir ese vector <span class="math">\pi</span>.</p></div><figure class="fig fig-mapa" id="08-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 600" style="min-width:780px" role="img" aria-label="Mapa de Ciudad Ejemplo con los kilómetros de cada avenida y, junto a cada barrio, su distancia más corta desde Puerto: Centro 3, Mirador 4, Bellavista 6, La Vega 7, El Prado 8, San Rafael 8 y Los Cedros 11. La ruta más corta de Puerto a Los Cedros va por Centro y El Prado, 3 más 5 más 3, 11 kilómetros, y está resaltada. Esas distancias son las variables duales del programa lineal de la ruta más corta." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p82-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p82-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p82-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p82-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p82-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p82-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p82-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RUTA MÁS CORTA DE PUERTO A LOS CEDROS: 11 KM POR CENTRO Y EL PRADO</text>
+<line x1="209.399" y1="267.852" x2="177.001" y2="152.148" class="ln s-apl" style="stroke-width:4.5;"/>
+<line x1="235.684" y1="278.792" x2="374.716" y2="201.208" class="ln" style="stroke-width:1.4;"/>
+<line x1="237.41" y1="297.302" x2="372.99" y2="342.698" class="ln" style="stroke-width:1.4;"/>
+<line x1="221.801" y1="312.148" x2="254.199" y2="427.852" class="ln s-apl" style="stroke-width:4.5;"/>
+<line x1="193.017" y1="135.951" x2="372.583" y2="184.049" class="ln" style="stroke-width:1.4;"/>
+<line x1="193.8" y1="130" x2="730.2" y2="130" class="ln" style="stroke-width:1.4;"/>
+<line x1="394.8" y1="213" x2="394.8" y2="327" class="ln" style="stroke-width:1.4;"/>
+<line x1="376.347" y1="363.73" x2="278.853" y2="436.27" class="ln" style="stroke-width:1.4;"/>
+<line x1="416.178" y1="341.517" x2="575.022" y2="278.483" class="ln" style="stroke-width:1.4;"/>
+<line x1="283.4" y1="450" x2="595.8" y2="450" class="ln s-apl" style="stroke-width:4.5;"/>
+<line x1="599.24" y1="292.824" x2="615.96" y2="427.176" class="ln" style="stroke-width:1.4;"/>
+<line x1="613.557" y1="254.682" x2="736.043" y2="145.318" class="ln" style="stroke-width:1.4;"/>
+<line x1="627.706" y1="428.794" x2="744.294" y2="151.206" class="ln" style="stroke-width:1.4;"/>
+<line x1="416.178" y1="198.483" x2="575.022" y2="261.517" class="ln" style="stroke-width:1.4;"/>
+<circle cx="215.6" cy="290" r="21" class="c-apl" style="stroke-width:2"/>
+<text x="215.6" y="295" class="t t-b" text-anchor="middle">C</text>
+<circle cx="170.8" cy="130" r="21" class="c-apl" style="stroke-width:2"/>
+<text x="170.8" y="135" class="t t-b" text-anchor="middle">P</text>
+<circle cx="394.8" cy="190" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="195" class="t t-b" text-anchor="middle">M</text>
+<circle cx="394.8" cy="350" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="355" class="t t-b" text-anchor="middle">V</text>
+<circle cx="260.4" cy="450" r="21" class="c-apl" style="stroke-width:2"/>
+<text x="260.4" y="455" class="t t-b" text-anchor="middle">D</text>
+<circle cx="596.4" cy="270" r="21" class="caja" style="stroke-width:2"/>
+<text x="596.4" y="275" class="t t-b" text-anchor="middle">R</text>
+<circle cx="618.8" cy="450" r="21" class="c-apl" style="stroke-width:2"/>
+<text x="618.8" y="455" class="t t-b" text-anchor="middle">E</text>
+<circle cx="753.2" cy="130" r="21" class="caja" style="stroke-width:2"/>
+<text x="753.2" y="135" class="t t-b" text-anchor="middle">B</text>
+<rect x="171.2" y="200" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="193.2" y="212" class="t t-s t-b k-apl" text-anchor="middle">3 km</text>
+<rect x="283.2" y="230" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="242" class="t t-xs t-m" text-anchor="middle">2 km</text>
+<rect x="283.2" y="310" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="322" class="t t-xs t-m" text-anchor="middle">4 km</text>
+<rect x="216" y="360" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="238" y="372" class="t t-s t-b k-apl" text-anchor="middle">5 km</text>
+<rect x="260.8" y="150" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="282.8" y="162" class="t t-xs t-m" text-anchor="middle">4 km</text>
+<rect x="440" y="120" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="462" y="132" class="t t-xs t-m" text-anchor="middle">6 km</text>
+<rect x="372.8" y="260" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="394.8" y="272" class="t t-xs t-m" text-anchor="middle">3 km</text>
+<rect x="305.6" y="390" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="327.6" y="402" class="t t-xs t-m" text-anchor="middle">2 km</text>
+<rect x="473.6" y="300" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="312" class="t t-xs t-m" text-anchor="middle">4 km</text>
+<rect x="417.6" y="440" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="439.6" y="452" class="t t-s t-b k-apl" text-anchor="middle">3 km</text>
+<rect x="585.6" y="350" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="607.6" y="362" class="t t-xs t-m" text-anchor="middle">5 km</text>
+<rect x="652.8" y="190" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="674.8" y="202" class="t t-xs t-m" text-anchor="middle">2 km</text>
+<rect x="664" y="280" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="686" y="292" class="t t-xs t-m" text-anchor="middle">6 km</text>
+<rect x="473.6" y="220" width="44" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="232" class="t t-xs t-m" text-anchor="middle">7 km</text>
+<text x="185.6" y="288" class="t t-s t-b" text-anchor="end">Centro</text>
+<text x="185.6" y="301" class="t t-xs t-m" text-anchor="end">π = 3</text>
+<text x="170.8" y="94" class="t t-s t-b" text-anchor="middle">Puerto</text>
+<text x="170.8" y="106" class="t t-xs t-m" text-anchor="middle">π = 0 (origen)</text>
+<text x="394.8" y="154" class="t t-s t-b" text-anchor="middle">Mirador</text>
+<text x="394.8" y="166" class="t t-xs t-m" text-anchor="middle">π = 4</text>
+<text x="394.8" y="390" class="t t-s t-b" text-anchor="middle">La Vega</text>
+<text x="394.8" y="402" class="t t-xs t-m" text-anchor="middle">π = 7</text>
+<text x="260.4" y="490" class="t t-s t-b" text-anchor="middle">El Prado</text>
+<text x="260.4" y="502" class="t t-xs t-m" text-anchor="middle">π = 8</text>
+<text x="626.4" y="268" class="t t-s t-b" text-anchor="start">San Rafael</text>
+<text x="626.4" y="281" class="t t-xs t-m" text-anchor="start">π = 8</text>
+<text x="618.8" y="490" class="t t-s t-b" text-anchor="middle">Los Cedros</text>
+<text x="618.8" y="502" class="t t-xs t-m" text-anchor="middle">π = 11</text>
+<text x="753.2" y="94" class="t t-s t-b" text-anchor="middle">Bellavista</text>
+<text x="753.2" y="106" class="t t-xs t-m" text-anchor="middle">π = 6</text>
+<text x="20" y="575" class="t t-s t-m" text-anchor="start">π es la distancia más corta desde Puerto: el potencial de cada nodo. Una avenida de la ruta cumple π(destino) − π(origen) = km (restricción dual ajustada).</text>
+</svg></div><figcaption><b>La ruta más corta de Puerto a Los Cedros.</b> Cada avenida con sus kilómetros; en rosa, Puerto–Centro–El Prado–Los Cedros, 11 km. Junto a cada barrio, <span class="math">\pi</span>: su distancia más corta desde Puerto (Centro 3, Mirador 4, Bellavista 6, La Vega 7, El Prado 8, San Rafael 8, Los Cedros 11). Son las variables del programa dual.</figcaption></figure><div class="prose"><p>¿Para qué plantear como programa lineal lo que Dijkstra resuelve en un instante? <b><a href="https://aaramirez.github.io/algoritmos/09-caminos-minimos.html" target="_blank" rel="noopener">Dijkstra</a></b> (1959) y <b>Bellman-Ford</b> (que también se explica en ese capítulo de Algoritmos, y que acepta arcos negativos) son más rápidos que cualquier solucionador general y son lo que se usa cuando solo se necesita la ruta. El valor del modelo lineal está en lo que se le puede agregar: si el camión tiene que pasar por un barrio, si el viaje no puede superar un tiempo, o si se reparten muchos camiones a la vez y las avenidas tienen capacidad, el modelo crece con filas nuevas y Dijkstra ya no sirve. La ruta más corta es el caso simple del que parten los demás.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>La ruta más corta como programa lineal, con PuLP y HiGHS, y sus precios duales</h3></div><p>Vas a resolver la ruta de Puerto a Los Cedros con un programa lineal y a compararla con Dijkstra. Solo calcula. Si no hiciste el capítulo 7, crea la carpeta de trabajo; si ya la tienes, entra y activa el entorno.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m pip install pulp highspy scipy networkx numpy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m pip install pulp highspy scipy networkx numpy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda este programa como <code>ruta_corta.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import networkx as nx</span>
+<span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln">km = {("C", "P"): 3, ("C", "M"): 2, ("C", "V"): 4, ("C", "D"): 5, ("P", "M"): 4, ("P", "B"): 6,</span>
+<span class="ln">      ("M", "V"): 3, ("V", "D"): 2, ("V", "R"): 4, ("D", "E"): 3, ("R", "E"): 5, ("R", "B"): 2,</span>
+<span class="ln">      ("E", "B"): 6, ("M", "R"): 7}</span>
+<span class="ln">arcos = {}</span>
+<span class="ln">for (a, b), k in km.items():            # cada avenida son dos arcos, uno por sentido</span>
+<span class="ln">    arcos[a, b] = k</span>
+<span class="ln">    arcos[b, a] = k</span>
+<span class="ln"></span>
+<span class="ln"># programa lineal: mandar UN camión de Puerto (P) a Los Cedros (E)</span>
+<span class="ln">prob = pulp.LpProblem("ruta_mas_corta", pulp.LpMinimize)</span>
+<span class="ln">x = {k: prob.add_variable(f"x_{k[0]}_{k[1]}", lowBound=0) for k in arcos}</span>
+<span class="ln">prob += pulp.lpSum(arcos[k] * x[k] for k in arcos)</span>
+<span class="ln">for n in "CPMVDREB":</span>
+<span class="ln">    b = 1 if n == "P" else (-1 if n == "E" else 0)          # sale - entra = b</span>
+<span class="ln">    prob += (pulp.lpSum(x[k] for k in x if k[0] == n) - pulp.lpSum(x[k] for k in x if k[1] == n) == b), f"balance_{n}"</span>
+<span class="ln"></span>
+<span class="ln">res = prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print(res.status.name, "| km:", pulp.value(prob.objective))</span>
+<span class="ln">print("arcos con flujo:", {k: v.value() for k, v in x.items() if v.value() &gt; 1e-9})</span>
+<span class="ln">print("precios duales de los nodos de la ruta:", {n: prob.get_constraint_by_name(f"balance_{n}").pi for n in "PCDE"})</span>
+<span class="ln"></span>
+<span class="ln"># la misma pregunta con Dijkstra (que está en el curso de Algoritmos)</span>
+<span class="ln">g = nx.Graph()</span>
+<span class="ln">g.add_weighted_edges_from((a, b, k) for (a, b), k in km.items())</span>
+<span class="ln">print("Dijkstra:", nx.dijkstra_path(g, "P", "E"), nx.dijkstra_path_length(g, "P", "E"), "km")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 28 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python ruta_corta.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara los tres arcos con flujo 1 y los kilómetros con los de la figura 2.</span></li><li><span>Resta las diferencias entre los precios duales de los nodos consecutivos de la ruta.</span></li><li><span>Cambia el costo de la avenida El Prado–Los Cedros de 3 a 6 en <code>km</code> y vuelve a correr: ¿qué ruta aparece y cuántos kilómetros mide?</span></li></ol><p><b>Qué observar:</b> el programa lineal da 11 km, con flujo 1 exactamente en los tres arcos de la ruta, y coincide con Dijkstra, sin haber declarado ninguna variable entera. Las diferencias entre los precios de nodos consecutivos son 3, 5 y 3, los kilómetros de cada avenida: los potenciales miden distancias, como dice el dual. Con El Prado–Los Cedros a 6 km, la ruta pasa a ser Puerto–Bellavista–Los Cedros, de 12 km (6 + 6), y es la única más corta: tanto el programa lineal como Dijkstra la devuelven. Los precios de los nodos fuera de la ruta no son únicos y pueden variar entre versiones.</p></div></section>
+<section><h2>Flujo máximo y el teorema de flujo máximo y corte mínimo (con demostración)</h2><div class="prose"><p>Ahora la pregunta es de capacidad: ¿cuántos camiones por hora pueden ir de Puerto a Los Cedros si cada avenida solo deja pasar su capacidad? Un <b>flujo factible</b> (<i>feasible flow</i>) de la <b>fuente</b> <span class="math">s</span> (Puerto) al <b>sumidero</b> <span class="math">t</span> (Los Cedros) cumple <span class="math">0 \le x_{ij} \le k_{ij}</span> y la conservación en todos los nodos menos <span class="math">s</span> y <span class="math">t</span>. Su <b>valor</b> <span class="math">|x|</span> es lo que sale neto de <span class="math">s</span>:</p><div class="math-display">|x| = \sum_j x_{sj} - \sum_j x_{js}.</div><p>El <b>problema de flujo máximo</b> (<i>maximum flow problem</i>) es el programa lineal <span class="math">\max |x|</span> sobre esos flujos. Para acotar el valor de cualquier flujo, se mira un conjunto de avenidas que separe la fuente del sumidero. Un <b>corte</b> (<i>cut</i>) es una partición de los nodos en dos conjuntos, <span class="math">S</span> con la fuente y <span class="math">T</span> con el sumidero. Su <b>capacidad</b> es la suma de las capacidades de los arcos que van de <span class="math">S</span> a <span class="math">T</span>:</p><div class="math-display">k(S, T) = \sum_{i \in S,\ j \in T} k_{ij}.</div><p>Si se cierran esos arcos, no se puede ir de <span class="math">s</span> a <span class="math">t</span>: es un cuello de botella, como la sección más angosta de una carretera de varios tramos.</p></div><div class="enunciado enunciado-teorema" id="c8-debil"><p class="enunciado-t"><b>Teorema 8.1</b> <span class="nombre">(un flujo nunca supera a un corte)</span></p><p>Para cualquier flujo factible <span class="math">x</span> y cualquier corte <span class="math">(S, T)</span>, <span class="math">|x| \le k(S, T)</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c8-debil">Teorema 8.1</a></summary><p>Se suman las ecuaciones de conservación de todos los nodos de <span class="math">S</span>: solo la fuente tiene oferta neta, así que la suma da <span class="math">|x|</span>. En la suma, el flujo de un arco con ambos extremos en <span class="math">S</span> aparece una vez sumando y una restando, y se cancela. Queda <span class="math">|x| = \sum_{i \in S, j \in T} x_{ij} - \sum_{j \in T, i \in S} x_{ji}</span>. El primer término es a lo sumo <span class="math">k(S,T)</span>, porque <span class="math">x_{ij} \le k_{ij}</span>; el segundo no es negativo. Entonces <span class="math">|x| \le k(S,T)</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Dos cosas siguen de aquí. Un solo corte de capacidad pequeña basta para dar una cota de cualquier flujo. Y si algún día un flujo y un corte coinciden, el flujo es máximo y el corte es mínimo, sin más trámite. El teorema central dice que siempre coinciden. Hace falta una pieza más: la <b>red residual</b> (<i>residual network</i>), que dice qué se puede todavía hacer con un flujo dado. Por cada arco <span class="math">(i,j)</span> con flujo <span class="math">x_{ij}</span>, la red residual tiene un arco <b>hacia delante</b> <span class="math">i \to j</span> con capacidad residual <span class="math">k_{ij} - x_{ij}</span> (lo que todavía cabe) y un arco <b>hacia atrás</b> <span class="math">j \to i</span> con capacidad residual <span class="math">x_{ij}</span> (lo que se puede deshacer). Un <b>camino de aumento</b> (<i>augmenting path</i>) es un camino de <span class="math">s</span> a <span class="math">t</span> por arcos de capacidad residual positiva.</p></div><figure class="fig fig-esquema" id="08-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 300" style="min-width:780px" role="img" aria-label="La red residual de un arco. Un arco de capacidad 12 que lleva 9 camiones por hora queda, en la red residual, con un arco hacia delante de capacidad residual 3, lo que todavía cabe, y un arco hacia atrás de capacidad residual 9, lo que se puede deshacer. Un camino de aumento puede usar arcos hacia atrás para cancelar flujo mandado antes." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p84-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p84-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p84-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p84-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p84-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p84-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p84-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA RED RESIDUAL: LO QUE TODAVÍA CABE Y LO QUE SE PUEDE DESHACER</text>
+<text x="200" y="60" class="t t-b" text-anchor="middle">Red original: arco u → v, flujo 9 de 12</text>
+<circle cx="90" cy="130" r="22" class="caja" style="stroke-width:2"/>
+<text x="90" y="135" class="t t-b" text-anchor="middle">u</text>
+<circle cx="310" cy="130" r="22" class="caja" style="stroke-width:2"/>
+<text x="310" y="135" class="t t-b" text-anchor="middle">v</text>
+<line x1="112" y1="130" x2="286" y2="130" class="ln s-red" style="stroke-width:5" marker-end="url(#p84-red)"/>
+<rect x="170" y="108" width="60" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="200" y="120" class="t t-b k-red" text-anchor="middle">9 / 12</text>
+<text x="200" y="170" class="t t-xs t-m" text-anchor="middle">flujo / capacidad</text>
+<text x="660" y="60" class="t t-b" text-anchor="middle">Red residual</text>
+<circle cx="540" cy="130" r="22" class="caja" style="stroke-width:2"/>
+<text x="540" y="135" class="t t-b" text-anchor="middle">u</text>
+<circle cx="780" cy="130" r="22" class="caja" style="stroke-width:2"/>
+<text x="780" y="135" class="t t-b" text-anchor="middle">v</text>
+<line x1="562" y1="118" x2="756" y2="118" class="ln s-enl" style="stroke-width:3" marker-end="url(#p84-enl)"/>
+<line x1="758" y1="144" x2="564" y2="144" class="ln s-apl" style="stroke-width:3" marker-end="url(#p84-apl)"/>
+<text x="660" y="108" class="t t-s t-b k-enl" text-anchor="middle">hacia delante: 12 − 9 = 3</text>
+<text x="660" y="166" class="t t-s t-b k-apl" text-anchor="middle">hacia atrás: 9 (cancelar)</text>
+<line x1="380" y1="130" x2="470" y2="130" class="ln s-red" style="stroke-width:2" marker-end="url(#p84-red)"/>
+<text x="425" y="120" class="t t-xs t-m" text-anchor="middle">residual</text>
+<text x="20" y="230" class="t t-s t-m" text-anchor="start">Mandar 3 camiones más por u → v llena el arco; mandar 9 por el arco hacia atrás equivale a retirar el flujo que se había mandado. Un camino de aumento</text>
+<text x="20" y="248" class="t t-s t-m" text-anchor="start">es cualquier camino de la fuente al sumidero en esta red residual; si no existe, el flujo ya es máximo.</text>
+</svg></div><figcaption><b>La red residual de un arco.</b> Un arco de capacidad 12 con flujo 9 (izquierda) se vuelve, en la red residual (derecha), un arco hacia delante de capacidad 3 y uno hacia atrás de capacidad 9. Mandar flujo por el de atrás es cancelar flujo que ya se mandó.</figcaption></figure><div class="enunciado enunciado-teorema" id="c8-maxflow-mincut"><p class="enunciado-t"><b>Teorema 8.2</b> <span class="nombre">(flujo máximo y corte mínimo (Ford y Fulkerson, 1956))</span></p><p>En toda red con capacidades, el valor del flujo máximo es igual a la capacidad del corte mínimo:</p><div class="math-display">\max_x |x| = \min_{(S,T)} k(S,T).</div><p>Además, si las capacidades son enteras, hay un flujo máximo de flujos enteros.</p></div><div class="prose"><p>El resultado se publicó en 1956 y lo demostraron, casi a la vez, Lester Ford y Delbert Fulkerson y, por su cuenta, Peter Elias, Amiel Feinstein y Claude Shannon. El problema nació de un estudio de RAND (<i>Research and Development</i>, una organización de investigación de Estados Unidos) de 1955 sobre la capacidad de la red ferroviaria de la Unión Soviética y Europa del Este.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c8-maxflow-mincut">Teorema 8.2</a></summary><p><b>El flujo máximo existe.</b> El flujo cero es factible y el valor está acotado por la capacidad de cualquier corte, así que el programa lineal tiene óptimo. Sea <span class="math">x</span> un flujo máximo.</p><p><b>Un camino de aumento contradice el máximo.</b> Si hubiera un camino de aumento en la red residual de <span class="math">x</span>, con cuello de botella <span class="math">\delta &gt; 0</span>, se sumaría <span class="math">\delta</span> en los arcos hacia delante del camino y se restaría en los arcos de vuelta. La conservación se mantiene en cada nodo intermedio (lo que entra aumenta lo mismo que lo que sale), se respetan <span class="math">0 \le x \le k</span> por la definición de capacidad residual y el valor sube <span class="math">\delta</span>: <span class="math">x</span> no sería máximo. Luego en la red residual de <span class="math">x</span> no hay camino de <span class="math">s</span> a <span class="math">t</span>.</p><p><b>El corte.</b> Sea <span class="math">S</span> el conjunto de nodos que se alcanzan desde <span class="math">s</span> por arcos residuales y <span class="math">T</span> el resto. Contiene a <span class="math">s</span>, y no a <span class="math">t</span> por el párrafo anterior. Para un arco <span class="math">(i,j)</span> con <span class="math">i \in S</span> y <span class="math">j \in T</span>: si <span class="math">x_{ij} &lt; k_{ij}</span>, habría un arco residual hacia delante de <span class="math">i</span> a <span class="math">j</span> y <span class="math">j</span> estaría en <span class="math">S</span>; luego <span class="math">x_{ij} = k_{ij}</span>. Para un arco <span class="math">(j,i)</span> con <span class="math">j \in T</span> e <span class="math">i \in S</span>: si <span class="math">x_{ji} &gt; 0</span>, habría un arco residual hacia atrás de <span class="math">i</span> a <span class="math">j</span>, y de nuevo <span class="math">j \in S</span>; luego <span class="math">x_{ji} = 0</span>. Con la identidad de la demostración anterior,</p><div class="math-display">|x| = \sum_{i \in S,\, j \in T} x_{ij} - \sum_{j \in T,\, i \in S} x_{ji} = \sum_{i \in S,\, j \in T} k_{ij} - 0 = k(S, T).</div><p>Un flujo y un corte de igual valor: por el teorema anterior, el corte es mínimo y la igualdad queda demostrada.</p><p><b>Enteros.</b> Con capacidades enteras, la red residual tiene capacidades enteras, y cada aumento suma un entero; la matriz de incidencia es totalmente unimodular (<a href="07-transporte-y-asignacion.html">capítulo 7</a>), y por eso hay un óptimo entero. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Dicho de otro modo, el corte mínimo es el dual del flujo máximo: la <b>dualidad fuerte</b> del <a href="04-dualidad-y-sensibilidad.html">capítulo 4</a>, vista en una red. El flujo máximo es el primal; los cortes, el dual; y no hay brecha entre ellos.</p><p>En la ciudad: el flujo máximo de Puerto a Los Cedros es <b>21 camiones por hora</b>, y el corte mínimo es el conjunto de las tres avenidas que llegan a Los Cedros: El Prado–Los Cedros (10), San Rafael–Los Cedros (7) y Los Cedros–Bellavista (4), de capacidad <span class="math">10 + 7 + 4 = 21</span>. Todo lo que quiera llegar a ese barrio tiene que pasar por ellas. Los otros cortes cuestan más: aislar a Puerto cuesta <span class="math">12 + 7 + 6 = 25</span>, y el corte que deja a {Puerto, Centro, Mirador, La Vega, El Prado} de un lado cuesta 24. Un cuello de botella no tiene por qué ser un arco: puede ser un conjunto, y el teorema dice cuál.</p></div><figure class="fig fig-mapa" id="08-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 600" style="min-width:780px" role="img" aria-label="Flujo máximo de 21 camiones por hora de Puerto a Los Cedros sobre el mapa de Ciudad Ejemplo, con el flujo de cada avenida sobre su capacidad. Las tres avenidas que llegan a Los Cedros están saturadas: El Prado a Los Cedros 10 de 10, San Rafael a Los Cedros 7 de 7 y Bellavista a Los Cedros 4 de 4. Forman el corte mínimo, de capacidad 21, que separa Los Cedros del resto: flujo máximo igual a corte mínimo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p85-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p85-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p85-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p85-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p85-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p85-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p85-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">FLUJO MÁXIMO = CORTE MÍNIMO = 21 CAMIONES POR HORA</text>
+<line x1="177.001" y1="152.148" x2="208.59" y2="264.963" class="ln s-apl" style="stroke-width:5.7;" marker-end="url(#p85-apl)"/>
+<line x1="235.684" y1="278.792" x2="374.716" y2="201.208" class="ln ln-d" style="stroke-width:1.3;"/>
+<line x1="237.41" y1="297.302" x2="370.145" y2="341.745" class="ln s-red" style="stroke-width:2.55;" marker-end="url(#p85-red)"/>
+<line x1="221.801" y1="312.148" x2="253.39" y2="424.963" class="ln s-apl" style="stroke-width:4.65;" marker-end="url(#p85-apl)"/>
+<line x1="193.017" y1="135.951" x2="369.685" y2="183.273" class="ln s-red" style="stroke-width:2.55;" marker-end="url(#p85-red)"/>
+<line x1="193.8" y1="130" x2="727.2" y2="130" class="ln s-apl" style="stroke-width:3.6;" marker-end="url(#p85-apl)"/>
+<line x1="394.8" y1="213" x2="394.8" y2="327" class="ln ln-d" style="stroke-width:1.3;"/>
+<line x1="376.347" y1="363.73" x2="281.259" y2="434.48" class="ln s-red" style="stroke-width:1.85;" marker-end="url(#p85-red)"/>
+<line x1="416.178" y1="341.517" x2="572.233" y2="279.59" class="ln s-red" style="stroke-width:2.2;" marker-end="url(#p85-red)"/>
+<line x1="283.4" y1="450" x2="592.8" y2="450" class="ln s-apl" style="stroke-width:5;" marker-end="url(#p85-apl)"/>
+<line x1="599.24" y1="292.824" x2="615.589" y2="424.199" class="ln s-apl" style="stroke-width:3.95;" marker-end="url(#p85-apl)"/>
+<line x1="736.043" y1="145.318" x2="615.794" y2="252.684" class="ln s-red" style="stroke-width:2.2;" marker-end="url(#p85-red)"/>
+<line x1="744.294" y1="151.206" x2="628.868" y2="426.028" class="ln s-apl" style="stroke-width:2.9;" marker-end="url(#p85-apl)"/>
+<line x1="416.178" y1="198.483" x2="572.233" y2="260.41" class="ln s-apl" style="stroke-width:2.55;" marker-end="url(#p85-apl)"/>
+<ellipse cx="618.8" cy="450" rx="58" ry="52" class="ln s-warm ln-d" style="stroke-width:2.4"/>
+<circle cx="170.8" cy="130" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="170.8" y="135" class="t t-b" text-anchor="middle">P</text>
+<circle cx="618.8" cy="450" r="21" class="c-apl" style="stroke-width:2"/>
+<text x="618.8" y="455" class="t t-b" text-anchor="middle">E</text>
+<circle cx="215.6" cy="290" r="21" class="caja" style="stroke-width:2"/>
+<text x="215.6" y="295" class="t t-b" text-anchor="middle">C</text>
+<circle cx="394.8" cy="190" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="195" class="t t-b" text-anchor="middle">M</text>
+<circle cx="394.8" cy="350" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="355" class="t t-b" text-anchor="middle">V</text>
+<circle cx="260.4" cy="450" r="21" class="caja" style="stroke-width:2"/>
+<text x="260.4" y="455" class="t t-b" text-anchor="middle">D</text>
+<circle cx="596.4" cy="270" r="21" class="caja" style="stroke-width:2"/>
+<text x="596.4" y="275" class="t t-b" text-anchor="middle">R</text>
+<circle cx="753.2" cy="130" r="21" class="caja" style="stroke-width:2"/>
+<text x="753.2" y="135" class="t t-b" text-anchor="middle">B</text>
+<rect x="172.2" y="200" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="193.2" y="212" class="t t-s t-b k-apl" text-anchor="middle">12/12</text>
+<rect x="284.2" y="230" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="242" class="t t-xs t-m" text-anchor="middle">0/8</text>
+<rect x="284.2" y="310" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="322" class="t t-s t-b k-red" text-anchor="middle">3/10</text>
+<rect x="217" y="360" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="238" y="372" class="t t-s t-b k-apl" text-anchor="middle">9/9</text>
+<rect x="261.8" y="150" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="282.8" y="162" class="t t-s t-b k-red" text-anchor="middle">3/7</text>
+<rect x="441" y="120" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="462" y="132" class="t t-s t-b k-apl" text-anchor="middle">6/6</text>
+<rect x="373.8" y="260" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="394.8" y="272" class="t t-xs t-m" text-anchor="middle">0/6</text>
+<rect x="306.6" y="390" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="327.6" y="402" class="t t-s t-b k-red" text-anchor="middle">1/8</text>
+<rect x="474.6" y="300" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="312" class="t t-s t-b k-red" text-anchor="middle">2/5</text>
+<rect x="418.6" y="440" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="439.6" y="452" class="t t-s t-b k-apl" text-anchor="middle">10/10</text>
+<rect x="586.6" y="350" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="607.6" y="362" class="t t-s t-b k-apl" text-anchor="middle">7/7</text>
+<rect x="653.8" y="190" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="674.8" y="202" class="t t-s t-b k-red" text-anchor="middle">2/8</text>
+<rect x="665" y="280" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="686" y="292" class="t t-s t-b k-apl" text-anchor="middle">4/4</text>
+<rect x="474.6" y="220" width="42" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="232" class="t t-s t-b k-apl" text-anchor="middle">3/3</text>
+<text x="185.6" y="288" class="t t-s t-b" text-anchor="end">Centro</text>
+<text x="170.8" y="94" class="t t-s t-b" text-anchor="middle">Puerto</text>
+<text x="394.8" y="154" class="t t-s t-b" text-anchor="middle">Mirador</text>
+<text x="394.8" y="390" class="t t-s t-b" text-anchor="middle">La Vega</text>
+<text x="260.4" y="490" class="t t-s t-b" text-anchor="middle">El Prado</text>
+<text x="626.4" y="268" class="t t-s t-b" text-anchor="start">San Rafael</text>
+<text x="618.8" y="528" class="t t-s t-b" text-anchor="middle">Los Cedros</text>
+<text x="753.2" y="94" class="t t-s t-b" text-anchor="middle">Bellavista</text>
+<text x="684.8" y="404" class="t t-s t-b k-warm" text-anchor="start">corte mínimo</text>
+<text x="684.8" y="418" class="t t-s k-warm" text-anchor="start">10 + 7 + 4 = 21</text>
+<text x="20" y="565" class="t t-s t-m" text-anchor="start">Rojo: arco saturado (flujo = capacidad). Azul: arco con flujo. Gris punteado: sin flujo. El lado de Puerto del corte es todo menos Los Cedros.</text>
+<text x="20" y="584" class="t t-s t-m" text-anchor="start">Otros cortes cuestan más: aislar a Puerto, 25; el de {Puerto, Centro, Mirador, La Vega, El Prado}, 24. Ninguno baja de 21.</text>
+</svg></div><figcaption><b>Flujo máximo = corte mínimo = 21 camiones por hora.</b> El flujo de cada avenida sobre su capacidad. En rosa, las avenidas llenas; las tres que entran a Los Cedros forman el corte mínimo, marcado con el círculo punteado: <span class="math">10 + 7 + 4 = 21</span>. Puerto–Mirador lleva 3 de 7 y Centro–Mirador no se usa.</figcaption></figure></section>
+<section><h2>Ford-Fulkerson y caminos de aumento; las variantes eficientes están en Algoritmos avanzados</h2><div class="prose"><p>La demostración del teorema es también un algoritmo. El <b>método de Ford y Fulkerson</b> (<i>Ford-Fulkerson method</i>) dice: parte del flujo cero; mientras haya un camino de aumento en la red residual, manda por él su cuello de botella; cuando no haya, el flujo es máximo, y los nodos que todavía se alcanzan desde <span class="math">s</span> son el lado <span class="math">S</span> del corte mínimo. Con capacidades enteras cada aumento suma al menos 1, así que termina en a lo sumo <span class="math">|x^{*}|</span> pasos, el valor del flujo máximo. Elegir caminos al azar puede ser lento, y con capacidades irracionales el método puede ni terminar.</p><p>La elección clásica es la de <b>Edmonds y Karp</b> (1972): usar siempre el camino de aumento con menos arcos, que se encuentra con una búsqueda en anchura (<i>breadth-first search</i>: explorar primero los vecinos, luego los vecinos de estos). Así los aumentos son a lo sumo <span class="math">O(|N|\,|A|)</span> y el método es <span class="math">O(|N|\,|A|^2)</span> en total, sin importar las capacidades. Así queda en la ciudad, con los vecinos en el orden Centro, Puerto, Mirador, La Vega, El Prado, San Rafael, Los Cedros y Bellavista: seis caminos de aumento.</p><div class="tbl"><table><thead><tr><th>Paso</th><th>Camino de aumento</th><th>Cuello de botella</th><th>Flujo acumulado</th></tr></thead><tbody><tr><td>1</td><td>Puerto–Bellavista–Los Cedros</td><td>4</td><td>4</td></tr><tr><td>2</td><td>Puerto–Centro–El Prado–Los Cedros</td><td>9</td><td>13</td></tr><tr><td>3</td><td>Puerto–Mirador–San Rafael–Los Cedros</td><td>3</td><td>16</td></tr><tr><td>4</td><td>Puerto–Bellavista–San Rafael–Los Cedros</td><td>2</td><td>18</td></tr><tr><td>5</td><td>Puerto–Centro–La Vega–El Prado–Los Cedros</td><td>1</td><td>19</td></tr><tr><td>6</td><td>Puerto–Centro–La Vega–San Rafael–Los Cedros</td><td>2</td><td>21</td></tr></tbody></table></div><p>Después del sexto camino, desde Puerto solo se alcanza a {Puerto, Centro, Mirador, La Vega, El Prado, San Rafael, Bellavista}. Los Cedros queda fuera: ese es el corte. Los flujos de las avenidas no son únicos (otro orden de caminos da otro reparto) pero el valor, 21, y el corte mínimo sí lo son.</p></div><figure class="fig fig-flujo" id="08-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:780px" role="img" aria-label="Ford-Fulkerson con caminos de aumento más cortos, de Puerto a Los Cedros. Seis caminos: Puerto, Bellavista, Los Cedros con 4 camiones por hora; Puerto, Centro, El Prado, Los Cedros con 9; Puerto, Mirador, San Rafael, Los Cedros con 3; Puerto, Bellavista, San Rafael, Los Cedros con 2; Puerto, Centro, La Vega, El Prado, Los Cedros con 1; y Puerto, Centro, La Vega, San Rafael, Los Cedros con 2. El flujo acumulado crece 4, 13, 16, 18, 19 y 21, y después ya no hay camino de aumento." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p83-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p83-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p83-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p83-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p83-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p83-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p83-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">FORD-FULKERSON: SEIS CAMINOS DE AUMENTO, DE 0 A 21 CAMIONES POR HORA</text>
+<text x="20" y="52" class="t t-xs t-m" text-anchor="start">camino de aumento</text>
+<text x="560" y="52" class="t t-xs t-m" text-anchor="middle">cuello de botella</text>
+<text x="760" y="52" class="t t-xs t-m" text-anchor="start">flujo acumulado</text>
+<text x="20" y="94" class="t t-b k-red" text-anchor="start" style="font-size:18px">1</text>
+<circle cx="67" cy="88" r="15" class="c-enl" style="stroke-width:1.6"/>
+<text x="67" y="93" class="t t-s t-b" text-anchor="middle">P</text>
+<line x1="83" y1="88" x2="105" y2="88" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="129" cy="88" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="129" y="93" class="t t-s t-b" text-anchor="middle">B</text>
+<line x1="145" y1="88" x2="167" y2="88" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="191" cy="88" r="15" class="c-apl" style="stroke-width:1.6"/>
+<text x="191" y="93" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="560" y="94" class="t t-b" text-anchor="middle" style="font-size:18px">4</text>
+<rect x="660" y="78" width="90" height="20" rx="4" class="caja"/>
+<rect x="660" y="78" width="17.1429" height="20" rx="4" class="c-red"/>
+<text x="765" y="94" class="t t-b" text-anchor="start">4</text>
+<text x="20" y="150" class="t t-b k-red" text-anchor="start" style="font-size:18px">2</text>
+<circle cx="67" cy="144" r="15" class="c-enl" style="stroke-width:1.6"/>
+<text x="67" y="149" class="t t-s t-b" text-anchor="middle">P</text>
+<line x1="83" y1="144" x2="105" y2="144" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="129" cy="144" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="129" y="149" class="t t-s t-b" text-anchor="middle">C</text>
+<line x1="145" y1="144" x2="167" y2="144" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="191" cy="144" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="191" y="149" class="t t-s t-b" text-anchor="middle">D</text>
+<line x1="207" y1="144" x2="229" y2="144" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="253" cy="144" r="15" class="c-apl" style="stroke-width:1.6"/>
+<text x="253" y="149" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="560" y="150" class="t t-b" text-anchor="middle" style="font-size:18px">9</text>
+<rect x="660" y="134" width="90" height="20" rx="4" class="caja"/>
+<rect x="660" y="134" width="55.7143" height="20" rx="4" class="c-red"/>
+<text x="765" y="150" class="t t-b" text-anchor="start">13</text>
+<text x="20" y="206" class="t t-b k-red" text-anchor="start" style="font-size:18px">3</text>
+<circle cx="67" cy="200" r="15" class="c-enl" style="stroke-width:1.6"/>
+<text x="67" y="205" class="t t-s t-b" text-anchor="middle">P</text>
+<line x1="83" y1="200" x2="105" y2="200" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="129" cy="200" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="129" y="205" class="t t-s t-b" text-anchor="middle">M</text>
+<line x1="145" y1="200" x2="167" y2="200" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="191" cy="200" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="191" y="205" class="t t-s t-b" text-anchor="middle">R</text>
+<line x1="207" y1="200" x2="229" y2="200" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="253" cy="200" r="15" class="c-apl" style="stroke-width:1.6"/>
+<text x="253" y="205" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="560" y="206" class="t t-b" text-anchor="middle" style="font-size:18px">3</text>
+<rect x="660" y="190" width="90" height="20" rx="4" class="caja"/>
+<rect x="660" y="190" width="68.5714" height="20" rx="4" class="c-red"/>
+<text x="765" y="206" class="t t-b" text-anchor="start">16</text>
+<text x="20" y="262" class="t t-b k-red" text-anchor="start" style="font-size:18px">4</text>
+<circle cx="67" cy="256" r="15" class="c-enl" style="stroke-width:1.6"/>
+<text x="67" y="261" class="t t-s t-b" text-anchor="middle">P</text>
+<line x1="83" y1="256" x2="105" y2="256" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="129" cy="256" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="129" y="261" class="t t-s t-b" text-anchor="middle">B</text>
+<line x1="145" y1="256" x2="167" y2="256" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="191" cy="256" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="191" y="261" class="t t-s t-b" text-anchor="middle">R</text>
+<line x1="207" y1="256" x2="229" y2="256" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="253" cy="256" r="15" class="c-apl" style="stroke-width:1.6"/>
+<text x="253" y="261" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="560" y="262" class="t t-b" text-anchor="middle" style="font-size:18px">2</text>
+<rect x="660" y="246" width="90" height="20" rx="4" class="caja"/>
+<rect x="660" y="246" width="77.1429" height="20" rx="4" class="c-red"/>
+<text x="765" y="262" class="t t-b" text-anchor="start">18</text>
+<text x="20" y="318" class="t t-b k-red" text-anchor="start" style="font-size:18px">5</text>
+<circle cx="67" cy="312" r="15" class="c-enl" style="stroke-width:1.6"/>
+<text x="67" y="317" class="t t-s t-b" text-anchor="middle">P</text>
+<line x1="83" y1="312" x2="105" y2="312" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="129" cy="312" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="129" y="317" class="t t-s t-b" text-anchor="middle">C</text>
+<line x1="145" y1="312" x2="167" y2="312" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="191" cy="312" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="191" y="317" class="t t-s t-b" text-anchor="middle">V</text>
+<line x1="207" y1="312" x2="229" y2="312" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="253" cy="312" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="253" y="317" class="t t-s t-b" text-anchor="middle">D</text>
+<line x1="269" y1="312" x2="291" y2="312" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="315" cy="312" r="15" class="c-apl" style="stroke-width:1.6"/>
+<text x="315" y="317" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="560" y="318" class="t t-b" text-anchor="middle" style="font-size:18px">1</text>
+<rect x="660" y="302" width="90" height="20" rx="4" class="caja"/>
+<rect x="660" y="302" width="81.4286" height="20" rx="4" class="c-red"/>
+<text x="765" y="318" class="t t-b" text-anchor="start">19</text>
+<text x="20" y="374" class="t t-b k-red" text-anchor="start" style="font-size:18px">6</text>
+<circle cx="67" cy="368" r="15" class="c-enl" style="stroke-width:1.6"/>
+<text x="67" y="373" class="t t-s t-b" text-anchor="middle">P</text>
+<line x1="83" y1="368" x2="105" y2="368" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="129" cy="368" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="129" y="373" class="t t-s t-b" text-anchor="middle">C</text>
+<line x1="145" y1="368" x2="167" y2="368" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="191" cy="368" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="191" y="373" class="t t-s t-b" text-anchor="middle">V</text>
+<line x1="207" y1="368" x2="229" y2="368" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="253" cy="368" r="15" class="caja" style="stroke-width:1.6"/>
+<text x="253" y="373" class="t t-s t-b" text-anchor="middle">R</text>
+<line x1="269" y1="368" x2="291" y2="368" class="ln s-red" style="stroke-width:2" marker-end="url(#p83-red)"/>
+<circle cx="315" cy="368" r="15" class="c-apl" style="stroke-width:1.6"/>
+<text x="315" y="373" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="560" y="374" class="t t-b" text-anchor="middle" style="font-size:18px">2</text>
+<rect x="660" y="358" width="90" height="20" rx="4" class="caja"/>
+<rect x="660" y="358" width="90" height="20" rx="4" class="c-red"/>
+<text x="765" y="374" class="t t-b" text-anchor="start">21</text>
+<text x="20" y="424" class="t t-s t-m" text-anchor="start">Después del sexto camino, desde Puerto solo se llega a {Puerto, Centro, Mirador, La Vega, El Prado, San Rafael, Bellavista}:</text>
+<text x="20" y="442" class="t t-s t-m" text-anchor="start">Los Cedros ya no se alcanza. Ese conjunto es el corte.</text>
+</svg></div><figcaption><b>Ford-Fulkerson con caminos más cortos.</b> Cada fila es un camino de aumento con su cuello de botella y la barra del flujo acumulado, hasta 21. Después del sexto, no queda camino en la red residual.</figcaption></figure><div class="prose"><p>En esta ciudad el método nunca necesita cancelar flujo: todos los caminos usan solo arcos hacia delante. El arco hacia atrás se vuelve imprescindible en redes donde un camino codicioso bloquea a otro. El ejemplo mínimo: cuatro nodos <span class="math">s, a, b, t</span> con arcos <span class="math">s \to a</span>, <span class="math">s \to b</span>, <span class="math">a \to b</span>, <span class="math">a \to t</span> y <span class="math">b \to t</span>, todos de capacidad 1. Si el primer camino es <span class="math">s \to a \to b \to t</span>, el flujo vale 1 y todo parece lleno, pero el máximo es 2: el segundo camino de aumento es <span class="math">s \to b \to a \to t</span>, que recorre <span class="math">b \to a</span>, el arco hacia atrás de <span class="math">a \to b</span>, y lo cancela.</p><p>Las variantes eficientes (Dinic, 1970; empuje y reetiquetado, de Goldberg y Tarjan, 1988; los métodos con escalamiento de capacidades) y los flujos con garantías mejores son tema de <a href="https://aaramirez.github.io/algoritmos-avanzados/temario.html" target="_blank" rel="noopener">Algoritmos avanzados</a>. Los solucionadores lineales no las usan: para ellos el flujo máximo es un programa lineal más, y por eso las bibliotecas de grafos suelen ser más rápidas.</p></div><div class="lab" id="08-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Flujo máximo en la red de carreteras de la distribuidora: mira los caminos de aumento y el corte mínimo que aparece al final</h3></div><p class="hint">Avanza camino por camino: el primero es Puerto–Bellavista–Los Cedros con 4, y a los seis pasos el flujo es 21 y el corte son las tres avenidas que llegan a Los Cedros. Cambia la capacidad de El Prado–Los Cedros: de 10 a 14 el flujo sube de 21 a 25, y con 14 hay dos cortes empatados de 25: Los Cedros (4 + 14 + 7) y Puerto (12 + 7 + 6), el que dibuja el laboratorio. Desde 15 el cuello de botella es solo Puerto y subir más la capacidad ya no ayuda. Prueba también bajar Puerto–Bellavista a 2 y mira qué cambia.</p><style>
+[id="08-lab-1"] .l81-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="08-lab-1"] .l81-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="08-lab-1"] .l81-svg .m{fill:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Cambiar la capacidad de una avenida
+    <select id="l81-av"><option value="-1" selected>Ninguna: capacidades del curso</option></select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="l81-cap" id="l81-cap-l">Capacidad de la avenida elegida (camiones/h)</label><output id="l81-cap-o"></output><input type="range" id="l81-cap" min="0" max="30" step="1" value="0" disabled></div>
+</div>
+<div class="btns" role="group" aria-label="Pasos de Ford-Fulkerson">
+  <button type="button" id="l81-sig" class="primary">Siguiente camino de aumento</button>
+  <button type="button" id="l81-todo">Ejecutar hasta el final</button>
+  <button type="button" id="l81-ini">Volver a empezar</button>
+</div>
+<svg class="l81-svg" id="l81-svg" viewBox="0 0 700 490" role="img" aria-label="Mapa de Ciudad Ejemplo con el flujo de cada avenida sobre su capacidad, el último camino de aumento de Puerto a Los Cedros resaltado y, al terminar, el corte mínimo marcado"></svg>
+<div class="readout texto" id="l81-out" aria-live="polite"></div>
+<p class="hint">Puerto es la fuente y Los Cedros el sumidero. Cada avenida son dos arcos con la misma capacidad. Cada paso busca por anchura el camino de aumento con menos avenidas (Edmonds-Karp) y manda por él el cuello de botella. Con los datos del curso son seis caminos y 21 camiones por hora; al final, los nodos que todavía se alcanzan desde Puerto (azules) quedan de un lado del corte, y las avenidas marcadas en naranja cruzan el corte y están llenas. Cambia la capacidad de una avenida para ver cuándo el cuello de botella se mueve.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Flujo máximo y corte mínimo con NetworkX y con un programa lineal</h3></div><p>Vas a calcular el flujo máximo de la ciudad de dos maneras y a leer el corte. Usa el entorno virtual de la práctica anterior (activado con el mismo comando). Solo calcula.</p><p>Guarda este programa como <code>flujo_maximo.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import networkx as nx</span>
+<span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln"># capacidad en camiones por hora, igual en cada sentido</span>
+<span class="ln">cap = {("C", "P"): 12, ("C", "M"): 8, ("C", "V"): 10, ("C", "D"): 9, ("P", "M"): 7, ("P", "B"): 6,</span>
+<span class="ln">       ("M", "V"): 6, ("V", "D"): 8, ("V", "R"): 5, ("D", "E"): 10, ("R", "E"): 7, ("R", "B"): 8,</span>
+<span class="ln">       ("E", "B"): 4, ("M", "R"): 3}</span>
+<span class="ln">arcos = {}</span>
+<span class="ln">for (a, b), k in cap.items():</span>
+<span class="ln">    arcos[a, b] = k</span>
+<span class="ln">    arcos[b, a] = k</span>
+<span class="ln"></span>
+<span class="ln">origen, destino = "P", "E"              # Puerto y Los Cedros</span>
+<span class="ln"></span>
+<span class="ln"># 1. networkx: flujo máximo y corte mínimo del origen al destino</span>
+<span class="ln">red = nx.DiGraph()</span>
+<span class="ln">for (a, b), k in arcos.items():</span>
+<span class="ln">    red.add_edge(a, b, capacity=k)</span>
+<span class="ln">valor, flujo = nx.maximum_flow(red, origen, destino)</span>
+<span class="ln">corte, (lado_s, lado_t) = nx.minimum_cut(red, origen, destino)</span>
+<span class="ln">print("networkx: flujo máximo =", valor, "| corte mínimo =", corte)</span>
+<span class="ln">print("lado del origen:", sorted(lado_s), "| lado del destino:", sorted(lado_t))</span>
+<span class="ln">print("arcos del corte:", sorted((u, v, arcos[u, v]) for (u, v) in arcos if u in lado_s and v in lado_t))</span>
+<span class="ln"></span>
+<span class="ln"># 2. el mismo problema como programa lineal con PuLP 4 y HiGHS</span>
+<span class="ln">prob = pulp.LpProblem("flujo_maximo", pulp.LpMaximize)</span>
+<span class="ln">f = {k: prob.add_variable(f"f_{k[0]}_{k[1]}", lowBound=0, upBound=cap_k) for k, cap_k in arcos.items()}</span>
+<span class="ln">prob += pulp.lpSum(f[origen, v] for (u, v) in arcos if u == origen) - pulp.lpSum(f[v, origen] for (v, u) in arcos if u == origen)</span>
+<span class="ln">for n in "CPMVDREB":                    # conservación en todos los nodos menos origen y destino</span>
+<span class="ln">    if n in (origen, destino):</span>
+<span class="ln">        continue</span>
+<span class="ln">    prob += (pulp.lpSum(f[u, v] for (u, v) in arcos if v == n) ==</span>
+<span class="ln">             pulp.lpSum(f[u, v] for (u, v) in arcos if u == n)), f"conservacion_{n}"</span>
+<span class="ln">res = prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print("PuLP + HiGHS:", res.status.name, "| flujo máximo =", pulp.value(prob.objective))</span>
+<span class="ln">print("flujo que llega al destino por cada avenida:", {u: f[u, destino].value() for (u, v) in arcos if v == destino})</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 36 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python flujo_maximo.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara el valor y el corte con la figura 4.</span></li><li><span>Cambia la capacidad <code>("D", "E"): 10</code> por 14 y vuelve a correr: mira el valor y el corte. Luego prueba con 15.</span></li><li><span>Deja <code>("D", "E")</code> en 10 y cambia el destino: <code>origen, destino = "P", "B"</code> (de Puerto a Bellavista). Mira el valor y el corte.</span></li></ol><p><b>Qué observar:</b> los dos métodos dan 21 y el corte mínimo, <code>['B', 'C', 'D', 'M', 'P', 'R', 'V']</code> contra <code>['E']</code>, tiene exactamente las tres avenidas D–E 10, R–E 7 y B–E 4. En el programa lineal, los tres arcos hacia Los Cedros llevan 10, 7 y 4: están llenos, que es lo que dice la holgura complementaria. Con D–E en 14, el flujo sube a 25 y hay dos cortes de 25, el de Los Cedros (4 + 14 + 7) y el de Puerto (12 + 7 + 6): NetworkX devuelve el de Los Cedros, lado <code>['E']</code>. Con 15 el corte de Los Cedros cuesta 26 y el único mínimo es el de Puerto (lado <code>['P']</code>): el cuello de botella se trasladó. Con destino <code>"B"</code> el flujo máximo es 18 y el corte, <code>['B']</code> contra el resto, son las tres avenidas que llegan a Bellavista (4, 6 y 8): lo que se cambia al mover el destino es dónde está el cuello de botella.</p></div></section>
+<section><h2>Flujo de costo mínimo: el modelo que contiene a todos los demás</h2><div class="prose"><p>Hay una pregunta que junta las dos anteriores: ¿cuál es la forma más barata de mover una cantidad dada por una red con capacidades? Es el <b>problema de flujo de costo mínimo</b> (<i>minimum-cost flow problem</i>), el programa lineal que se anunció al inicio del capítulo:</p><div class="math-display">\min \sum_{(i,j)} c_{ij}\,x_{ij} \quad \text{s.a.} \quad \sum_{j} x_{ij} - \sum_{j} x_{ji} = b_i,\quad 0 \le x_{ij} \le k_{ij}.</div><p>Tiene costos, capacidades y ofertas netas, y cada problema de redes anterior es un caso particular.</p><div class="tbl"><table><thead><tr><th>Problema</th><th>Cómo se escribe como flujo de costo mínimo</th></tr></thead><tbody><tr><td>Ruta más corta</td><td><span class="math">b_s = +1</span>, <span class="math">b_t = -1</span>, sin capacidades</td></tr><tr><td>Flujo máximo</td><td>costo 0 en las avenidas y un arco extra <span class="math">t \to s</span> de costo <span class="math">-1</span> y sin tope: el flujo que circula por él es el valor</td></tr><tr><td>Transporte</td><td>nodos de oferta y de demanda, un arco por ruta, sin capacidades</td></tr><tr><td>Asignación</td><td>transporte con todas las ofertas y demandas iguales a 1</td></tr><tr><td>Transbordo</td><td>la red completa, con nodos de paso de <span class="math">b = 0</span></td></tr></tbody></table></div></div><figure class="fig fig-esquema" id="08-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:780px" role="img" aria-label="El flujo de costo mínimo contiene a los demás problemas de redes. Ruta más corta: un camión de la fuente al destino, costo igual a los kilómetros. Flujo máximo: costo cero y un arco de retorno del sumidero a la fuente con costo menos uno. Transporte: nodos de oferta y de demanda sin capacidades. Asignación: transporte con ofertas y demandas de 1. Transbordo: el mismo modelo con nodos de paso." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p87-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p87-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p87-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p87-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p87-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p87-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p87-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UN SOLO MODELO: MINIMIZAR  Σ c·x  CON  SALE − ENTRA = b  Y  0 ≤ x ≤ u</text>
+<rect x="280" y="50" width="340" height="84" rx="10" class="c-red"/>
+<text x="450" y="78" class="t t-b" text-anchor="middle" style="font-size:16px">Flujo de costo mínimo</text>
+<text x="450" y="98" class="t t-s t-m" text-anchor="middle">arcos con costo c y capacidad u; cada nodo</text>
+<text x="450" y="112" class="t t-s t-m" text-anchor="middle">ofrece (b &gt; 0) o pide (b &lt; 0)</text>
+<rect x="20" y="230" width="160" height="130" rx="10" class="c-apl"/>
+<text x="100" y="256" class="t t-b" text-anchor="middle">Ruta más corta</text>
+<text x="100" y="282" class="t t-s t-m" text-anchor="middle">b = +1 en el origen,</text>
+<text x="100" y="297" class="t t-s t-m" text-anchor="middle">−1 en el destino; u = ∞</text>
+<line x1="450" y1="134" x2="100" y2="228" class="ln s-red" style="stroke-width:1.6;opacity:.7" marker-end="url(#p87-red)"/>
+<rect x="200" y="230" width="160" height="130" rx="10" class="c-fis"/>
+<text x="280" y="256" class="t t-b" text-anchor="middle">Flujo máximo</text>
+<text x="280" y="282" class="t t-s t-m" text-anchor="middle">c = 0; arco de vuelta t → s</text>
+<text x="280" y="297" class="t t-s t-m" text-anchor="middle">con costo −1 y sin tope</text>
+<line x1="450" y1="134" x2="280" y2="228" class="ln s-red" style="stroke-width:1.6;opacity:.7" marker-end="url(#p87-red)"/>
+<rect x="380" y="230" width="160" height="130" rx="10" class="c-tra"/>
+<text x="460" y="256" class="t t-b" text-anchor="middle">Transporte</text>
+<text x="460" y="282" class="t t-s t-m" text-anchor="middle">grafo de dos capas:</text>
+<text x="460" y="297" class="t t-s t-m" text-anchor="middle">almacenes y tiendas; u = ∞</text>
+<line x1="450" y1="134" x2="460" y2="228" class="ln s-red" style="stroke-width:1.6;opacity:.7" marker-end="url(#p87-red)"/>
+<rect x="560" y="230" width="160" height="130" rx="10" class="c-enl"/>
+<text x="640" y="256" class="t t-b" text-anchor="middle">Asignación</text>
+<text x="640" y="282" class="t t-s t-m" text-anchor="middle">transporte con todos los</text>
+<text x="640" y="297" class="t t-s t-m" text-anchor="middle">b = ±1 (n choferes, n rutas)</text>
+<line x1="450" y1="134" x2="640" y2="228" class="ln s-red" style="stroke-width:1.6;opacity:.7" marker-end="url(#p87-red)"/>
+<rect x="740" y="230" width="160" height="130" rx="10" class="caja"/>
+<text x="820" y="256" class="t t-b" text-anchor="middle">Transbordo</text>
+<text x="820" y="282" class="t t-s t-m" text-anchor="middle">nodos de paso con b = 0;</text>
+<text x="820" y="297" class="t t-s t-m" text-anchor="middle">las avenidas son los arcos</text>
+<line x1="450" y1="134" x2="820" y2="228" class="ln s-red" style="stroke-width:1.6;opacity:.7" marker-end="url(#p87-red)"/>
+<text x="20" y="400" class="t t-s t-m" text-anchor="start">En la ciudad: ruta más corta, 11 km; flujo máximo, 21 camiones por hora; transporte, 674 USD por día;</text>
+<text x="20" y="418" class="t t-s t-m" text-anchor="start">asignación, 32 horas; transbordo, 674; costo mínimo con capacidades, 722. Todos son un solo programa lineal con matriz totalmente unimodular.</text>
+</svg></div><figcaption><b>Un solo modelo.</b> El flujo de costo mínimo, con capacidades, costos y ofertas netas, contiene a la ruta más corta, el flujo máximo, el transporte, la asignación y el transbordo. En la ciudad: 11 km, 21 camiones por hora, 674 USD por día, 32 horas, 674 y, con capacidades, 722.</figcaption></figure><div class="prose"><p>Por eso un solucionador de flujo de costo mínimo (el <b>símplex de redes</b>, <i>network simplex</i>, que mencionó el capítulo 7) resuelve todos con el mismo código. Y por la unimodularidad total, con capacidades y ofertas enteras el óptimo es entero.</p><p>Falta lo que ningún caso anterior capturaba: las avenidas <b>limitadas</b> y el transporte juntos. En la distribuidora, la capacidad de cada avenida en palés por día es tres veces la de camiones por hora de la tabla de arriba (el plan de camiones del <a href="01-modelar-decisiones.html">capítulo 1</a> supone unos pocos viajes de unos pocos palés), y cada palé cuesta 2 USD por kilómetro de avenida que recorre. Las ofertas netas son: Puerto <span class="math">+46</span> (ofrece 60 y su barrio pide 14), La Vega <span class="math">+36</span> y Bellavista <span class="math">+22</span>; los demás nodos piden Centro 30, Mirador 21, El Prado 21, San Rafael 14 y Los Cedros 18. Suman cero. El óptimo es <b>722 USD por día</b>, 48 más que los 674 del transporte sin capacidades:</p><ul><li>Puerto manda 30 a Centro y 16 a Mirador.</li><li>La Vega manda 5 a Mirador, 24 a El Prado (la avenida llena) y 7 a San Rafael.</li><li>Bellavista manda 10 a San Rafael y 12 a Los Cedros (la avenida llena).</li><li>El Prado y San Rafael completan Los Cedros con 3 cada uno.</li></ul><p>El plan sin capacidades mandaba 31 palés por La Vega–El Prado y 8 de Bellavista a Los Cedros. Con las capacidades, ni cabe lo uno ni lo otro: las avenidas llenas desvían carga por rutas más largas, y esos 48 USD por día son lo que cuesta el límite. Además, tienen precio: la holgura complementaria dice que solo las avenidas llenas lo tienen. Un palé por día más de capacidad en La Vega–El Prado ahorra 8 USD por día; en Los Cedros–Bellavista, 2; en las demás, nada. Es el <b>precio sombra</b> del <a href="04-dualidad-y-sensibilidad.html">capítulo 4</a>, ahora de una avenida, y vale hasta que otra avenida se llene.</p></div><figure class="fig fig-mapa" id="08-diagrama-7"><div class="lienzo"><svg viewBox="0 0 900 600" style="min-width:780px" role="img" aria-label="Flujo de costo mínimo de la distribuidora sobre las avenidas con su capacidad en palés por día. Los almacenes de Puerto, La Vega y Bellavista ofrecen 60, 50 y 40 palés; los ocho barrios piden 150 en total. El plan óptimo cuesta 722 USD por día, 48 más que los 674 del transporte sin capacidades: la avenida La Vega–El Prado está saturada con 24 palés y la avenida Los Cedros–Bellavista con 12, y la carga que no cabe da la vuelta por San Rafael." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p86-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p86-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p86-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p86-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p86-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p86-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p86-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">FLUJO DE COSTO MÍNIMO CON CAPACIDADES: 722 USD POR DÍA (PALÉS POR DÍA / CAPACIDAD)</text>
+<line x1="177.001" y1="152.148" x2="208.59" y2="264.963" class="ln s-red" style="stroke-width:4.5;" marker-end="url(#p86-red)"/>
+<line x1="235.684" y1="278.792" x2="374.716" y2="201.208" class="ln ln-d" style="stroke-width:1.3;"/>
+<line x1="237.41" y1="297.302" x2="372.99" y2="342.698" class="ln ln-d" style="stroke-width:1.3;"/>
+<line x1="221.801" y1="312.148" x2="254.199" y2="427.852" class="ln ln-d" style="stroke-width:1.3;"/>
+<line x1="193.017" y1="135.951" x2="369.685" y2="183.273" class="ln s-red" style="stroke-width:3.1;" marker-end="url(#p86-red)"/>
+<line x1="193.8" y1="130" x2="730.2" y2="130" class="ln ln-d" style="stroke-width:1.3;"/>
+<line x1="394.8" y1="327" x2="394.8" y2="216" class="ln s-red" style="stroke-width:2;" marker-end="url(#p86-red)"/>
+<line x1="376.347" y1="363.73" x2="281.259" y2="434.48" class="ln s-apl" style="stroke-width:3.9;" marker-end="url(#p86-apl)"/>
+<line x1="416.178" y1="341.517" x2="572.233" y2="279.59" class="ln s-red" style="stroke-width:2.2;" marker-end="url(#p86-red)"/>
+<line x1="283.4" y1="450" x2="592.8" y2="450" class="ln s-red" style="stroke-width:1.8;" marker-end="url(#p86-red)"/>
+<line x1="599.24" y1="292.824" x2="615.589" y2="424.199" class="ln s-red" style="stroke-width:1.8;" marker-end="url(#p86-red)"/>
+<line x1="736.043" y1="145.318" x2="615.794" y2="252.684" class="ln s-red" style="stroke-width:2.5;" marker-end="url(#p86-red)"/>
+<line x1="744.294" y1="151.206" x2="628.868" y2="426.028" class="ln s-apl" style="stroke-width:2.7;" marker-end="url(#p86-apl)"/>
+<line x1="416.178" y1="198.483" x2="575.022" y2="261.517" class="ln ln-d" style="stroke-width:1.3;"/>
+<circle cx="215.6" cy="290" r="21" class="caja" style="stroke-width:2"/>
+<text x="215.6" y="295" class="t t-b" text-anchor="middle">C</text>
+<circle cx="170.8" cy="130" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="170.8" y="135" class="t t-b" text-anchor="middle">P</text>
+<circle cx="394.8" cy="190" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="195" class="t t-b" text-anchor="middle">M</text>
+<circle cx="394.8" cy="350" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="394.8" y="355" class="t t-b" text-anchor="middle">V</text>
+<circle cx="260.4" cy="450" r="21" class="caja" style="stroke-width:2"/>
+<text x="260.4" y="455" class="t t-b" text-anchor="middle">D</text>
+<circle cx="596.4" cy="270" r="21" class="caja" style="stroke-width:2"/>
+<text x="596.4" y="275" class="t t-b" text-anchor="middle">R</text>
+<circle cx="618.8" cy="450" r="21" class="caja" style="stroke-width:2"/>
+<text x="618.8" y="455" class="t t-b" text-anchor="middle">E</text>
+<circle cx="753.2" cy="130" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="753.2" y="135" class="t t-b" text-anchor="middle">B</text>
+<rect x="170.2" y="200" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="193.2" y="212" class="t t-s t-b k-red" text-anchor="middle">30/36</text>
+<rect x="282.2" y="230" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="242" class="t t-xs t-m" text-anchor="middle">0/24</text>
+<rect x="282.2" y="310" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="322" class="t t-xs t-m" text-anchor="middle">0/30</text>
+<rect x="215" y="360" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="238" y="372" class="t t-xs t-m" text-anchor="middle">0/27</text>
+<rect x="259.8" y="150" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="282.8" y="162" class="t t-s t-b k-red" text-anchor="middle">16/21</text>
+<rect x="439" y="120" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="462" y="132" class="t t-xs t-m" text-anchor="middle">0/18</text>
+<rect x="371.8" y="260" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="394.8" y="272" class="t t-s t-b k-red" text-anchor="middle">5/18</text>
+<rect x="304.6" y="390" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="327.6" y="402" class="t t-s t-b k-apl" text-anchor="middle">24/24</text>
+<rect x="472.6" y="300" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="312" class="t t-s t-b k-red" text-anchor="middle">7/15</text>
+<rect x="416.6" y="440" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="439.6" y="452" class="t t-s t-b k-red" text-anchor="middle">3/30</text>
+<rect x="584.6" y="350" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="607.6" y="362" class="t t-s t-b k-red" text-anchor="middle">3/21</text>
+<rect x="651.8" y="190" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="674.8" y="202" class="t t-s t-b k-red" text-anchor="middle">10/24</text>
+<rect x="663" y="280" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="686" y="292" class="t t-s t-b k-apl" text-anchor="middle">12/12</text>
+<rect x="472.6" y="220" width="46" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="232" class="t t-xs t-m" text-anchor="middle">0/9</text>
+<text x="185.6" y="288" class="t t-s t-b" text-anchor="end">Centro</text>
+<text x="185.6" y="301" class="t t-xs t-m" text-anchor="end">pide 30</text>
+<text x="170.8" y="94" class="t t-s t-b" text-anchor="middle">Puerto</text>
+<text x="170.8" y="106" class="t t-xs t-m" text-anchor="middle">ofrece 60 · pide 14</text>
+<text x="394.8" y="154" class="t t-s t-b" text-anchor="middle">Mirador</text>
+<text x="394.8" y="166" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<text x="394.8" y="390" class="t t-s t-b" text-anchor="middle">La Vega</text>
+<text x="394.8" y="402" class="t t-xs t-m" text-anchor="middle">ofrece 50 · pide 14</text>
+<text x="260.4" y="490" class="t t-s t-b" text-anchor="middle">El Prado</text>
+<text x="260.4" y="502" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<text x="626.4" y="268" class="t t-s t-b" text-anchor="start">San Rafael</text>
+<text x="626.4" y="281" class="t t-xs t-m" text-anchor="start">pide 14</text>
+<text x="618.8" y="490" class="t t-s t-b" text-anchor="middle">Los Cedros</text>
+<text x="618.8" y="502" class="t t-xs t-m" text-anchor="middle">pide 18</text>
+<text x="753.2" y="94" class="t t-s t-b" text-anchor="middle">Bellavista</text>
+<text x="753.2" y="106" class="t t-xs t-m" text-anchor="middle">ofrece 40 · pide 18</text>
+<text x="20" y="565" class="t t-s t-m" text-anchor="start">Rojo: avenida saturada. Azul: con flujo. Punteado: sin uso. Cada palé cuesta 2 USD por km; sin límites de capacidad el plan costaba 674.</text>
+<text x="20" y="584" class="t t-s t-m" text-anchor="start">En el plan óptimo hay 722 − 674 = 48 USD por día que son el precio de las capacidades.</text>
+</svg></div><figcaption><b>El flujo de costo mínimo de la distribuidora.</b> Palés por día sobre capacidad en cada avenida. En rosa las dos avenidas llenas, La Vega–El Prado (24 de 24) y Los Cedros–Bellavista (12 de 12); en azul, las que llevan flujo; punteadas, las que no se usan. Cuesta 722 USD por día, contra 674 sin capacidades.</figcaption></figure><div class="prose"><p>Cerrar una avenida es quitar su arco, y el modelo responde cuánto cuesta. Algunas no importan, otras duelen mucho, y una hace el problema imposible:</p><div class="tbl"><table><thead><tr><th>Avenida cerrada</th><th>Costo (USD por día)</th><th>Diferencia</th></tr></thead><tbody><tr><td>ninguna</td><td>722</td><td>0</td></tr><tr><td>Centro–Mirador, Centro–La Vega, Centro–El Prado, Puerto–Bellavista, Mirador–San Rafael</td><td>722</td><td>0</td></tr><tr><td>Los Cedros–San Rafael</td><td>728</td><td>+6</td></tr><tr><td>Mirador–La Vega</td><td>742</td><td>+20</td></tr><tr><td>La Vega–San Rafael, El Prado–Los Cedros, Los Cedros–Bellavista</td><td>746</td><td>+24</td></tr><tr><td>Puerto–Mirador</td><td>818</td><td>+96</td></tr><tr><td>San Rafael–Bellavista</td><td>928</td><td>+206</td></tr><tr><td>La Vega–El Prado</td><td>1.016</td><td>+294</td></tr><tr><td>Centro–Puerto</td><td>infactible</td><td></td></tr></tbody></table></div><p>Cerrar Centro–Puerto es imposible por un argumento de corte: Puerto tiene que sacar 46 palés netos, y por sus otras dos avenidas, Puerto–Mirador (21) y Puerto–Bellavista (18), solo caben 39. Es el teorema del flujo máximo de la sección anterior, ahora con costos: un corte con menos capacidad que la oferta deja el problema sin solución.</p></div><div class="lab" id="08-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cierra una carretera o cambia una capacidad y mira cómo se reorganiza el flujo de costo mínimo</h3></div><p class="hint">Con los datos del curso el costo es 722 USD por día. Cierra La Vega–El Prado y sube a 1.016; cierra San Rafael–Bellavista y sube a 928; cierra Centro–Puerto y el modelo dice que es infactible. Mueve la capacidad de 3 a 4 palés por camión-hora y mira cómo el costo baja a 674, el del transporte sin límites, cuando ninguna avenida se llena.</p><style>
+[id="08-lab-2"] .l82-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="08-lab-2"] .l82-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="08-lab-2"] .l82-svg .m{fill:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Cerrar una avenida
+    <select id="l82-cer"><option value="-1" selected>Ninguna: todas abiertas</option></select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="l82-fac">Capacidad: palés por día por cada camión/hora</label><output id="l82-fac-o"></output><input type="range" id="l82-fac" min="1" max="4" step="0.5" value="3"></div>
+  <div class="ctl"><label for="l82-tar">Tarifa (USD por palé y km)</label><output id="l82-tar-o"></output><input type="range" id="l82-tar" min="1" max="4" step="0.5" value="2"></div>
+</div>
+<div class="btns"><button type="button" id="l82-ini">Volver a los datos del curso</button></div>
+<svg class="l82-svg" id="l82-svg" viewBox="0 0 700 490" role="img" aria-label="Mapa de Ciudad Ejemplo con los palés por día que el plan de costo mínimo manda por cada avenida sobre su capacidad; las avenidas llenas se marcan en rojo y la cerrada, tachada"></svg>
+<div class="readout texto" id="l82-out" aria-live="polite"></div>
+<p class="hint">Con los datos del curso el plan cuesta 722 USD por día (674 si las avenidas no tuvieran límite). Cierra La Vega–El Prado y sube a 1.016; cierra San Rafael–Bellavista, 928; Puerto–Mirador, 818; Centro–Puerto deja a Puerto sin salida suficiente y el problema es infactible. Las demás avenidas casi no importan: hay rutas alternas. Cada avenida son dos arcos, uno por sentido, con la misma capacidad. Rojo: avenida llena (flujo = capacidad). Azul: con flujo. Gris: sin uso.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El flujo de costo mínimo de la distribuidora y el cierre de cada avenida</h3></div><p>Vas a resolver el flujo de costo mínimo con PuLP y HiGHS, y a repetirlo cerrando cada avenida con NetworkX. Usa el entorno virtual de las prácticas anteriores. Solo calcula.</p><p>Guarda este programa como <code>costo_minimo.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import networkx as nx</span>
+<span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln">km = {("C", "P"): 3, ("C", "M"): 2, ("C", "V"): 4, ("C", "D"): 5, ("P", "M"): 4, ("P", "B"): 6,</span>
+<span class="ln">      ("M", "V"): 3, ("V", "D"): 2, ("V", "R"): 4, ("D", "E"): 3, ("R", "E"): 5, ("R", "B"): 2,</span>
+<span class="ln">      ("E", "B"): 6, ("M", "R"): 7}</span>
+<span class="ln">camiones = {("C", "P"): 12, ("C", "M"): 8, ("C", "V"): 10, ("C", "D"): 9, ("P", "M"): 7, ("P", "B"): 6,</span>
+<span class="ln">            ("M", "V"): 6, ("V", "D"): 8, ("V", "R"): 5, ("D", "E"): 10, ("R", "E"): 7, ("R", "B"): 8,</span>
+<span class="ln">            ("E", "B"): 4, ("M", "R"): 3}</span>
+<span class="ln">oferta = {"P": 60, "V": 50, "B": 40}</span>
+<span class="ln">demanda = {"C": 30, "P": 14, "M": 21, "V": 14, "D": 21, "R": 14, "E": 18, "B": 18}</span>
+<span class="ln">neto = {n: oferta.get(n, 0) - demanda[n] for n in demanda}          # &gt; 0: sobra; &lt; 0: falta</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def arcos(cerrada=None):</span>
+<span class="ln">    """Cada avenida son dos arcos; capacidad = 3 palés/día por camión/hora; costo = 2 USD por km."""</span>
+<span class="ln">    return {(u, v): (3 * camiones[a, b], 2 * km[a, b])</span>
+<span class="ln">            for (a, b) in km if (a, b) != cerrada for (u, v) in ((a, b), (b, a))}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 1. PuLP 4 con HiGHS: sale - entra = oferta neta, 0 &lt;= x &lt;= capacidad</span>
+<span class="ln">prob = pulp.LpProblem("costo_minimo", pulp.LpMinimize)</span>
+<span class="ln">x = {k: prob.add_variable(f"x_{k[0]}_{k[1]}", lowBound=0, upBound=c) for k, (c, _) in arcos().items()}</span>
+<span class="ln">prob += pulp.lpSum(costo * x[k] for k, (_, costo) in arcos().items())</span>
+<span class="ln">for n in demanda:</span>
+<span class="ln">    prob += (pulp.lpSum(x[k] for k in x if k[0] == n) - pulp.lpSum(x[k] for k in x if k[1] == n)</span>
+<span class="ln">             == neto[n]), f"balance_{n}"</span>
+<span class="ln">res = prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print("PuLP + HiGHS:", res.status.name, "| costo mínimo =", pulp.value(prob.objective), "USD/día")</span>
+<span class="ln">print({k: v.value() for k, v in x.items() if v.value() &gt; 1e-9})</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 2. cerrar cada avenida, una por una, con networkx</span>
+<span class="ln">def costo_con(cerrada):</span>
+<span class="ln">    g = nx.DiGraph()</span>
+<span class="ln">    for (u, v), (c, costo) in arcos(cerrada).items():</span>
+<span class="ln">        g.add_edge(u, v, capacity=c, weight=costo)</span>
+<span class="ln">    for n, b in neto.items():</span>
+<span class="ln">        g.nodes[n]["demand"] = -b                                   # networkx: demand &gt; 0 es lo que falta</span>
+<span class="ln">    return nx.network_simplex(g)[0]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">for a in km:</span>
+<span class="ln">    try:</span>
+<span class="ln">        print(f"cerrada {a[0]}-{a[1]}: {costo_con(a)} USD/día")</span>
+<span class="ln">    except nx.NetworkXUnfeasible:</span>
+<span class="ln">        print(f"cerrada {a[0]}-{a[1]}: infactible")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 47 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python costo_minimo.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara el costo y los nueve arcos con flujo con la figura 7 de esta sección.</span></li><li><span>Cambia <code>3 * camiones[a, b]</code> por <code>4 * camiones[a, b]</code> en <code>arcos</code> y mira cuánto baja el costo.</span></li><li><span>En la parte 1, sube la capacidad de <code>("V", "D")</code> en uno (<code>3 * camiones[a, b] + 1</code> solo para esa avenida) y compara el costo: ¿cuánto vale ese palé más?</span></li></ol><p><b>Qué observar:</b> el costo mínimo es 722 USD por día, con nueve avenidas en uso y dos llenas (La Vega–El Prado, 24, y Bellavista–Los Cedros, 12). La lista de cierres tiene los mismos valores de la tabla: 1.016 para La Vega–El Prado, 928 para San Rafael–Bellavista, 818 para Puerto–Mirador e infactible para Centro–Puerto. Con capacidad 4 en lugar de 3, el costo baja a 674: sin avenidas llenas, el modelo es el del transporte. Con un palé más en La Vega–El Prado, el costo baja 8.</p></div></section>
+<section><h2>Árbol de expansión mínima y el problema del agente viajero como puente a la parte 4</h2><div class="prose"><p>Otras dos preguntas sobre la misma red cierran el capítulo. No son flujos, y por eso son un puente. La primera: ¿cuánta fibra, o cuántas avenidas de lanzadera, hacen falta como mínimo para que todos los barrios queden conectados? El <b>árbol de expansión mínima</b> (<i>minimum spanning tree</i>) conecta los <span class="math">n</span> nodos con <span class="math">n - 1</span> arcos de menor largo total, y en Ciudad Ejemplo son 7 avenidas y <b>19 km</b>: Centro–Mirador (2), La Vega–El Prado (2), San Rafael–Bellavista (2), Centro–Puerto (3), Mirador–La Vega (3), El Prado–Los Cedros (3) y La Vega–San Rafael (4). Los algoritmos de <b>Kruskal</b> y <b>Prim</b>, voraces y rápidos, están en <a href="https://aaramirez.github.io/algoritmos/10-arboles-generadores.html" target="_blank" rel="noopener">Árboles generadores</a> de Algoritmos. Aquí solo sirve como contraste: es un problema de redes que se resuelve con un algoritmo voraz y no con un programa lineal, y de los pocos de esta parte que no son un flujo.</p><p>La segunda es el <b>problema del agente viajero</b> (<i>traveling salesman problem</i>, TSP): visitar cada barrio una sola vez, volviendo al inicio, con el menor recorrido. En la ciudad, el mejor circuito tiene 26 km: Centro–Puerto–Bellavista–San Rafael–Los Cedros–El Prado–La Vega–Mirador–Centro. Se parece mucho a la asignación: en lugar de «a cada chofer una ruta», «a cada barrio un siguiente», con exactamente un siguiente y un anterior por barrio. Si se resuelve esa asignación con las distancias entre barrios (con la diagonal prohibida), el método húngaro da una cota inferior de <b>22 km</b>, y la solución no es un circuito sino cuatro vueltas de ida y vuelta: Centro–Puerto, Mirador–La Vega, El Prado–Los Cedros y San Rafael–Bellavista. Para convertirla en un recorrido hay que agregar restricciones que prohíban los subciclos, y con ellas la matriz deja de ser totalmente unimodular: hay que volver a la programación entera de los capítulos <a href="05-programacion-entera.html">5</a> y <a href="06-ramificacion-y-acotamiento.html">6</a>.</p><p>Las cotas se ordenan: el árbol de 19 km no supera al circuito, porque un circuito sin uno de sus arcos es un árbol; la asignación de 22 km tampoco, porque relaja el problema; y el óptimo es 26. Con ocho barrios hay <span class="math">7!/2 = 2.520</span> circuitos y se prueban todos en un instante; con las 20 tiendas de la distribuidora son <span class="math">20!/2 \approx 1{,}2 \cdot 10^{18}</span>, y ahí se acaba la fuerza bruta: el agente viajero es NP-difícil (<i>NP-hard</i>: al menos tan difícil como los problemas NP-completos; ver <a href="https://aaramirez.github.io/teoria-de-la-computacion/12-np-completitud.html" target="_blank" rel="noopener">NP-completitud</a>). La <a href="https://aaramirez.github.io/algoritmos/14-problemas-dificiles.html" target="_blank" rel="noopener">ramificación y poda sobre la ciudad</a> y las heurísticas del <a href="13-heuristicas-y-metaheuristicas.html">capítulo 13</a> son los caminos que siguen.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un problema de redes se escribe con nodos, arcos, capacidades y la conservación del flujo en cada nodo, y todos son programas lineales de matriz totalmente unimodular: los flujos salen enteros. La <b>ruta más corta</b> (11 km de Puerto a Los Cedros) es un flujo de una unidad cuyo dual son las distancias. El <b>flujo máximo</b> (21 camiones por hora) es igual al <b>corte mínimo</b>: las tres avenidas que llegan a Los Cedros. El <b>flujo de costo mínimo</b> (722 USD por día con capacidades, contra 674 sin ellas) contiene a los anteriores y al transporte y la asignación. El cuello de botella de una red es lo que limita todo lo que pasa por ella, y el modelo lo muestra: flujo máximo es igual a corte mínimo.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué dice la ecuación de conservación en un nodo de paso, y qué en la fuente de una red de flujo máximo?</summary><p>En un nodo de paso lo que entra es lo que sale. En la fuente sale más de lo que entra, y la diferencia es el valor del flujo.</p></details><details><summary>Una red tiene un corte de capacidad 15 y un flujo de valor 12. ¿Se puede asegurar que el flujo es máximo? ¿Y si el flujo vale 15?</summary><p>Con 12, no: solo se sabe que el máximo es a lo sumo 15. Con 15, sí: ningún flujo supera a ningún corte, así que ese flujo es máximo y ese corte, mínimo.</p></details><details><summary>En la ciudad, ¿cuál es la capacidad del corte que aísla Puerto de todo lo demás y por qué no es el mínimo?</summary><p><span class="math">12 + 7 + 6 = 25</span> (Centro, Mirador y Bellavista). No es el mínimo porque el corte que aísla Los Cedros cuesta 21.</p></details><details><summary>¿Qué es un arco hacia atrás de la red residual y para qué sirve?</summary><p>Es el arco inverso de uno que lleva flujo, con capacidad igual a ese flujo. Mandar flujo por él cancela flujo mandado antes; permite corregir un camino codicioso.</p></details><details><summary>¿Por qué la ruta más corta de Puerto a Los Cedros, formulada como programa lineal, no necesita variables enteras?</summary><p>Porque la matriz de incidencia es totalmente unimodular y la oferta es entera: el vértice óptimo es entero, y es un camino de arcos con flujo 1.</p></details><details><summary>Al cerrar la avenida Centro–Puerto, el flujo de costo mínimo es infactible. ¿Cómo se puede saber sin resolver nada?</summary><p>Puerto tiene que sacar 46 palés netos y sus otras avenidas, Puerto–Mirador (21) y Puerto–Bellavista (18), solo dejan salir 39: hay un corte con menos capacidad que la oferta.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>Una circulación es un flujo con oferta neta cero en todos los nodos. Si cada arco tiene también una cota inferior de flujo, ¿qué dice la condición de Hoffman sobre cuándo existe una circulación factible?<small>Pista: busca «Hoffman circulation theorem feasible circulation lower bounds».</small></li><li>¿Cómo se usa el flujo máximo para resolver el emparejamiento máximo en grafos bipartitos y el problema de selección de proyectos?<small>Pista: busca «bipartite matching max flow reduction» y «project selection problem min cut».</small></li><li>¿Qué es el algoritmo de Dinic y por qué su complejidad es mejor que la de Edmonds y Karp?<small>Pista: busca «Dinic's algorithm level graph blocking flow».</small></li><li>¿Qué es el teorema de Menger y cómo se relaciona con el corte mínimo?<small>Pista: busca «Menger's theorem edge-disjoint paths max flow».</small></li><li>En el símplex de redes, ¿cómo decide qué arco sale del árbol y cómo actualiza los potenciales sin recalcularlos todos?<small>Pista: busca «network simplex tree update potentials strongly feasible basis».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Max-flow_min-cut_theorem" target="_blank" rel="noopener">Wikipedia, «Max-flow min-cut theorem» <small>el teorema, su historia y sus aplicaciones, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Minimum-cost_flow_problem" target="_blank" rel="noopener">Wikipedia, «Minimum-cost flow problem» <small>el modelo general y los algoritmos que lo resuelven, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Edmonds%E2%80%93Karp_algorithm" target="_blank" rel="noopener">Wikipedia, «Edmonds–Karp algorithm» <small>la elección del camino de aumento más corto y su análisis, en inglés</small></a><a class="vid" href="https://networkx.org/documentation/stable/reference/algorithms/flow.html" target="_blank" rel="noopener">NetworkX, flujos de red <small>las funciones de flujo máximo, corte mínimo y flujo de costo mínimo que usa la práctica, en inglés</small></a><a class="vid" href="https://developers.google.com/optimization/flow/maxflow" target="_blank" rel="noopener">Google OR-Tools, flujo máximo y de costo mínimo <small>ejemplos en Python con solucionadores de flujo, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="08-lab-1"]');
+const $=id=>raiz.querySelector('#l81-'+id);
+const ORD='CPMVDREB';
+const NOM={C:'Centro',P:'Puerto',M:'Mirador',V:'La Vega',D:'El Prado',R:'San Rafael',E:'Los Cedros',B:'Bellavista'};
+const XY={P:[90,70],M:[290,130],B:[610,70],R:[470,210],C:[130,230],V:[290,290],D:[170,390],E:[490,390]};
+const AV=[['C','P',12],['C','M',8],['C','V',10],['C','D',9],['P','M',7],['P','B',6],['M','V',6],['V','D',8],['V','R',5],['D','E',10],['R','E',7],['R','B',8],['E','B',4],['M','R',3]];
+let cap=AV.map(a=>a[2]),res,val,pasos,fin,S,ultimo;
+const px=n=>40+XY[n][0]*1.0,py=n=>40+XY[n][1]*1.0;
+(function(){
+  let h='<option value="-1" selected>Ninguna: capacidades del curso</option>';
+  AV.forEach((a,i)=>{h+='<option value="'+i+'">'+NOM[a[0]]+' – '+NOM[a[1]]+' (curso: '+a[2]+')</option>';});
+  $('av').innerHTML=h;
+})();
+function reiniciar(){
+  res={};AV.forEach((a,i)=>{res[a[0]+a[1]]=cap[i];res[a[1]+a[0]]=cap[i];});
+  val=0;pasos=[];fin=false;S=null;ultimo=null;
+}
+function bfs(){
+  const prev={P:null},q=['P'];
+  for(let h=0;h<q.length;h++){const u=q[h];
+    for(const v of ORD){if(!(v in prev)&&(u+v) in res&&res[u+v]>0){prev[v]=u;q.push(v);}}}
+  if(!('E' in prev))return {S:Object.keys(prev)};
+  const cam=['E'];while(cam[cam.length-1]!=='P')cam.push(prev[cam[cam.length-1]]);
+  return {cam:cam.reverse()};
+}
+function siguiente(){
+  if(fin)return;
+  const r=bfs();
+  if(!r.cam){fin=true;S=r.S;ultimo=null;return;}
+  let d=Infinity;for(let i=0;i<r.cam.length-1;i++)d=Math.min(d,res[r.cam[i]+r.cam[i+1]]);
+  for(let i=0;i<r.cam.length-1;i++){res[r.cam[i]+r.cam[i+1]]-=d;res[r.cam[i+1]+r.cam[i]]+=d;}
+  val+=d;pasos.push({cam:r.cam,d:d,acu:val});ultimo=r.cam;
+}
+function flujoNeto(i){const a=AV[i];return cap[i]-res[a[0]+a[1]];}
+function dibujar(){
+  let s='<defs>';
+  [['rojo','--c-red'],['apl','--c-apl'],['warm','--warm']].forEach(m=>{s+='<marker id="l81-m-'+m[0]+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var('+m[1]+')"/></marker>';});
+  s+='</defs>';
+  const enCamino=new Set();if(ultimo)for(let i=0;i<ultimo.length-1;i++)enCamino.add(ultimo[i]+ultimo[i+1]);
+  const corte=new Set();
+  if(fin){AV.forEach((a,i)=>{const s0=S.includes(a[0]),s1=S.includes(a[1]);if(s0!==s1)corte.add(i);});}
+  const labs=[];
+  AV.forEach((a,i)=>{
+    const f=flujoNeto(i),k=cap[i];
+    let o=a[0],dd=a[1];if(f<0){o=a[1];dd=a[0];}
+    const af=Math.abs(f);
+    const x1=px(o),y1=py(o),x2=px(dd),y2=py(dd),L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;
+    const xa=x1+ux*24,ya=y1+uy*24,xb=x2-ux*(24+(af>0?3:0)),yb=y2-uy*(24+(af>0?3:0));
+    const enc=enCamino.has(o+dd);
+    let col='var(--line)',w=1.4,mk='',da='';
+    if(af>0){col=af===k?'var(--c-apl)':'var(--c-red)';w=2+af*0.35;mk=af===k?'l81-m-apl':'l81-m-rojo';}
+    if(corte.has(i)){col='var(--warm)';w=3+af*0.3;mk=af>0?'l81-m-warm':'';da='stroke-dasharray:7 4;';}
+    if(enc){col='var(--warm)';w=3+af*0.3;mk='l81-m-warm';}
+    s+='<line x1="'+xa+'" y1="'+ya+'" x2="'+xb+'" y2="'+yb+'" style="stroke:'+col+';stroke-width:'+w+';'+da+'"'+(mk?' marker-end="url(#'+mk+')"':'')+'/>';
+    labs.push([(x1+x2)/2,(y1+y2)/2,af+'/'+k,af===k&&k>0?'var(--c-apl)':(af>0?'var(--c-red)':'var(--muted)')]);
+  });
+  labs.forEach(l=>{s+='<rect x="'+(l[0]-20)+'" y="'+(l[1]-9)+'" width="40" height="17" rx="4" style="fill:var(--card);stroke:var(--line);stroke-width:.8"/><text x="'+l[0]+'" y="'+(l[1]+4)+'" text-anchor="middle" style="font-size:11px;font-weight:700;fill:'+l[3]+'">'+l[2]+'</text>';});
+  for(const n of ORD){
+    let fill='var(--card)',st='var(--line)';
+    if(n==='P'){st='var(--c-enl)';fill='var(--c-enl-s)';}
+    else if(n==='E'){st='var(--c-apl)';fill='var(--c-apl-s)';}
+    else if(fin&&S.includes(n)){st='var(--c-red)';fill='var(--c-red-s)';}
+    s+='<circle cx="'+px(n)+'" cy="'+py(n)+'" r="22" style="fill:'+fill+';stroke:'+st+';stroke-width:2"/><text x="'+px(n)+'" y="'+(py(n)+5)+'" text-anchor="middle" style="font-size:14px;font-weight:700">'+n+'</text>';
+    const dy=(n==='D'||n==='V'||n==='E')?40:-30;
+    s+='<text x="'+px(n)+'" y="'+(py(n)+dy)+'" text-anchor="middle" class="m" style="font-size:11px;font-weight:600">'+NOM[n]+(n==='P'?' (fuente)':n==='E'?' (sumidero)':'')+'</text>';
+  }
+  s+='<text x="470" y="476" class="m" style="font-size:12px">flujo total: '+val+' camiones por hora</text>';
+  $('svg').innerHTML=s;
+  let m;
+  if(!pasos.length&&!fin)m='Todavía no hay flujo. El primer camino de aumento es el más corto en número de avenidas de Puerto a Los Cedros por donde aún cabe algo.';
+  else{
+    const l=pasos.map((p,i)=>(i+1)+') '+p.cam.join('–')+' con '+p.d).join('; ');
+    m=(fin?'Ya no hay caminos de aumento. ':'Último camino: '+ultimo.join(' → ')+', cuello de botella '+pasos[pasos.length-1].d+'. ')+'Flujo total <b>'+val+'</b>. Caminos: '+l+'.';
+    if(fin){
+      let tc=0,desc=[];corte.forEach(i=>{tc+=cap[i];desc.push(NOM[AV[i][0]]+'–'+NOM[AV[i][1]]+' '+cap[i]);});
+      m+=' Corte mínimo: '+desc.join(', ')+', capacidad '+tc+(tc===val?' = flujo máximo.':'.');
+    }
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+  $('sig').disabled=fin;$('todo').disabled=fin;
+}
+$('sig').addEventListener('click',()=>{siguiente();dibujar();});
+$('todo').addEventListener('click',()=>{let g=0;while(!fin&&g++<200)siguiente();dibujar();});
+$('ini').addEventListener('click',()=>{cap=AV.map(a=>a[2]);$('av').value=-1;$('cap').disabled=true;$('cap-o').textContent='';reiniciar();dibujar();});
+$('av').addEventListener('change',()=>{
+  const i=+$('av').value;
+  if(i<0){$('cap').disabled=true;$('cap-o').textContent='';cap=AV.map(a=>a[2]);}
+  else{$('cap').disabled=false;$('cap').value=cap[i];$('cap-o').textContent=cap[i];}
+  reiniciar();dibujar();
+});
+$('cap').addEventListener('input',()=>{
+  const i=+$('av').value;if(i<0)return;
+  cap[i]=+$('cap').value;$('cap-o').textContent=cap[i];reiniciar();dibujar();
+});
+reiniciar();dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="08-lab-2"]');
+const $=id=>raiz.querySelector('#l82-'+id);
+const NOM={C:'Centro',P:'Puerto',M:'Mirador',V:'La Vega',D:'El Prado',R:'San Rafael',E:'Los Cedros',B:'Bellavista'};
+const ORD='CPMVDREB';
+const XY={P:[90,70],M:[290,130],B:[610,70],R:[470,210],C:[130,230],V:[290,290],D:[170,390],E:[490,390]};
+// avenida, km, capacidad en camiones por hora
+const AV=[['C','P',3,12],['C','M',2,8],['C','V',4,10],['C','D',5,9],['P','M',4,7],['P','B',6,6],['M','V',3,6],['V','D',2,8],['V','R',4,5],['D','E',3,10],['R','E',5,7],['R','B',2,8],['E','B',6,4],['M','R',7,3]];
+const OF={P:60,V:50,B:40},DEM={C:30,P:14,M:21,V:14,D:21,R:14,E:18,B:18};
+const px=n=>40+XY[n][0],py=n=>40+XY[n][1];
+function miles(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function dec(n){return String(Math.round(n*10)/10).replace('.',',');}
+(function(){
+  let h='<option value="-1" selected>Ninguna: todas abiertas</option>';
+  AV.forEach((a,i)=>{h+='<option value="'+i+'">'+NOM[a[0]]+' – '+NOM[a[1]]+'</option>';});
+  $('cer').innerHTML=h;
+})();
+// flujo de costo mínimo por caminos más baratos (Bellman-Ford) con oferta neta por nodo
+function resolver(cerrada,fac,tar){
+  const idx={};ORD.split('').forEach((n,i)=>{idx[n]=i;});
+  const n=ORD.length+2,S=n-2,T=n-1,E=[];
+  function arco(u,v,c,k){E.push({u:u,v:v,c:c,k:k,f:0});E.push({u:v,v:u,c:0,k:-k,f:0});}
+  const idA=[];
+  AV.forEach((a,i)=>{
+    if(i===cerrada){idA.push(null);return;}
+    const c=Math.floor(fac*a[3]),k=tar*a[2];
+    const e1=E.length;arco(idx[a[0]],idx[a[1]],c,k);
+    const e2=E.length;arco(idx[a[1]],idx[a[0]],c,k);
+    idA.push([e1,e2]);
+  });
+  let total=0;
+  for(const nd of ORD){const b=(OF[nd]||0)-DEM[nd];if(b>0){arco(S,idx[nd],b,0);total+=b;}else if(b<0)arco(idx[nd],T,-b,0);}
+  let flujo=0,costo=0;
+  for(;;){
+    const dist=new Array(n).fill(Infinity),prev=new Array(n).fill(-1);dist[S]=0;
+    for(let r=0;r<n;r++){let ch=false;
+      for(let e=0;e<E.length;e++){const a=E[e];if(a.c-a.f>0&&dist[a.u]+a.k<dist[a.v]-1e-9){dist[a.v]=dist[a.u]+a.k;prev[a.v]=e;ch=true;}}
+      if(!ch)break;}
+    if(dist[T]===Infinity)break;
+    let b=Infinity,v=T;while(v!==S){const a=E[prev[v]];b=Math.min(b,a.c-a.f);v=a.u;}
+    v=T;while(v!==S){const e=prev[v];E[e].f+=b;E[e^1].f-=b;v=E[e].u;}
+    flujo+=b;costo+=b*dist[T];
+  }
+  const fl=AV.map((a,i)=>{
+    if(!idA[i])return {o:a[0],d:a[1],f:0,k:0};
+    const f1=E[idA[i][0]].f,f2=E[idA[i][1]].f,net=f1-f2;
+    // los dos sentidos nunca se usan juntos en un óptimo con costos positivos
+    return net>=0?{o:a[0],d:a[1],f:net,k:E[idA[i][0]].c}:{o:a[1],d:a[0],f:-net,k:E[idA[i][0]].c};
+  });
+  return {ok:flujo===total,flujo:flujo,total:total,costo:costo,fl:fl};
+}
+function dibujar(){
+  const cer=+$('cer').value,fac=+$('fac').value,tar=+$('tar').value;
+  const r=resolver(cer,fac,tar),base=resolver(-1,3,2).costo;
+  let s='<defs>';
+  [['rojo','--c-red'],['apl','--c-apl']].forEach(m=>{s+='<marker id="l82-m-'+m[0]+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var('+m[1]+')"/></marker>';});
+  s+='</defs>';
+  const labs=[];
+  r.fl.forEach((e,i)=>{
+    const a=AV[i],o=e.o,d=e.d;
+    const x1=px(o),y1=py(o),x2=px(d),y2=py(d),L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;
+    if(i===cer){
+      s+='<line x1="'+px(a[0])+'" y1="'+py(a[0])+'" x2="'+px(a[1])+'" y2="'+py(a[1])+'" style="stroke:var(--warm);stroke-width:2;stroke-dasharray:3 6"/>';
+      const mx=(px(a[0])+px(a[1]))/2,my=(py(a[0])+py(a[1]))/2;
+      s+='<text x="'+mx+'" y="'+(my+5)+'" text-anchor="middle" style="font-size:20px;font-weight:800;fill:var(--warm)">✕</text>';
+      return;
+    }
+    const llena=e.f>0&&e.f===e.k;
+    const xa=x1+ux*24,ya=y1+uy*24,xb=x2-ux*(24+(e.f>0?3:0)),yb=y2-uy*(24+(e.f>0?3:0));
+    const col=e.f===0?'var(--line)':(llena?'var(--c-apl)':'var(--c-red)');
+    s+='<line x1="'+xa+'" y1="'+ya+'" x2="'+xb+'" y2="'+yb+'" style="stroke:'+col+';stroke-width:'+(e.f===0?1.4:1.8+e.f*0.1)+';'+(e.f===0?'stroke-dasharray:4 4;':'')+'"'+(e.f>0?' marker-end="url(#l82-m-'+(llena?'apl':'rojo')+')"':'')+'/>';
+    labs.push([(x1+x2)/2,(y1+y2)/2,e.f+'/'+e.k,llena?'var(--c-apl)':(e.f?'var(--c-red)':'var(--muted)')]);
+  });
+  labs.forEach(l=>{s+='<rect x="'+(l[0]-23)+'" y="'+(l[1]-9)+'" width="46" height="17" rx="4" style="fill:var(--card);stroke:var(--line);stroke-width:.8"/><text x="'+l[0]+'" y="'+(l[1]+4)+'" text-anchor="middle" style="font-size:11px;font-weight:700;fill:'+l[3]+'">'+l[2]+'</text>';});
+  for(const n of ORD){
+    const alm=n in OF;
+    s+='<circle cx="'+px(n)+'" cy="'+py(n)+'" r="22" style="fill:'+(alm?'var(--c-enl-s)':'var(--card)')+';stroke:'+(alm?'var(--c-enl)':'var(--line)')+';stroke-width:2"/><text x="'+px(n)+'" y="'+(py(n)+5)+'" text-anchor="middle" style="font-size:14px;font-weight:700">'+n+'</text>';
+    const dy=(n==='D'||n==='V'||n==='E')?40:-30;
+    s+='<text x="'+px(n)+'" y="'+(py(n)+dy)+'" text-anchor="middle" class="m" style="font-size:11px;font-weight:600">'+NOM[n]+'</text>';
+    s+='<text x="'+px(n)+'" y="'+(py(n)+dy+12)+'" text-anchor="middle" class="m" style="font-size:10px">'+(alm?'ofrece '+OF[n]+' · ':'')+'pide '+DEM[n]+'</text>';
+  }
+  $('svg').innerHTML=s;
+  let m;
+  if(!r.ok)m='Infactible: con esa avenida cerrada (o con tan poca capacidad) no se pueden mover los palés que hace falta mover ('+r.flujo+' de '+r.total+' palés de movimiento neto). El modelo no tiene solución: hay que abrir otra avenida, subir capacidades o dejar de atender a algún barrio.';
+  else{
+    m='Costo mínimo <b>'+miles(r.costo)+' USD por día</b>';
+    if(cer>=0||fac!==3||tar!==2){const dif=r.costo-base;m+=dif===0?' (igual que el plan del curso: esa avenida no hacía falta)':' ('+(dif>0?'+':'')+miles(dif)+' frente a los '+miles(base)+' del plan del curso'+(tar!==2?', con otra tarifa':'')+')';}
+    const llenas=r.fl.filter(e=>e.f>0&&e.f===e.k).length;
+    m+='. Avenidas usadas: '+r.fl.filter(e=>e.f>0).length+'; llenas: '+llenas+'.';
+    if(cer>=0)m+=' Se cerró '+NOM[AV[cer][0]]+'–'+NOM[AV[cer][1]]+'.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+function leer(){$('fac-o').textContent=dec(+$('fac').value);$('tar-o').textContent=dec(+$('tar').value);dibujar();}
+['cer','fac','tar'].forEach(k=>{$(k).addEventListener('input',leer);$(k).addEventListener('change',leer);});
+$('ini').addEventListener('click',()=>{$('cer').value=-1;$('fac').value=3;$('tar').value=2;leer();});
+leer();
+})();
+</script>
+</body>
+</html>

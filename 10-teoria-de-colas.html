@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teoría de colas · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="teoria-de-colas">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 14</span><h1>Teoría de colas: esperas, servidores y turnos</h1><p class="lede">Un muelle con una sola cuadrilla, que carga 5 camiones por hora, recibe 4 por hora. Parece que sobra capacidad. Y sin embargo cada camión espera en promedio 48 minutos; con 4,9 llegadas por hora, 588 minutos. La teoría de colas explica por qué una fila se vuelve enorme mucho antes de que el servidor se llene, calcula la espera con fórmulas cerradas y dimensiona los turnos del día: 27 cuadrilla-horas, 675 USD, para que la espera media no pase de 10 minutos.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Llegadas de Poisson y tiempos exponenciales</h2><div class="prose"><p>Cada camión de reparto de la distribuidora termina su ruta y vuelve al almacén de Puerto a cargar. Allí espera su turno en la <b>fila</b> (<i>queue</i>) del <b>muelle de carga</b> (<i>loading dock</i>), atendido por <b>cuadrillas</b> (<i>crews</i>) que cargan un camión cada una; en el modelo, cada cuadrilla es un <b>servidor</b> (<i>server</i>). Nadie coordina cuándo llega cada camión: a veces llegan tres seguidos y a veces pasan veinte minutos sin ninguno. A ese desorden se le puede poner un modelo, el de la <b>teoría de colas</b> (<i>queueing theory</i>), y hasta ahora el curso dio decisiones casi todas sin azar (capítulos <a href="02-programacion-lineal.html">2</a> a <a href="09-programacion-dinamica.html">9</a>); aquí el azar es el protagonista. El primer modelo sirve para las <b>llegadas</b>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en la lluvia sobre un techo. Las gotas caen sin ponerse de acuerdo: ninguna «sabe» cuándo cayó la anterior, y en una hora cualquiera caen más o menos las mismas en promedio, aunque a veces caigan cinco en un segundo y a veces ninguna en un minuto. Los camiones que vuelven al muelle de sus rutas se parecen más a la lluvia que a un horario de tren.</p></div><div class="prose"><p>Un <b>proceso de Poisson</b> (<i>Poisson process</i>) de tasa <span class="math">\lambda</span> (la <b>tasa de llegadas</b>, <i>arrival rate</i>) describe llegadas así: en intervalos que no se solapan, el número de llegadas es independiente, y en un intervalo de largo <span class="math">t</span> es una variable de Poisson de media <span class="math">\lambda t</span>:</p><div class="math-display">P(\text{llegan } k \text{ camiones en una hora}) = \frac{e^{-\lambda}\,\lambda^k}{k!}</div><p>Con <span class="math">\lambda = 4</span> camiones por hora, la probabilidad de que en una hora lleguen 4 es 0,195; la de que lleguen 0 es 0,018; la de que lleguen 9 o más, 0,021. Aunque el promedio sea 4, las horas se parecen poco entre sí.</p></div><figure class="fig fig-esquema" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 880 399" style="min-width:760px" role="img" aria-label="Llegadas de camiones al muelle con una tasa media de 4 por hora. A la izquierda, tres horas distintas con sus llegadas marcadas en una línea de tiempo: el número de llegadas cambia de una hora a otra aunque el promedio sea 4, y los intervalos entre llegadas son muy desiguales. A la derecha, la distribución de Poisson de media 4: probabilidad de 0 a 10 llegadas en una hora, con máximo de 0,195 en 3 y en 4 llegadas." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s101-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s101-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s101-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s101-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s101-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s101-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LLEGADAS DE POISSON: 4 CAMIONES POR HORA EN PROMEDIO</text>
+<text x="40" y="56" class="t t-s t-b" text-anchor="start">Tres horas del mismo muelle, con el mismo λ = 4</text>
+<line x1="40" y1="110" x2="440" y2="110" class="ln"/>
+<line x1="40" y1="106" x2="40" y2="114" class="ln"/>
+<line x1="140" y1="106" x2="140" y2="114" class="ln"/>
+<line x1="240" y1="106" x2="240" y2="114" class="ln"/>
+<line x1="340" y1="106" x2="340" y2="114" class="ln"/>
+<line x1="440" y1="106" x2="440" y2="114" class="ln"/>
+<rect x="80.3148" y="80" width="14" height="20" rx="3" class="c-red"/>
+<line x1="87.3148" y1="100" x2="87.3148" y2="110" class="ln s-red"/>
+<rect x="341.755" y="80" width="14" height="20" rx="3" class="c-red"/>
+<line x1="348.755" y1="100" x2="348.755" y2="110" class="ln s-red"/>
+<text x="446" y="96" class="t t-b k-red" text-anchor="start">2</text>
+<text x="446" y="114" class="t t-s t-m" text-anchor="start" style="font-size:10px">llegadas</text>
+<line x1="40" y1="188" x2="440" y2="188" class="ln"/>
+<line x1="40" y1="184" x2="40" y2="192" class="ln"/>
+<line x1="140" y1="184" x2="140" y2="192" class="ln"/>
+<line x1="240" y1="184" x2="240" y2="192" class="ln"/>
+<line x1="340" y1="184" x2="340" y2="192" class="ln"/>
+<line x1="440" y1="184" x2="440" y2="192" class="ln"/>
+<rect x="57.0857" y="158" width="14" height="20" rx="3" class="c-red"/>
+<line x1="64.0857" y1="178" x2="64.0857" y2="188" class="ln s-red"/>
+<rect x="262.43" y="158" width="14" height="20" rx="3" class="c-red"/>
+<line x1="269.43" y1="178" x2="269.43" y2="188" class="ln s-red"/>
+<rect x="363.617" y="158" width="14" height="20" rx="3" class="c-red"/>
+<line x1="370.617" y1="178" x2="370.617" y2="188" class="ln s-red"/>
+<rect x="367.949" y="158" width="14" height="20" rx="3" class="c-red"/>
+<line x1="374.949" y1="178" x2="374.949" y2="188" class="ln s-red"/>
+<text x="446" y="174" class="t t-b k-red" text-anchor="start">4</text>
+<text x="446" y="192" class="t t-s t-m" text-anchor="start" style="font-size:10px">llegadas</text>
+<line x1="40" y1="266" x2="440" y2="266" class="ln"/>
+<line x1="40" y1="262" x2="40" y2="270" class="ln"/>
+<line x1="140" y1="262" x2="140" y2="270" class="ln"/>
+<line x1="240" y1="262" x2="240" y2="270" class="ln"/>
+<line x1="340" y1="262" x2="340" y2="270" class="ln"/>
+<line x1="440" y1="262" x2="440" y2="270" class="ln"/>
+<rect x="62.5289" y="236" width="14" height="20" rx="3" class="c-red"/>
+<line x1="69.5289" y1="256" x2="69.5289" y2="266" class="ln s-red"/>
+<rect x="99.043" y="236" width="14" height="20" rx="3" class="c-red"/>
+<line x1="106.043" y1="256" x2="106.043" y2="266" class="ln s-red"/>
+<rect x="154.222" y="236" width="14" height="20" rx="3" class="c-red"/>
+<line x1="161.222" y1="256" x2="161.222" y2="266" class="ln s-red"/>
+<rect x="243.02" y="236" width="14" height="20" rx="3" class="c-red"/>
+<line x1="250.02" y1="256" x2="250.02" y2="266" class="ln s-red"/>
+<rect x="256.303" y="236" width="14" height="20" rx="3" class="c-red"/>
+<line x1="263.303" y1="256" x2="263.303" y2="266" class="ln s-red"/>
+<rect x="372.355" y="236" width="14" height="20" rx="3" class="c-red"/>
+<line x1="379.355" y1="256" x2="379.355" y2="266" class="ln s-red"/>
+<text x="446" y="252" class="t t-b k-red" text-anchor="start">6</text>
+<text x="446" y="270" class="t t-s t-m" text-anchor="start" style="font-size:10px">llegadas</text>
+<text x="40" y="288" class="t t-s t-m" text-anchor="middle">0 min</text>
+<text x="140" y="288" class="t t-s t-m" text-anchor="middle">15 min</text>
+<text x="240" y="288" class="t t-s t-m" text-anchor="middle">30 min</text>
+<text x="340" y="288" class="t t-s t-m" text-anchor="middle">45 min</text>
+<text x="440" y="288" class="t t-s t-m" text-anchor="middle">60 min</text>
+<text x="40" y="345" class="t t-s t-m" text-anchor="start">Intervalo medio entre llegadas: 15 min. P(pasar 15 min sin llegadas) = e^(−1) = 0,368;</text>
+<text x="40" y="362" class="t t-s t-m" text-anchor="start">P(pasar 30 min sin llegadas) = e^(−2) = 0,135. Cada camión llega sin «acordarse» del</text>
+<text x="40" y="379" class="t t-s t-m" text-anchor="start">anterior.</text>
+<text x="520" y="56" class="t t-s t-b" text-anchor="start">Probabilidad de k llegadas en una hora</text>
+<rect x="522" y="277.179" width="26" height="12.8209" rx="3" class="caja"/>
+<text x="535" y="306" class="t t-s t-m" text-anchor="middle">0</text>
+<text x="535" y="272.179" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,018</text>
+<rect x="552" y="238.716" width="26" height="51.2838" rx="3" class="caja"/>
+<text x="565" y="306" class="t t-s t-m" text-anchor="middle">1</text>
+<text x="565" y="233.716" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,073</text>
+<rect x="582" y="187.432" width="26" height="102.568" rx="3" class="caja"/>
+<text x="595" y="306" class="t t-s t-m" text-anchor="middle">2</text>
+<text x="595" y="182.432" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,147</text>
+<rect x="612" y="153.243" width="26" height="136.757" rx="3" class="c-red"/>
+<text x="625" y="306" class="t t-s t-m" text-anchor="middle">3</text>
+<text x="625" y="148.243" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,195</text>
+<rect x="642" y="153.243" width="26" height="136.757" rx="3" class="c-red"/>
+<text x="655" y="306" class="t t-s t-m" text-anchor="middle">4</text>
+<text x="655" y="148.243" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,195</text>
+<rect x="672" y="180.595" width="26" height="109.405" rx="3" class="caja"/>
+<text x="685" y="306" class="t t-s t-m" text-anchor="middle">5</text>
+<text x="685" y="175.595" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,156</text>
+<rect x="702" y="217.063" width="26" height="72.9369" rx="3" class="caja"/>
+<text x="715" y="306" class="t t-s t-m" text-anchor="middle">6</text>
+<text x="715" y="212.063" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,104</text>
+<rect x="732" y="248.322" width="26" height="41.6783" rx="3" class="caja"/>
+<text x="745" y="306" class="t t-s t-m" text-anchor="middle">7</text>
+<text x="745" y="243.322" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,060</text>
+<rect x="762" y="269.161" width="26" height="20.8391" rx="3" class="caja"/>
+<text x="775" y="306" class="t t-s t-m" text-anchor="middle">8</text>
+<text x="775" y="264.161" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,030</text>
+<rect x="792" y="280.738" width="26" height="9.26183" rx="3" class="caja"/>
+<text x="805" y="306" class="t t-s t-m" text-anchor="middle">9</text>
+<text x="805" y="275.738" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,013</text>
+<rect x="822" y="286.295" width="26" height="3.70473" rx="3" class="caja"/>
+<text x="835" y="306" class="t t-s t-m" text-anchor="middle">10</text>
+<text x="835" y="281.295" class="t t-xs" text-anchor="middle" style="letter-spacing:0">0,005</text>
+<line x1="520" y1="290" x2="850" y2="290" class="ln"/>
+<text x="685" y="324" class="t t-s t-m" text-anchor="middle">llegadas en una hora, k</text>
+<text x="520" y="360" class="t t-s t-m" text-anchor="start">P(k) = e^(−4) 4^k / k!   ·   P(9 o más) = 0,021</text>
+</svg></div><figcaption><b>Llegadas de Poisson con <span class="math">\lambda = 4</span> por hora.</b> A la izquierda, tres horas simuladas del mismo muelle: las llegadas se marcan sobre una línea de tiempo y cambian de una hora a otra. A la derecha, la distribución de Poisson de media 4: los valores 3 y 4 son los más probables (0,195 cada uno), pero 0 o 8 llegadas en una hora no son raros.</figcaption></figure><div class="prose"><p>Hay una forma equivalente de mirar lo mismo: no contar camiones en una hora sino medir <b>el tiempo entre llegadas</b>. En un proceso de Poisson de tasa <span class="math">\lambda</span>, esos tiempos son independientes y siguen una distribución <b>exponencial</b> (<i>exponential</i>) de media <span class="math">1/\lambda</span>: con <span class="math">\lambda = 4</span> por hora, un camión cada 15 minutos en promedio, y <span class="math">P(T &gt; t) = e^{-\lambda t}</span>. La probabilidad de pasar 15 minutos sin llegadas es <span class="math">e^{-1} = 0{,}368</span> y la de pasar 30 es <span class="math">e^{-2} = 0{,}135</span>. Lo mismo se supone del <b>tiempo de servicio</b> (<i>service time</i>): cargar un camión toma en promedio <span class="math">1/\mu</span>; con <span class="math">\mu = 5</span> por hora, 12 minutos, con mucha dispersión alrededor.</p><p>La propiedad que hace tan manejable a la exponencial es que <b>no tiene memoria</b> (<i>memoryless</i>).</p></div><div class="enunciado enunciado-teorema" id="c10-memoria"><p class="enunciado-t"><b>Teorema 10.1</b> <span class="nombre">(falta de memoria de la exponencial)</span></p><p>Si <span class="math">T</span> es exponencial de tasa <span class="math">\lambda</span>, entonces para todo <span class="math">s, t \ge 0</span></p><div class="math-display">P(T &gt; s + t \mid T &gt; s) = P(T &gt; t).</div></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c10-memoria">Teorema 10.1</a></summary><p>Por definición de probabilidad condicional, y porque <span class="math">T &gt; s + t</span> implica <span class="math">T &gt; s</span>,</p><div class="math-display">P(T &gt; s + t \mid T &gt; s) = \frac{P(T &gt; s + t)}{P(T &gt; s)} = \frac{e^{-\lambda(s+t)}}{e^{-\lambda s}} = e^{-\lambda t} = P(T &gt; t). \qquad \blacksquare</div><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>En el muelle quiere decir que si un camión lleva 10 minutos cargando, lo que le falta sigue teniendo la misma distribución que cuando empezó. Parece absurdo (nadie carga así), pero convierte la cola en un proceso donde el pasado no importa y el estado es solo cuántos camiones hay: lo que permite las fórmulas de las secciones siguientes. Cuando los datos del muelle muestran servicios más regulares o llegadas por cita previa (más parejas que la lluvia), el modelo de Poisson se aparta de la realidad, y eso se ve en la última sección. De dónde salen los procesos de Poisson, y cómo se generan con números aleatorios, está en <a href="https://aaramirez.github.io/mate-probabilidad/temario.html" target="_blank" rel="noopener">Probabilidad y estadística</a> y en <a href="https://aaramirez.github.io/mate-simulacion/temario.html" target="_blank" rel="noopener">Simulación</a>.</p></div></section>
+<section><h2>La notación de Kendall y los procesos de nacimiento y muerte</h2><div class="prose"><p>Hay muchos tipos de cola, y David Kendall (1953) inventó una abreviatura para describirlos: <b>A/S/c/K/N/D</b>. Las tres primeras posiciones son las obligatorias y las otras, opcionales:</p><div class="tbl"><table><thead><tr><th>Posición</th><th>Qué dice</th><th>Valores usuales</th></tr></thead><tbody><tr><td>A</td><td>cómo llegan los clientes</td><td>M (Poisson, tiempos exponenciales; la M es de <i>Markov</i>), D (a intervalos fijos), G (general)</td></tr><tr><td>S</td><td>cómo es el tiempo de servicio</td><td>M (exponencial), D (fijo), G (cualquiera)</td></tr><tr><td>c</td><td>cuántos servidores</td><td>1, 2, 3, …</td></tr><tr><td>K</td><td>capacidad total del sistema, con fila incluida</td><td>infinita si no se escribe</td></tr><tr><td>N</td><td>tamaño de la población que llega</td><td>infinita si no se escribe</td></tr><tr><td>D</td><td>disciplina de atención</td><td>FIFO (<i>first in, first out</i>: primero en llegar, primero en ser atendido; si no se escribe), con prioridades, etc.</td></tr></tbody></table></div><p>El muelle de la distribuidora, con una cuadrilla, es una <b>M/M/1</b>; con dos o tres, una <b>M/M/2</b> o <b>M/M/3</b>; si el patio solo tuviera lugar para 3 camiones en total (los que esperan y el que carga) sería una M/M/1/3, y camiones que no cupieran darían la vuelta. Un muelle con carga de duración fija sería <b>M/D/1</b>, y uno con tiempos de carga de cualquier forma, <b>M/G/1</b>.</p><p>Las colas con llegadas y servicios exponenciales comparten una estructura: el <b>proceso de nacimiento y muerte</b> (<i>birth-death process</i>). El estado es el número de camiones en el sistema, <span class="math">n = 0, 1, 2, \dots</span>. Un «nacimiento» es una llegada, que sube el estado a <span class="math">n + 1</span> con tasa <span class="math">\lambda_n</span>, y una «muerte» es una salida, que lo baja a <span class="math">n - 1</span> con tasa <span class="math">\mu_n</span>. En una cola de una cuadrilla, <span class="math">\lambda_n = \lambda</span> y <span class="math">\mu_n = \mu</span>; con <span class="math">c</span> cuadrillas, <span class="math">\mu_n = \min(n, c)\,\mu</span>, porque con <span class="math">n</span> camiones solo pueden estar atendiéndose <span class="math">\min(n, c)</span>.</p></div><figure class="fig fig-flujo" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 880 486" style="min-width:760px" role="img" aria-label="Procesos de nacimiento y muerte del muelle. Arriba, la cadena de una cuadrilla M/M/1: de cada estado n a n más 1 pasa a tasa lambda, y de n a n menos 1 a tasa mu. En el centro, la de dos cuadrillas M/M/2: las tasas de salida son mu, 2 mu, 2 mu, porque con dos camiones ya se atienden dos a la vez. Debajo de la primera cadena, las probabilidades de cada estado con rho 0,8: 0,200, 0,160, 0,128, 0,102, 0,082, 0,066 y 0,052." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s102-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s102-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s102-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s102-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s102-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s102-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">NACIMIENTO Y MUERTE: EL ESTADO ES EL NÚMERO DE CAMIONES EN EL SISTEMA</text>
+<text x="20" y="42" class="t t-s t-b" text-anchor="start">M/M/1: una cuadrilla, μ por hora</text>
+<circle cx="80" cy="100" r="20" class="c-red"/>
+<text x="80" y="105" class="t t-b" text-anchor="middle">0</text>
+<path d="M98 92 Q139 66 178 92" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="139" y="70" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M180 108 Q139 134 100 108" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="139" y="142" class="t t-s t-b k-apl" text-anchor="middle">μ</text>
+<circle cx="198" cy="100" r="20" class="c-red"/>
+<text x="198" y="105" class="t t-b" text-anchor="middle">1</text>
+<path d="M216 92 Q257 66 296 92" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="257" y="70" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M298 108 Q257 134 218 108" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="257" y="142" class="t t-s t-b k-apl" text-anchor="middle">μ</text>
+<circle cx="316" cy="100" r="20" class="c-red"/>
+<text x="316" y="105" class="t t-b" text-anchor="middle">2</text>
+<path d="M334 92 Q375 66 414 92" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="375" y="70" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M416 108 Q375 134 336 108" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="375" y="142" class="t t-s t-b k-apl" text-anchor="middle">μ</text>
+<circle cx="434" cy="100" r="20" class="c-red"/>
+<text x="434" y="105" class="t t-b" text-anchor="middle">3</text>
+<path d="M452 92 Q493 66 532 92" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="493" y="70" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M534 108 Q493 134 454 108" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="493" y="142" class="t t-s t-b k-apl" text-anchor="middle">μ</text>
+<circle cx="552" cy="100" r="20" class="c-red"/>
+<text x="552" y="105" class="t t-b" text-anchor="middle">4</text>
+<path d="M570 92 Q611 66 650 92" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="611" y="70" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M652 108 Q611 134 572 108" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="611" y="142" class="t t-s t-b k-apl" text-anchor="middle">μ</text>
+<circle cx="670" cy="100" r="20" class="c-red"/>
+<text x="670" y="105" class="t t-b" text-anchor="middle">5</text>
+<path d="M688 92 Q729 66 768 92" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="729" y="70" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M770 108 Q729 134 690 108" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="729" y="142" class="t t-s t-b k-apl" text-anchor="middle">μ</text>
+<circle cx="788" cy="100" r="20" class="c-red"/>
+<text x="788" y="105" class="t t-b" text-anchor="middle">6</text>
+<text x="20" y="192" class="t t-s t-b" text-anchor="start">M/M/2: dos cuadrillas (con 2 o más camiones, las dos trabajan)</text>
+<circle cx="80" cy="250" r="20" class="c-red"/>
+<text x="80" y="255" class="t t-b" text-anchor="middle">0</text>
+<path d="M98 242 Q139 216 178 242" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="139" y="220" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M180 258 Q139 284 100 258" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="139" y="292" class="t t-s t-b k-apl" text-anchor="middle">μ</text>
+<circle cx="198" cy="250" r="20" class="c-red"/>
+<text x="198" y="255" class="t t-b" text-anchor="middle">1</text>
+<path d="M216 242 Q257 216 296 242" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="257" y="220" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M298 258 Q257 284 218 258" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="257" y="292" class="t t-s t-b k-apl" text-anchor="middle">2μ</text>
+<circle cx="316" cy="250" r="20" class="c-red"/>
+<text x="316" y="255" class="t t-b" text-anchor="middle">2</text>
+<path d="M334 242 Q375 216 414 242" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="375" y="220" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M416 258 Q375 284 336 258" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="375" y="292" class="t t-s t-b k-apl" text-anchor="middle">2μ</text>
+<circle cx="434" cy="250" r="20" class="c-red"/>
+<text x="434" y="255" class="t t-b" text-anchor="middle">3</text>
+<path d="M452 242 Q493 216 532 242" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="493" y="220" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M534 258 Q493 284 454 258" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="493" y="292" class="t t-s t-b k-apl" text-anchor="middle">2μ</text>
+<circle cx="552" cy="250" r="20" class="c-red"/>
+<text x="552" y="255" class="t t-b" text-anchor="middle">4</text>
+<path d="M570 242 Q611 216 650 242" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="611" y="220" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M652 258 Q611 284 572 258" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="611" y="292" class="t t-s t-b k-apl" text-anchor="middle">2μ</text>
+<circle cx="670" cy="250" r="20" class="c-red"/>
+<text x="670" y="255" class="t t-b" text-anchor="middle">5</text>
+<path d="M688 242 Q729 216 768 242" class="ln s-enl" marker-end="url(#s102-enl)" style="stroke-width:2"/>
+<text x="729" y="220" class="t t-s t-b k-enl" text-anchor="middle">λ</text>
+<path d="M770 258 Q729 284 690 258" class="ln s-apl" marker-end="url(#s102-apl)" style="stroke-width:2"/>
+<text x="729" y="292" class="t t-s t-b k-apl" text-anchor="middle">2μ</text>
+<circle cx="788" cy="250" r="20" class="c-red"/>
+<text x="788" y="255" class="t t-b" text-anchor="middle">6</text>
+<text x="20" y="322" class="t t-s t-b" text-anchor="start">Probabilidad de cada estado en M/M/1 con ρ = 0,8: π_n = (1 − ρ) ρ^n</text>
+<rect x="58" y="410" width="44" height="40" rx="3" class="c-red"/>
+<text x="80" y="405" class="t t-s t-b" text-anchor="middle">0,200</text>
+<text x="80" y="466" class="t t-s t-m" text-anchor="middle">n = 0</text>
+<rect x="176" y="418" width="44" height="32" rx="3" class="c-red"/>
+<text x="198" y="413" class="t t-s t-b" text-anchor="middle">0,160</text>
+<text x="198" y="466" class="t t-s t-m" text-anchor="middle">n = 1</text>
+<rect x="294" y="424.4" width="44" height="25.6" rx="3" class="c-red"/>
+<text x="316" y="419.4" class="t t-s t-b" text-anchor="middle">0,128</text>
+<text x="316" y="466" class="t t-s t-m" text-anchor="middle">n = 2</text>
+<rect x="412" y="429.52" width="44" height="20.48" rx="3" class="c-red"/>
+<text x="434" y="424.52" class="t t-s t-b" text-anchor="middle">0,102</text>
+<text x="434" y="466" class="t t-s t-m" text-anchor="middle">n = 3</text>
+<rect x="530" y="433.616" width="44" height="16.384" rx="3" class="c-red"/>
+<text x="552" y="428.616" class="t t-s t-b" text-anchor="middle">0,082</text>
+<text x="552" y="466" class="t t-s t-m" text-anchor="middle">n = 4</text>
+<rect x="648" y="436.893" width="44" height="13.1072" rx="3" class="c-red"/>
+<text x="670" y="431.893" class="t t-s t-b" text-anchor="middle">0,066</text>
+<text x="670" y="466" class="t t-s t-m" text-anchor="middle">n = 5</text>
+<rect x="766" y="439.514" width="44" height="10.4858" rx="3" class="c-red"/>
+<text x="788" y="434.514" class="t t-s t-b" text-anchor="middle">0,052</text>
+<text x="788" y="466" class="t t-s t-m" text-anchor="middle">n = 6</text>
+<line x1="40" y1="450" x2="840" y2="450" class="ln"/>
+<text x="20" y="348" class="t t-s t-m" text-anchor="start">Corte entre n y n + 1: λ π_n = μ π_(n+1)</text>
+<text x="20" y="366" class="t t-s t-m" text-anchor="start">P(5 o más camiones) = ρ^5 = 0,328</text>
+</svg></div><figcaption><b>Nacimiento y muerte.</b> Cada círculo es un estado (número de camiones en el sistema); la flecha verde es una llegada, a tasa <span class="math">\lambda</span>, y la rosa una salida. En M/M/1 la tasa de salida es siempre <span class="math">\mu</span>; en M/M/2 es <span class="math">\mu</span> con un camión y <span class="math">2\mu</span> desde dos, porque ya trabajan las dos cuadrillas. Abajo, las probabilidades de cada estado en M/M/1 con <span class="math">\rho = 0{,}8</span>: la cola vacía es el estado más probable, pero las probabilidades bajan despacio.</figcaption></figure><div class="prose"><p>La pregunta es qué fracción del tiempo pasa el sistema en cada estado, en régimen estable (<i>steady state</i>), <span class="math">\pi_n</span>. La respuesta sale de una idea de contabilidad: en el largo plazo, las veces que se cruza de <span class="math">n</span> a <span class="math">n + 1</span> y las veces que se cruza de vuelta deben igualarse.</p></div><div class="enunciado enunciado-teorema" id="c10-nm"><p class="enunciado-t"><b>Teorema 10.2</b> <span class="nombre">(distribución estacionaria de un proceso de nacimiento y muerte)</span></p><p>Si <span class="math">\sum_{n \ge 0} \prod_{i=1}^{n} \frac{\lambda_{i-1}}{\mu_i} &lt; \infty</span>, el proceso tiene distribución estacionaria</p><div class="math-display">\pi_n = \pi_0 \prod_{i=1}^{n} \frac{\lambda_{i-1}}{\mu_i}, \qquad \pi_0 = \Big(\sum_{n \ge 0} \prod_{i=1}^{n} \frac{\lambda_{i-1}}{\mu_i}\Big)^{-1}.</div><p>En particular, en una cola M/M/1 con <span class="math">\rho = \lambda / \mu &lt; 1</span>, <span class="math">\pi_n = (1 - \rho)\,\rho^{\,n}</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c10-nm">Teorema 10.2</a></summary><p>En régimen estable, el flujo de probabilidad que cruza hacia arriba la frontera entre los estados <span class="math">n - 1</span> y <span class="math">n</span> debe igualar el que cruza hacia abajo (si no, el sistema derivaría hacia un lado y no sería estable). Hacia arriba la tasa es <span class="math">\pi_{n-1}\lambda_{n-1}</span> (estar en <span class="math">n-1</span> y que llegue alguien) y hacia abajo, <span class="math">\pi_n \mu_n</span>. Entonces <span class="math">\pi_n \mu_n = \pi_{n-1} \lambda_{n-1}</span>, es decir, <span class="math">\pi_n = \pi_{n-1}\,\lambda_{n-1}/\mu_n</span>, y encadenando desde <span class="math">\pi_0</span> resulta el producto. Las probabilidades deben sumar 1, lo que fija <span class="math">\pi_0</span> y exige que la suma converja. En M/M/1 el producto vale <span class="math">\rho^n</span>, la suma es la serie geométrica <span class="math">1/(1 - \rho)</span>, que converge si y solo si <span class="math">\rho &lt; 1</span>, y <span class="math">\pi_0 = 1 - \rho</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>El resultado tiene una condición que cambia todo: si <span class="math">\rho \ge 1</span> la serie no converge y <b>no existe régimen estable</b>: la fila crece sin fin. Con <span class="math">\lambda = 4</span> y <span class="math">\mu = 5</span>, <span class="math">\rho = 0{,}8</span> y <span class="math">\pi_n = 0{,}2 \cdot 0{,}8^n</span>: el muelle está vacío el 20 % del tiempo y hay 5 o más camiones el <span class="math">0{,}8^5 = 32{,}8</span> % del tiempo. Un servidor al 80 %, que parece sobrado, pasa un tercio del tiempo con cinco camiones o más en el sistema.</p></div></section>
+<section><h2>La ley de Little: L = λW (con demostración intuitiva)</h2><div class="prose"><p>Tres promedios describen cualquier cola: <span class="math">L</span>, el número medio de camiones en el sistema; <span class="math">W</span>, el tiempo medio que un camión pasa en él, y <span class="math">\lambda</span>, la tasa de llegadas. La <b>ley de Little</b> (<i>Little's law</i>), demostrada por John Little en 1961, los une en una sola igualdad:</p><div class="math-display">L = \lambda\, W</div><p>Y lo asombroso es lo poco que supone: no importa cómo lleguen los camiones ni cómo se sirvan, cuántos servidores haya ni en qué orden se atienda. Vale para el sistema completo, para solo la fila (con <span class="math">L_q = \lambda\,W_q</span>) y para solo el servicio.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un restaurante tiene en promedio 30 comensales sentados y recibe 15 por hora. Cada uno se queda entonces, en promedio, 2 horas: <span class="math">30 = 15 \times 2</span>. No hace falta saber nada más del restaurante. Si la gerencia quiere que se queden una hora y mantiene las llegadas, el salón debe tener 15 comensales en promedio. La ley relaciona lo que se cuenta con una foto (cuántos hay) y lo que se mide con un cronómetro (cuánto se quedan).</p></div><div class="enunciado enunciado-teorema" id="c10-little"><p class="enunciado-t"><b>Teorema 10.3</b> <span class="nombre">(ley de Little)</span></p><p>En un sistema que llega a régimen estable, con <span class="math">\lambda</span> llegadas por unidad de tiempo en promedio, <span class="math">W</span> el tiempo medio de permanencia de un cliente y <span class="math">L</span> el número medio de clientes presentes, se cumple <span class="math">L = \lambda\,W</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c10-little">Teorema 10.3</a></summary><p>Demostración intuitiva (la rigurosa pide cuidar los límites). Mira el sistema durante un tiempo largo <span class="math">T</span> y sea <span class="math">A(t)</span> las llegadas acumuladas y <span class="math">D(t)</span> las salidas acumuladas hasta <span class="math">t</span>. El número de clientes presentes en <span class="math">t</span> es <span class="math">A(t) - D(t)</span>, la distancia vertical entre las dos escaleras. Calcula el <b>área</b> entre ellas de dos maneras. Cortada <b>en columnas</b> (un instante a la vez), es la suma de los clientes presentes en cada instante: <span class="math">\int_0^T (A - D)\,dt = L \cdot T</span>, por definición de promedio en el tiempo. Cortada <b>en filas</b> (un cliente a la vez), cada cliente aporta una franja horizontal de largo igual al tiempo que estuvo: el área es la suma de las permanencias, <span class="math">N \cdot W</span>, con <span class="math">N</span> los clientes que llegaron y <span class="math">W</span> su permanencia media. Entonces <span class="math">L \cdot T = N \cdot W</span>, y con <span class="math">\lambda = N/T</span> queda <span class="math">L = \lambda W</span>. Si el sistema empieza y termina vacío, la igualdad es exacta; en régimen estable y con <span class="math">T</span> grande, los clientes que quedan a medias en los bordes pesan cada vez menos. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><figure class="fig fig-esquema" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 880 413" style="min-width:760px" role="img" aria-label="La ley de Little con seis camiones en una hora. Las llegadas acumuladas A y las salidas acumuladas D son dos escaleras; la franja entre ellas, en cada instante, es el número de camiones en el sistema. Los camiones llegan a los minutos 5, 12, 18, 31, 36 y 48 y salen a los 15, 24, 36, 44, 54 y 61. La suma de sus permanencias, el área entre las escaleras, es 84 camión-minutos: promedio L = 84 / 65 = 1,29 camiones, tasa de llegada 6 / 65 por minuto y permanencia media W = 14 minutos, y se cumple L = lambda W." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s103-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s103-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s103-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s103-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s103-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s103-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LEY DE LITTLE: EL ÁREA ENTRE LLEGADAS Y SALIDAS</text>
+<line x1="70" y1="310" x2="710" y2="310" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="314" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="70" y1="268.333" x2="710" y2="268.333" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="272.333" class="t t-s t-m" text-anchor="end">1</text>
+<line x1="70" y1="226.667" x2="710" y2="226.667" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="230.667" class="t t-s t-m" text-anchor="end">2</text>
+<line x1="70" y1="185" x2="710" y2="185" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="189" class="t t-s t-m" text-anchor="end">3</text>
+<line x1="70" y1="143.333" x2="710" y2="143.333" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="147.333" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="70" y1="101.667" x2="710" y2="101.667" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="105.667" class="t t-s t-m" text-anchor="end">5</text>
+<line x1="70" y1="60" x2="710" y2="60" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="64" class="t t-s t-m" text-anchor="end">6</text>
+<text x="70" y="328" class="t t-s t-m" text-anchor="middle">0</text>
+<text x="168.462" y="328" class="t t-s t-m" text-anchor="middle">10</text>
+<text x="266.923" y="328" class="t t-s t-m" text-anchor="middle">20</text>
+<text x="365.385" y="328" class="t t-s t-m" text-anchor="middle">30</text>
+<text x="463.846" y="328" class="t t-s t-m" text-anchor="middle">40</text>
+<text x="562.308" y="328" class="t t-s t-m" text-anchor="middle">50</text>
+<text x="660.769" y="328" class="t t-s t-m" text-anchor="middle">60</text>
+<text x="390" y="348" class="t t-s t-m" text-anchor="middle">minutos</text>
+<rect x="119.231" y="268.333" width="98.4615" height="41.6667" rx="0" class="c-red" style="opacity:.55"/>
+<text x="168.462" y="293.167" class="t t-s t-b" text-anchor="middle">10 min</text>
+<rect x="188.154" y="226.667" width="118.154" height="41.6667" rx="0" class="c-red" style="opacity:.55"/>
+<text x="247.231" y="251.5" class="t t-s t-b" text-anchor="middle">12 min</text>
+<rect x="247.231" y="185" width="177.231" height="41.6667" rx="0" class="c-red" style="opacity:.55"/>
+<text x="335.846" y="209.833" class="t t-s t-b" text-anchor="middle">18 min</text>
+<rect x="375.231" y="143.333" width="128" height="41.6667" rx="0" class="c-red" style="opacity:.55"/>
+<text x="439.231" y="168.167" class="t t-s t-b" text-anchor="middle">13 min</text>
+<rect x="424.462" y="101.667" width="177.231" height="41.6667" rx="0" class="c-red" style="opacity:.55"/>
+<text x="513.077" y="126.5" class="t t-s t-b" text-anchor="middle">18 min</text>
+<rect x="542.615" y="60" width="128" height="41.6667" rx="0" class="c-red" style="opacity:.55"/>
+<text x="606.615" y="84.8333" class="t t-s t-b" text-anchor="middle">13 min</text>
+<path d="M70.0 310.0 L119.23076923076923 310.0 L119.23076923076923 268.3333333333333 L188.15384615384616 268.3333333333333 L188.15384615384616 226.66666666666669 L247.23076923076923 226.66666666666669 L247.23076923076923 185.0 L375.2307692307692 185.0 L375.2307692307692 143.33333333333334 L424.46153846153845 143.33333333333334 L424.46153846153845 101.66666666666669 L542.6153846153846 101.66666666666669 L542.6153846153846 60.0 L710.0 60.0" class="ln s-enl" style="stroke-width:3"/>
+<path d="M70.0 310.0 L217.6923076923077 310.0 L217.6923076923077 268.3333333333333 L306.3076923076923 268.3333333333333 L306.3076923076923 226.66666666666669 L424.46153846153845 226.66666666666669 L424.46153846153845 185.0 L503.2307692307693 185.0 L503.2307692307693 143.33333333333334 L601.6923076923077 143.33333333333334 L601.6923076923077 101.66666666666669 L670.6153846153846 101.66666666666669 L670.6153846153846 60.0 L710.0 60.0" class="ln s-apl" style="stroke-width:3"/>
+<rect x="724" y="70" width="140" height="236" rx="8" class="caja"/>
+<line x1="734" y1="92" x2="760" y2="92" class="ln s-enl" style="stroke-width:3"/>
+<text x="766" y="96" class="t t-s" text-anchor="start">A(t): llegadas</text>
+<line x1="734" y1="112" x2="760" y2="112" class="ln s-apl" style="stroke-width:3"/>
+<text x="766" y="116" class="t t-s" text-anchor="start">D(t): salidas</text>
+<text x="794" y="146" class="t t-s t-b" text-anchor="middle">Suma de las</text>
+<text x="794" y="162" class="t t-s t-b" text-anchor="middle">permanencias:</text>
+<text x="794" y="184" class="t t-s" text-anchor="middle">84 camión-min</text>
+<text x="794" y="214" class="t t-s" text-anchor="middle">÷ 65 min = L</text>
+<text x="794" y="230" class="t t-s t-b" text-anchor="middle">= 1,29 camiones</text>
+<text x="794" y="260" class="t t-s t-m" text-anchor="middle">6/65 · 14 = 1,29</text>
+<text x="794" y="276" class="t t-s t-m" text-anchor="middle">(λ · W)</text>
+<text x="20" y="372" class="t t-s t-m" text-anchor="start">Área entre las escaleras = Σ (permanencia de cada camión) = 84 camión-minutos. Dividida entre el tiempo, 65 min, da el número medio en el sistema, L.</text>
+<text x="20" y="393" class="t t-s t-m" text-anchor="start">Dividida entre el número de camiones, 6, da la permanencia media, W = 14 min. Con λ = 6/65 camiones por minuto: L = λ W.</text>
+</svg></div><figcaption><b>La ley de Little con seis camiones.</b> Las escaleras son las llegadas acumuladas <span class="math">A</span> (verde) y las salidas acumuladas <span class="math">D</span> (rosa) durante 65 minutos. Cada franja azul es un camión, con el tiempo que pasó en el sistema; su suma es el área entre las escaleras: 84 camión-minutos. Entre 65 minutos da <span class="math">L = 1{,}29</span> camiones; entre 6 camiones da <span class="math">W = 14</span> minutos; y <span class="math">6/65 \times 14 = 1{,}29</span>.</figcaption></figure><div class="prose"><p>En el muelle con una cuadrilla, <span class="math">\lambda = 4</span> por hora y <span class="math">W = 1</span> hora (60 minutos): <span class="math">L = 4 \times 1 = 4</span> camiones en el sistema. Los que esperan en la fila son <span class="math">L_q = \lambda W_q = 4 \times 0{,}8 = 3{,}2</span> (la espera media es de 48 minutos, 0,8 horas). La diferencia <span class="math">L - L_q = 0{,}8 = \rho</span> es el número medio de cuadrillas ocupadas: el 80 % del tiempo hay un camión cargando. La misma ley, con otros nombres, sirve para el tiempo de entrega de una línea de producción (el inventario en proceso es la tasa de producción por el tiempo en la planta), para los pedidos pendientes de una cola de trabajos en un sistema y, en computación, para los accesos a memoria en vuelo: en <a href="https://aaramirez.github.io/computacion-paralela/03-memoria-y-localidad.html" target="_blank" rel="noopener">La jerarquía de memoria</a>, de Computación paralela, se usa para decir cuántos pedidos hay que tener a la vez para llenar el ancho de banda.</p></div></section>
+<section><h2>M/M/1 y M/M/c: utilización, espera media y probabilidad de esperar</h2><div class="prose"><p>Las fórmulas de las colas más simples salen del teorema de nacimiento y muerte. Para <b>M/M/1</b>, con <span class="math">\rho = \lambda/\mu &lt; 1</span> (la <b>utilización</b>, <i>utilization</i>: la fracción del tiempo que la cuadrilla está ocupada):</p><div class="math-display">L = \frac{\rho}{1 - \rho}, \qquad L_q = \frac{\rho^2}{1 - \rho}, \qquad W = \frac{1}{\mu - \lambda}, \qquad W_q = \frac{\rho}{\mu - \lambda}, \qquad P(\text{esperar}) = \rho</div><p>Con <span class="math">\lambda = 4</span> y <span class="math">\mu = 5</span>: <span class="math">\rho = 0{,}8</span>, <span class="math">L = 4</span>, <span class="math">L_q = 3{,}2</span>, <span class="math">W = 1</span> hora = <b>60 minutos</b> y <span class="math">W_q = 0{,}8</span> horas = <b>48 minutos</b>. El 80 % de los camiones espera algo.</p><p>Lo que importa de las fórmulas es la forma: el denominador <span class="math">1 - \rho</span> <b>se acerca a cero</b> cuando <span class="math">\rho</span> se acerca a 1, y la espera no crece en proporción sino de forma explosiva:</p><div class="tbl"><table><thead><tr><th>Utilización ρ</th><th>λ (camiones/h)</th><th>Espera en fila Wq</th><th>Permanencia W</th><th>En el sistema L</th></tr></thead><tbody><tr><td>0,5</td><td>2,5</td><td>12 min</td><td>24 min</td><td>1,0</td></tr><tr><td>0,7</td><td>3,5</td><td>28 min</td><td>40 min</td><td>2,3</td></tr><tr><td>0,8</td><td>4,0</td><td>48 min</td><td>60 min</td><td>4,0</td></tr><tr><td>0,9</td><td>4,5</td><td>108 min</td><td>120 min</td><td>9,0</td></tr><tr><td>0,95</td><td>4,75</td><td>228 min</td><td>240 min</td><td>19,0</td></tr><tr><td>0,98</td><td>4,9</td><td>588 min</td><td>600 min</td><td>49,0</td></tr><tr><td>0,99</td><td>4,95</td><td>1.188 min</td><td>1.200 min</td><td>99,0</td></tr></tbody></table></div><p>Pasar de 4 a 4,5 llegadas por hora (un 12,5 % más de camiones) más que duplica la espera: de 48 a 108 minutos. Y de 4,5 a 4,9 (un 9 % más) la multiplica por más de cinco. Es una <b>curva en forma de palo de hockey</b>: tranquila hasta cerca de 0,7 y casi vertical después. La razón es intuitiva: cuando el servidor casi nunca descansa, una racha de llegadas seguidas no se puede absorber con los ratos libres posteriores, porque casi no hay.</p></div><figure class="fig fig-comparacion" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 0 880 473" style="min-width:760px" role="img" aria-label="Espera media en cola en minutos contra la utilización de las cuadrillas, con tasa de servicio de 5 camiones por hora por cuadrilla. Con una cuadrilla la espera es 12 minutos con utilización 0,5, 48 con 0,8, 108 con 0,9, 228 con 0,95 y 588 con 0,98. Con dos y con tres cuadrillas las curvas están más abajo y se disparan más cerca de 1: la utilización 0,8 con dos cuadrillas da 21,3 minutos y con tres, 12,9." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s104-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s104-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s104-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s104-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s104-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s104-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA ESPERA SE DISPARA CERCA DEL 100 % DE UTILIZACIÓN</text>
+<line x1="90" y1="366" x2="730" y2="366" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="370" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="90" y1="314.333" x2="730" y2="314.333" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="318.333" class="t t-s t-m" text-anchor="end">100</text>
+<line x1="90" y1="262.667" x2="730" y2="262.667" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="266.667" class="t t-s t-m" text-anchor="end">200</text>
+<line x1="90" y1="211" x2="730" y2="211" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="215" class="t t-s t-m" text-anchor="end">300</text>
+<line x1="90" y1="159.333" x2="730" y2="159.333" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="163.333" class="t t-s t-m" text-anchor="end">400</text>
+<line x1="90" y1="107.667" x2="730" y2="107.667" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="111.667" class="t t-s t-m" text-anchor="end">500</text>
+<line x1="90" y1="56" x2="730" y2="56" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="60" class="t t-s t-m" text-anchor="end">600</text>
+<text x="90" y="384" class="t t-s t-m" text-anchor="middle">0,0</text>
+<text x="218" y="384" class="t t-s t-m" text-anchor="middle">0,2</text>
+<text x="346" y="384" class="t t-s t-m" text-anchor="middle">0,4</text>
+<text x="474" y="384" class="t t-s t-m" text-anchor="middle">0,6</text>
+<text x="602" y="384" class="t t-s t-m" text-anchor="middle">0,8</text>
+<text x="730" y="384" class="t t-s t-m" text-anchor="middle">1,0</text>
+<text x="410" y="406" class="t t-s t-m" text-anchor="middle">utilización ρ = λ / (c μ)</text>
+<text x="30" y="68" class="t t-s t-m" text-anchor="start">min</text>
+<path d="M102.8 365.9 L106.0 365.8 L109.2 365.8 L112.4 365.8 L115.6 365.7 L118.8 365.7 L122.0 365.7 L125.2 365.6 L128.4 365.6 L131.6 365.6 L134.8 365.5 L138.0 365.5 L141.2 365.5 L144.4 365.4 L147.6 365.4 L150.8 365.3 L154.0 365.3 L157.2 365.3 L160.4 365.2 L163.6 365.2 L166.8 365.2 L170.0 365.1 L173.2 365.1 L176.4 365.0 L179.6 365.0 L182.8 364.9 L186.0 364.9 L189.2 364.9 L192.4 364.8 L195.6 364.8 L198.8 364.7 L202.0 364.7 L205.2 364.6 L208.4 364.6 L211.6 364.5 L214.8 364.5 L218.0 364.4 L221.2 364.4 L224.4 364.4 L227.6 364.3 L230.8 364.3 L234.0 364.2 L237.2 364.1 L240.4 364.1 L243.6 364.0 L246.8 364.0 L250.0 363.9 L253.2 363.9 L256.4 363.8 L259.6 363.8 L262.8 363.7 L266.0 363.6 L269.2 363.6 L272.4 363.5 L275.6 363.5 L278.8 363.4 L282.0 363.3 L285.2 363.3 L288.4 363.2 L291.6 363.1 L294.8 363.1 L298.0 363.0 L301.2 362.9 L304.4 362.9 L307.6 362.8 L310.8 362.7 L314.0 362.7 L317.2 362.6 L320.4 362.5 L323.6 362.4 L326.8 362.4 L330.0 362.3 L333.2 362.2 L336.4 362.1 L339.6 362.0 L342.8 362.0 L346.0 361.9 L349.2 361.8 L352.4 361.7 L355.6 361.6 L358.8 361.5 L362.0 361.4 L365.2 361.3 L368.4 361.2 L371.6 361.1 L374.8 361.0 L378.0 360.9 L381.2 360.8 L384.4 360.7 L387.6 360.6 L390.8 360.5 L394.0 360.4 L397.2 360.3 L400.4 360.2 L403.6 360.0 L406.8 359.9 L410.0 359.8 L413.2 359.7 L416.4 359.5 L419.6 359.4 L422.8 359.3 L426.0 359.1 L429.2 359.0 L432.4 358.9 L435.6 358.7 L438.8 358.6 L442.0 358.4 L445.2 358.3 L448.4 358.1 L451.6 357.9 L454.8 357.8 L458.0 357.6 L461.2 357.4 L464.4 357.3 L467.6 357.1 L470.8 356.9 L474.0 356.7 L477.2 356.5 L480.4 356.3 L483.6 356.1 L486.8 355.9 L490.0 355.7 L493.2 355.4 L496.4 355.2 L499.6 355.0 L502.8 354.7 L506.0 354.5 L509.2 354.2 L512.4 354.0 L515.6 353.7 L518.8 353.4 L522.0 353.1 L525.2 352.8 L528.4 352.5 L531.6 352.2 L534.8 351.9 L538.0 351.5 L541.2 351.2 L544.4 350.8 L547.6 350.4 L550.8 350.1 L554.0 349.7 L557.2 349.2 L560.4 348.8 L563.6 348.4 L566.8 347.9 L570.0 347.4 L573.2 346.9 L576.4 346.4 L579.6 345.8 L582.8 345.2 L586.0 344.6 L589.2 344.0 L592.4 343.4 L595.6 342.7 L598.8 342.0 L602.0 341.2 L605.2 340.4 L608.4 339.6 L611.6 338.7 L614.8 337.8 L618.0 336.8 L621.2 335.7 L624.4 334.6 L627.6 333.4 L630.8 332.2 L634.0 330.9 L637.2 329.4 L640.4 327.9 L643.6 326.3 L646.8 324.5 L650.0 322.6 L653.2 320.5 L656.4 318.3 L659.6 315.8 L662.8 313.2 L666.0 310.2 L669.2 306.9 L672.4 303.3 L675.6 299.3 L678.8 294.7 L682.0 289.5 L685.2 283.6 L688.4 276.8 L691.6 268.9 L694.8 259.5 L698.0 248.2 L701.2 234.4 L704.4 217.2 L707.6 195.1 L710.8 165.5 L714.0 124.2 L717.2 62.2" class="ln s-apl" style="stroke-width:3"/>
+<path d="M102.8 366.0 L106.0 366.0 L109.2 366.0 L112.4 366.0 L115.6 366.0 L118.8 366.0 L122.0 366.0 L125.2 366.0 L128.4 366.0 L131.6 366.0 L134.8 366.0 L138.0 366.0 L141.2 366.0 L144.4 366.0 L147.6 365.9 L150.8 365.9 L154.0 365.9 L157.2 365.9 L160.4 365.9 L163.6 365.9 L166.8 365.9 L170.0 365.9 L173.2 365.9 L176.4 365.9 L179.6 365.9 L182.8 365.9 L186.0 365.9 L189.2 365.8 L192.4 365.8 L195.6 365.8 L198.8 365.8 L202.0 365.8 L205.2 365.8 L208.4 365.8 L211.6 365.8 L214.8 365.8 L218.0 365.7 L221.2 365.7 L224.4 365.7 L227.6 365.7 L230.8 365.7 L234.0 365.7 L237.2 365.7 L240.4 365.6 L243.6 365.6 L246.8 365.6 L250.0 365.6 L253.2 365.6 L256.4 365.6 L259.6 365.5 L262.8 365.5 L266.0 365.5 L269.2 365.5 L272.4 365.5 L275.6 365.4 L278.8 365.4 L282.0 365.4 L285.2 365.4 L288.4 365.3 L291.6 365.3 L294.8 365.3 L298.0 365.3 L301.2 365.2 L304.4 365.2 L307.6 365.2 L310.8 365.2 L314.0 365.1 L317.2 365.1 L320.4 365.1 L323.6 365.0 L326.8 365.0 L330.0 365.0 L333.2 365.0 L336.4 364.9 L339.6 364.9 L342.8 364.9 L346.0 364.8 L349.2 364.8 L352.4 364.7 L355.6 364.7 L358.8 364.7 L362.0 364.6 L365.2 364.6 L368.4 364.6 L371.6 364.5 L374.8 364.5 L378.0 364.4 L381.2 364.4 L384.4 364.3 L387.6 364.3 L390.8 364.2 L394.0 364.2 L397.2 364.1 L400.4 364.1 L403.6 364.0 L406.8 364.0 L410.0 363.9 L413.2 363.9 L416.4 363.8 L419.6 363.8 L422.8 363.7 L426.0 363.6 L429.2 363.6 L432.4 363.5 L435.6 363.4 L438.8 363.4 L442.0 363.3 L445.2 363.2 L448.4 363.2 L451.6 363.1 L454.8 363.0 L458.0 362.9 L461.2 362.9 L464.4 362.8 L467.6 362.7 L470.8 362.6 L474.0 362.5 L477.2 362.4 L480.4 362.3 L483.6 362.2 L486.8 362.1 L490.0 362.0 L493.2 361.9 L496.4 361.8 L499.6 361.7 L502.8 361.6 L506.0 361.5 L509.2 361.3 L512.4 361.2 L515.6 361.1 L518.8 360.9 L522.0 360.8 L525.2 360.7 L528.4 360.5 L531.6 360.4 L534.8 360.2 L538.0 360.0 L541.2 359.9 L544.4 359.7 L547.6 359.5 L550.8 359.3 L554.0 359.1 L557.2 358.9 L560.4 358.7 L563.6 358.5 L566.8 358.3 L570.0 358.0 L573.2 357.8 L576.4 357.5 L579.6 357.3 L582.8 357.0 L586.0 356.7 L589.2 356.4 L592.4 356.0 L595.6 355.7 L598.8 355.4 L602.0 355.0 L605.2 354.6 L608.4 354.2 L611.6 353.7 L614.8 353.3 L618.0 352.8 L621.2 352.3 L624.4 351.7 L627.6 351.1 L630.8 350.5 L634.0 349.9 L637.2 349.1 L640.4 348.4 L643.6 347.6 L646.8 346.7 L650.0 345.7 L653.2 344.7 L656.4 343.6 L659.6 342.4 L662.8 341.0 L666.0 339.6 L669.2 337.9 L672.4 336.1 L675.6 334.1 L678.8 331.8 L682.0 329.3 L685.2 326.3 L688.4 322.9 L691.6 318.9 L694.8 314.2 L698.0 308.6 L701.2 301.7 L704.4 293.1 L707.6 282.1 L710.8 267.3 L714.0 246.6 L717.2 215.6" class="ln s-tra" style="stroke-width:3"/>
+<path d="M102.8 366.0 L106.0 366.0 L109.2 366.0 L112.4 366.0 L115.6 366.0 L118.8 366.0 L122.0 366.0 L125.2 366.0 L128.4 366.0 L131.6 366.0 L134.8 366.0 L138.0 366.0 L141.2 366.0 L144.4 366.0 L147.6 366.0 L150.8 366.0 L154.0 366.0 L157.2 366.0 L160.4 366.0 L163.6 366.0 L166.8 366.0 L170.0 366.0 L173.2 366.0 L176.4 366.0 L179.6 366.0 L182.8 366.0 L186.0 366.0 L189.2 366.0 L192.4 366.0 L195.6 366.0 L198.8 366.0 L202.0 366.0 L205.2 366.0 L208.4 365.9 L211.6 365.9 L214.8 365.9 L218.0 365.9 L221.2 365.9 L224.4 365.9 L227.6 365.9 L230.8 365.9 L234.0 365.9 L237.2 365.9 L240.4 365.9 L243.6 365.9 L246.8 365.9 L250.0 365.9 L253.2 365.9 L256.4 365.9 L259.6 365.9 L262.8 365.8 L266.0 365.8 L269.2 365.8 L272.4 365.8 L275.6 365.8 L278.8 365.8 L282.0 365.8 L285.2 365.8 L288.4 365.8 L291.6 365.8 L294.8 365.8 L298.0 365.7 L301.2 365.7 L304.4 365.7 L307.6 365.7 L310.8 365.7 L314.0 365.7 L317.2 365.7 L320.4 365.6 L323.6 365.6 L326.8 365.6 L330.0 365.6 L333.2 365.6 L336.4 365.6 L339.6 365.5 L342.8 365.5 L346.0 365.5 L349.2 365.5 L352.4 365.5 L355.6 365.5 L358.8 365.4 L362.0 365.4 L365.2 365.4 L368.4 365.4 L371.6 365.3 L374.8 365.3 L378.0 365.3 L381.2 365.3 L384.4 365.3 L387.6 365.2 L390.8 365.2 L394.0 365.2 L397.2 365.1 L400.4 365.1 L403.6 365.1 L406.8 365.1 L410.0 365.0 L413.2 365.0 L416.4 365.0 L419.6 364.9 L422.8 364.9 L426.0 364.8 L429.2 364.8 L432.4 364.8 L435.6 364.7 L438.8 364.7 L442.0 364.7 L445.2 364.6 L448.4 364.6 L451.6 364.5 L454.8 364.5 L458.0 364.4 L461.2 364.4 L464.4 364.3 L467.6 364.3 L470.8 364.2 L474.0 364.2 L477.2 364.1 L480.4 364.1 L483.6 364.0 L486.8 363.9 L490.0 363.9 L493.2 363.8 L496.4 363.7 L499.6 363.7 L502.8 363.6 L506.0 363.5 L509.2 363.4 L512.4 363.4 L515.6 363.3 L518.8 363.2 L522.0 363.1 L525.2 363.0 L528.4 362.9 L531.6 362.8 L534.8 362.7 L538.0 362.6 L541.2 362.5 L544.4 362.4 L547.6 362.3 L550.8 362.1 L554.0 362.0 L557.2 361.9 L560.4 361.8 L563.6 361.6 L566.8 361.5 L570.0 361.3 L573.2 361.1 L576.4 361.0 L579.6 360.8 L582.8 360.6 L586.0 360.4 L589.2 360.2 L592.4 360.0 L595.6 359.8 L598.8 359.6 L602.0 359.3 L605.2 359.1 L608.4 358.8 L611.6 358.5 L614.8 358.2 L618.0 357.9 L621.2 357.5 L624.4 357.2 L627.6 356.8 L630.8 356.4 L634.0 355.9 L637.2 355.5 L640.4 355.0 L643.6 354.4 L646.8 353.8 L650.0 353.2 L653.2 352.5 L656.4 351.8 L659.6 351.0 L662.8 350.1 L666.0 349.1 L669.2 348.0 L672.4 346.8 L675.6 345.5 L678.8 344.0 L682.0 342.3 L685.2 340.3 L688.4 338.0 L691.6 335.4 L694.8 332.3 L698.0 328.5 L701.2 323.9 L704.4 318.2 L707.6 310.8 L710.8 301.0 L714.0 287.2 L717.2 266.5" class="ln s-enl" style="stroke-width:3"/>
+<circle cx="410" cy="359.8" r="5" class="c-apl"/>
+<text x="414" y="347.8" class="t t-s t-b k-apl" text-anchor="start">ρ = 0,5: 12 min</text>
+<circle cx="602" cy="341.2" r="5" class="c-apl"/>
+<text x="590" y="337.2" class="t t-s t-b k-apl" text-anchor="end">ρ = 0,80: 48 min</text>
+<circle cx="666" cy="310.2" r="5" class="c-apl"/>
+<text x="654" y="306.2" class="t t-s t-b k-apl" text-anchor="end">ρ = 0,90: 108 min</text>
+<circle cx="698" cy="248.2" r="5" class="c-apl"/>
+<text x="686" y="244.2" class="t t-s t-b k-apl" text-anchor="end">ρ = 0,95: 228 min</text>
+<circle cx="717.2" cy="62.2" r="5" class="c-apl"/>
+<text x="705.2" y="58.2" class="t t-s t-b k-apl" text-anchor="end">ρ = 0,98: 588 min</text>
+<circle cx="602" cy="354.978" r="5" class="c-tra"/>
+<circle cx="602" cy="359.312" r="5" class="c-enl"/>
+<rect x="340" y="206" width="230" height="62" rx="8" class="caja"/>
+<text x="352" y="226" class="t t-s t-b" text-anchor="start">Con ρ = 0,8 (puntos):</text>
+<text x="352" y="243" class="t t-s" text-anchor="start">1 cuadrilla 48 · 2 cuadrillas 21,3</text>
+<text x="352" y="259" class="t t-s" text-anchor="start">· 3 cuadrillas 12,9 min</text>
+<rect x="114" y="64" width="200" height="74" rx="8" class="caja"/>
+<line x1="126" y1="84" x2="156" y2="84" class="ln s-apl" style="stroke-width:3"/>
+<text x="164" y="88" class="t t-s" text-anchor="start">1 cuadrilla</text>
+<line x1="126" y1="104" x2="156" y2="104" class="ln s-tra" style="stroke-width:3"/>
+<text x="164" y="108" class="t t-s" text-anchor="start">2 cuadrillas</text>
+<line x1="126" y1="124" x2="156" y2="124" class="ln s-enl" style="stroke-width:3"/>
+<text x="164" y="128" class="t t-s" text-anchor="start">3 cuadrillas</text>
+<text x="20" y="432" class="t t-s t-m" text-anchor="start">μ = 5 camiones por hora por cuadrilla. Con una cuadrilla, de ρ = 0,8 a 0,9 la espera se multiplica por 2,25; de 0,9 a 0,98, por 5,4.</text>
+<text x="20" y="453" class="t t-s t-m" text-anchor="start">Más cuadrillas desplazan el «codo» hacia la derecha: con el mismo ρ la espera es mucho menor, pero la espera igual se dispara al acercarse a 1.</text>
+</svg></div><figcaption><b>La espera se dispara cerca del 100 %.</b> Espera media en la fila contra utilización, con <span class="math">\mu = 5</span> por hora por cuadrilla, para una, dos y tres cuadrillas. Con una cuadrilla: 12 minutos con <span class="math">\rho = 0{,}5</span>, 48 con 0,8, 108 con 0,9 y 588 con 0,98. Con más cuadrillas, la curva se desplaza hacia abajo, pero igual se dispara cerca de 1.</figcaption></figure><div class="lab" id="10-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Acerca la utilización a 1 y mira cómo la espera media se dispara</h3></div><p class="hint">Con una cuadrilla, pulsa ρ = 0,8, 0,9 y 0,98: la espera es 48, 108 y 588 minutos. Cambia a dos y tres cuadrillas con el mismo ρ y mira la espera. Después arrastra el deslizador de 0,5 a 0,99 con un solo servidor y busca el «codo» de la curva.</p><style>
+[id="10-lab-2"] .p10b-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="10-lab-2"] .p10b-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="10-lab-2"] .p10b-svg text.p10b-b{fill:var(--ink);font-weight:700;font-size:12px}
+[id="10-lab-2"] .p10b-sw{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:3px}
+</style>
+<div class="ctls">
+  <label class="ctl">Utilización, ρ = λ / (c μ) <output id="p10b-r-o">0,80</output><input id="p10b-r" type="range" min="0.1" max="0.99" step="0.01" value="0.8"></label>
+  <label class="ctl">Cuadrillas, c (μ = 5 camiones por hora cada una) <output id="p10b-c-o">1</output><input id="p10b-c" type="range" min="1" max="3" step="1" value="1"></label>
+</div>
+<div class="btns" role="group" aria-label="Utilizaciones de referencia">
+  <button type="button" data-r="0.5">ρ = 0,5</button>
+  <button type="button" data-r="0.8">ρ = 0,8</button>
+  <button type="button" data-r="0.9">ρ = 0,9</button>
+  <button type="button" data-r="0.95">ρ = 0,95</button>
+  <button type="button" data-r="0.98">ρ = 0,98</button>
+</div>
+<svg class="p10b-svg" id="p10b-svg" viewBox="0 0 700 320" role="img" aria-label="Espera media en cola, en minutos, contra la utilización de las cuadrillas, para una, dos y tres cuadrillas; un punto marca la utilización elegida y una barra muestra la espera"></svg>
+<div class="legend">
+  <span><i class="p10b-sw" style="background:var(--c-apl)"></i>1 cuadrilla</span>
+  <span><i class="p10b-sw" style="background:var(--c-tra)"></i>2 cuadrillas</span>
+  <span><i class="p10b-sw" style="background:var(--c-enl)"></i>3 cuadrillas</span>
+</div>
+<div class="readout texto" id="p10b-out" aria-live="polite"></div>
+<p class="hint">Con μ = 5 por hora por cuadrilla, λ = ρ · c · 5. Para una cuadrilla (M/M/1), Wq = ρ / (μ (1 − ρ)); para c cuadrillas, Wq = P(esperar) / (c μ − λ) con la fórmula C de Erlang. El eje vertical llega a 600 minutos; las curvas que pasan de ahí se cortan.</p></div><div class="prose"><p>Con varias cuadrillas, el modelo es <b>M/M/c</b> y las fórmulas se apoyan en <span class="math">a = \lambda/\mu</span>, la <b>carga ofrecida</b> (<i>offered load</i>): cuántas cuadrillas haría falta tener ocupadas todo el tiempo. Para que haya régimen estable se necesita <span class="math">a &lt; c</span>, y la utilización es <span class="math">\rho = a / c</span>. La probabilidad de que un camión que llega <b>tenga que esperar</b> (porque las <span class="math">c</span> cuadrillas están ocupadas) es la <b>fórmula C de Erlang</b> (<i>Erlang C</i>, que se ve más abajo):</p><div class="math-display">P(\text{esperar}) = \frac{\dfrac{a^c}{c!\,(1 - \rho)}}{\displaystyle\sum_{k=0}^{c-1} \frac{a^k}{k!} + \frac{a^c}{c!\,(1 - \rho)}}, \qquad L_q = P(\text{esperar})\,\frac{\rho}{1 - \rho}, \qquad W_q = \frac{L_q}{\lambda}</div><p>Con <span class="math">\lambda = 8</span> camiones por hora (el pico de las 9:00), <span class="math">\mu = 5</span>:</p><div class="tbl"><table><thead><tr><th>Cuadrillas c</th><th>Utilización ρ</th><th>P(esperar)</th><th>Wq</th><th>W</th><th>L</th></tr></thead><tbody><tr><td>1</td><td>1,6</td><td>—</td><td>no hay régimen estable</td><td></td><td></td></tr><tr><td>2</td><td>0,80</td><td>0,711</td><td>21,3 min</td><td>33,3 min</td><td>4,44</td></tr><tr><td>3</td><td>0,53</td><td>0,274</td><td>2,3 min</td><td>14,3 min</td><td>1,91</td></tr><tr><td>4</td><td>0,40</td><td>0,091</td><td>0,5 min</td><td>12,5 min</td><td>1,66</td></tr></tbody></table></div><p>Pasar de dos a tres cuadrillas baja la espera de 21,3 a 2,3 minutos: casi diez veces menos con un 50 % más de personal. Y de tres a cuatro ahorra solo 1,8 minutos. Los dos extremos tienen sentido: con pocas cuadrillas, cada una agregada rescata mucha espera; con muchas, se compra tiempo libre.</p><p>Un efecto que sorprende es la <b>economía de escala</b>. Si el muelle se dividiera en dos filas separadas, una por cuadrilla, cada una con <span class="math">\lambda = 4</span>, cada camión esperaría 48 minutos (dos M/M/1). Con una sola fila y las dos cuadrillas atendiendo al primero que se libere, con <span class="math">\lambda = 8</span>, la espera es de 21,3 minutos: la misma utilización (0,8) con menos de la mitad de espera. Una cuadrilla que queda libre ya no se desperdicia mientras en la otra fila hay camiones. Por eso los bancos, los aeropuertos y los centros de atención usan una sola fila para varios servidores.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Calcula con Python la espera del muelle para una, dos y tres cuadrillas y los turnos del día</h3></div><p>Vas a escribir las fórmulas de M/M/c con la biblioteca estándar de Python y a reproducir las cifras de la sección: la espera con una cuadrilla (48, 108 y 588 minutos), con dos y con tres, y el número de cuadrillas por hora que cumple una espera media de 10 minutos (los turnos del día, que se explican en la sección siguiente). No instala ninguna biblioteca, pero sí crea una carpeta <code>operaciones</code>, un entorno virtual y el archivo <code>muelle.py</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda esto como <code>muelle.py</code> dentro de <code>operaciones</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import math</span>
+<span class="ln"></span>
+<span class="ln">MU = 5            # camiones que una cuadrilla atiende por hora</span>
+<span class="ln">META = 10         # espera media máxima, en minutos</span>
+<span class="ln">COSTO_HORA = 25   # USD por cuadrilla-hora</span>
+<span class="ln">LLEGADAS = [2, 4, 6, 8, 9, 7, 5, 6, 8, 7, 4, 2]   # camiones por hora, de 6:00 a 18:00</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def erlang_c(lam, mu, c):</span>
+<span class="ln">    """Cola M/M/c: devuelve (probabilidad de esperar, espera media en minutos) o None si no es estable."""</span>
+<span class="ln">    a = lam / mu                      # carga ofrecida, en cuadrillas</span>
+<span class="ln">    if a &gt;= c:</span>
+<span class="ln">        return None</span>
+<span class="ln">    suma = sum(a**k / math.factorial(k) for k in range(c))</span>
+<span class="ln">    ultimo = a**c / math.factorial(c) * c / (c - a)</span>
+<span class="ln">    p_esperar = ultimo / (suma + ultimo)</span>
+<span class="ln">    espera_h = p_esperar / (c * mu - lam)</span>
+<span class="ln">    return p_esperar, espera_h * 60</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">print("Una cuadrilla, mu = 5 por hora")</span>
+<span class="ln">for lam in (4, 4.5, 4.9):</span>
+<span class="ln">    p, wq = erlang_c(lam, MU, 1)</span>
+<span class="ln">    print(f"  lambda = {lam}: utilización {lam / MU:.2f}, espera media {wq:.1f} min")</span>
+<span class="ln">for c in (2, 3):</span>
+<span class="ln">    p, wq = erlang_c(8, MU, c)</span>
+<span class="ln">    print(f"Con lambda = 8 y {c} cuadrillas: P(esperar) = {p:.3f}, espera media {wq:.1f} min")</span>
+<span class="ln"></span>
+<span class="ln">print("\nTurnos del día")</span>
+<span class="ln">total = 0</span>
+<span class="ln">for hora, lam in enumerate(LLEGADAS, start=6):</span>
+<span class="ln">    c = 1</span>
+<span class="ln">    while (r := erlang_c(lam, MU, c)) is None or r[1] &gt; META:</span>
+<span class="ln">        c += 1</span>
+<span class="ln">    total += c</span>
+<span class="ln">    print(f"  {hora}:00  llegan {lam} por hora -&gt; {c} cuadrilla(s), espera {r[1]:.1f} min")</span>
+<span class="ln">print(f"{total} cuadrilla-horas = {total * COSTO_HORA} USD por día")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 37 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python muelle.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara las tres primeras líneas con la tabla del capítulo: 48, 108 y 588 minutos.</span></li><li><span>Cambia <code>META</code> a 5 y a 20 y mira cómo cambian las cuadrillas por hora y el costo del día.</span></li><li><span>Cambia <code>MU</code> a 6 (una cuadrilla más rápida) y mira cuántas cuadrilla-horas se ahorran.</span></li></ol><p><b>Qué observar:</b> con <code>META = 10</code> el programa da 1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2 y 1 cuadrillas, que suman 27 cuadrilla-horas y 675 USD al día. Con una meta de 5 minutos son 31 cuadrilla-horas (775 USD) y con 20 minutos, 25 (625 USD). Con <code>MU = 6</code> bajan a 23 (575 USD): una cuadrilla un 20 % más rápida ahorra 4 cuadrilla-horas, porque la espera es muy sensible a la utilización.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Simula el muelle y compara la espera medida con la fórmula</h3></div><p>Una <b>simulación de eventos discretos</b> (<i>discrete-event simulation</i>) sirve para comprobar una fórmula, y la fórmula para comprobar la simulación. Vas a generar llegadas de Poisson y cargas exponenciales con la biblioteca estándar y medir la espera media de 200.000 camiones para cada caso.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda esto como <code>simular_muelle.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import heapq</span>
+<span class="ln">import random</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def simular(lam, mu, c, camiones, semilla):</span>
+<span class="ln">    """Espera media (min) y fracción que espera, con c cuadrillas, llegadas de Poisson y servicio exponencial."""</span>
+<span class="ln">    azar = random.Random(semilla)</span>
+<span class="ln">    libres = [0.0] * c                 # cuándo se libera cada cuadrilla</span>
+<span class="ln">    t, esperas = 0.0, []</span>
+<span class="ln">    for _ in range(camiones):</span>
+<span class="ln">        t += azar.expovariate(lam)     # llega el siguiente camión</span>
+<span class="ln">        libre = heapq.heappop(libres)  # la cuadrilla que se libera primero</span>
+<span class="ln">        inicio = max(t, libre)</span>
+<span class="ln">        esperas.append(inicio - t)</span>
+<span class="ln">        heapq.heappush(libres, inicio + azar.expovariate(mu))</span>
+<span class="ln">    return 60 * sum(esperas) / camiones, sum(e &gt; 0 for e in esperas) / camiones</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">print("lambda  cuadrillas  semilla  espera media (min)  fracción que espera")</span>
+<span class="ln">for lam, c in ((4, 1), (8, 2), (8, 3), (4.5, 1), (4.9, 1)):</span>
+<span class="ln">    for semilla in (1, 2, 3):</span>
+<span class="ln">        wq, pw = simular(lam, 5, c, 200_000, semilla)</span>
+<span class="ln">        print(f"{lam:6}  {c:10}  {semilla:7}  {wq:18.1f}  {pw:19.3f}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 23 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python simular_muelle.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara cada grupo de tres semillas con la fórmula: 48,0 minutos (y 0,800) para <span class="math">\lambda = 4</span>; 21,3 (0,711) para dos cuadrillas; 2,3 (0,274) para tres; 108 para 4,5 y 588 para 4,9.</span></li><li><span>Fíjate en cuánto se parecen entre sí las tres semillas de cada grupo.</span></li><li><span>Cambia <code>200_000</code> a <code>2_000</code> y vuelve a correr.</span></li></ol><p><b>Qué observar:</b> con <span class="math">\rho</span> moderada, las tres semillas dan valores cercanos a la fórmula (por ejemplo, entre 47 y 49 minutos para <span class="math">\lambda = 4</span>). Con <span class="math">\rho = 0{,}98</span> las tres semillas se separan mucho (entre unos 500 y 680 minutos en una corrida típica) y con muy pocos camiones es peor: cerca de 1 la cola tarda tanto en llegar al régimen estable que una simulación corta engaña. La fórmula da lo que se espera a largo plazo; la simulación da lo que pasa en un día.</p></div><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El muelle de carga animado: mueve la tasa de llegada y el número de servidores y mira crecer o vaciarse la cola</h3></div><p class="hint">Con λ = 4 y una cuadrilla, la teoría da 48 minutos de espera media: deja correr la animación y compara con lo medido. Sube λ a 5 o más: la fila crece sin parar. Agrega una cuadrilla y mira cómo se vacía. Prueba λ = 8 con dos y tres cuadrillas (21,3 y 2,3 minutos).</p><style>
+[id="10-lab-1"] .p10a-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="10-lab-1"] .p10a-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="10-lab-1"] .p10a-svg text.p10a-b{fill:var(--ink);font-weight:700;font-size:12px}
+[id="10-lab-1"] .p10a-sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<div class="ctls">
+  <label class="ctl">Llegadas, λ (camiones por hora) <output id="p10a-l-o">4,0</output><input id="p10a-l" type="range" min="0.5" max="12" step="0.5" value="4"></label>
+  <label class="ctl">Cuadrillas atendiendo, c (cada una atiende 5 por hora) <output id="p10a-c-o">1</output><input id="p10a-c" type="range" min="1" max="4" step="1" value="1"></label>
+  <label class="ctl">Velocidad (minutos simulados por segundo) <output id="p10a-v-o">30</output><input id="p10a-v" type="range" min="5" max="120" step="5" value="30"></label>
+</div>
+<div class="btns" role="group" aria-label="Control de la animación">
+  <button type="button" id="p10a-play" aria-pressed="true">Pausar</button>
+  <button type="button" id="p10a-hora">Avanzar una hora simulada</button>
+  <button type="button" id="p10a-reset">Reiniciar con la misma semilla</button>
+</div>
+<svg class="p10a-svg" id="p10a-svg" viewBox="0 0 700 290" role="img" aria-label="Muelle de carga animado: los camiones llegan por la izquierda, esperan en fila y pasan a una de las cuadrillas de la derecha; la fila crece si la utilización se acerca a 1"></svg>
+<div class="legend">
+  <span><i class="p10a-sw" style="background:var(--c-red-s);border:1px solid var(--c-red)"></i>camión esperando</span>
+  <span><i class="p10a-sw" style="background:var(--c-enl-s);border:1px solid var(--c-enl)"></i>camión cargando</span>
+  <span><i class="p10a-sw" style="background:var(--paper);border:1px solid var(--line)"></i>cuadrilla libre</span>
+</div>
+<div class="readout texto" id="p10a-out" aria-live="polite"></div>
+<p class="hint">Las llegadas son de Poisson y cada carga dura un tiempo exponencial de media 12 minutos (μ = 5 por hora por cuadrilla). La teoría da la espera media en el régimen estable cuando λ &lt; c·μ; la simulación empieza con el muelle vacío y con una semilla fija, así que su promedio fluctúa y tarda en acercarse, sobre todo cuando ρ es cercana a 1. Con ρ ≥ 1 no hay régimen estable: la fila no deja de crecer.</p></div></section>
+<section><h2>Erlang C y el dimensionamiento de turnos</h2><div class="prose"><p>La fórmula del recuadro anterior lleva el nombre de <b>Agner Krarup Erlang</b>, el ingeniero danés que a principios del siglo XX estudió, para la compañía telefónica de Copenhague, cuántas líneas hacían falta para que una llamada no esperara demasiado; sus trabajos, de 1909 a 1917, dieron las dos fórmulas que llevan su nombre. <b>Erlang B</b> es la probabilidad de que una llamada se pierda si no hay cola (M/M/c/c); <b>Erlang C</b>, la de que tenga que esperar si hay cola ilimitada (M/M/c). La unidad de carga, el <b>erlang</b>, es la <span class="math">a = \lambda/\mu</span> de arriba: cuántos servidores están ocupados en promedio. Los centros de atención telefónica siguen usando Erlang C para armar sus turnos, y es el mismo problema del muelle.</p><p>El problema del <b>dimensionamiento</b> es: dada la tasa de llegada de cada hora, la tasa de servicio y una meta de espera, ¿cuántos servidores hacen falta en cada hora? Como la espera siempre baja al agregar un servidor, se busca el menor número que la cumpla. Para el muelle de la distribuidora, que atiende de 6:00 a 18:00 con llegadas de 2, 4, 6, 8, 9, 7, 5, 6, 8, 7, 4 y 2 camiones por hora, cuadrillas de <span class="math">\mu = 5</span> y una meta de espera media de 10 minutos como máximo:</p></div><figure class="fig fig-flujo" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 880 442" style="min-width:760px" role="img" aria-label="Procedimiento para dimensionar las cuadrillas de una hora. Se parte de la tasa de llegada lambda de esa hora, la tasa de servicio mu y la meta de espera. Se empieza con el menor número de cuadrillas que da utilización menor que 1, se calcula la probabilidad de esperar con Erlang C y la espera media, y si supera la meta se agrega una cuadrilla y se repite. Ejemplo de las 9:00 con lambda 8: con 2 cuadrillas la espera es 21,3 minutos y no cumple; con 3, 2,3 minutos, y cumple." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s105-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s105-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s105-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s105-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s105-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s105-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">DIMENSIONAR UNA HORA CON ERLANG C</text>
+<rect x="30" y="60" width="210" height="56" rx="8" class="c-red"/>
+<text x="135" y="85" class="t t-s t-b" text-anchor="middle">1 · Datos de la hora</text>
+<text x="135" y="101" class="t t-s" text-anchor="middle">λ, μ y la meta de espera</text>
+<rect x="30" y="160" width="210" height="56" rx="8" class="caja"/>
+<text x="135" y="185" class="t t-s t-b" text-anchor="middle">2 · Punto de partida</text>
+<text x="135" y="201" class="t t-s" text-anchor="middle">c = el menor entero con λ/(cμ) &lt; 1</text>
+<rect x="30" y="260" width="210" height="70" rx="8" class="caja"/>
+<text x="135" y="292" class="t t-s t-b" text-anchor="middle">3 · Erlang C</text>
+<text x="135" y="308" class="t t-s" text-anchor="middle">P(esperar) y Wq = P(esperar)/(cμ − λ)</text>
+<path d="M135 330 L135 360" class="ln" marker-end="url(#s105-m)"/>
+<path d="M135 116 L135 160" class="ln" marker-end="url(#s105-m)"/>
+<path d="M135 216 L135 260" class="ln" marker-end="url(#s105-m)"/>
+<path d="M135 360 L235 400 L135 440 L35 400 Z" class="caja"/>
+<text x="135" y="397" class="t t-s t-b" text-anchor="middle">¿Wq ≤ meta?</text>
+<text x="135" y="413" class="t t-s t-m" text-anchor="middle">(10 min)</text>
+<path d="M35 400 L12 400 L12 295 L28 295" class="ln s-apl" marker-end="url(#s105-apl)" style="stroke-width:2"/>
+<text x="18" y="350" class="t t-s t-b k-apl" text-anchor="start">no: c = c + 1</text>
+<path d="M235 400 L290 400" class="ln s-enl" marker-end="url(#s105-enl)" style="stroke-width:2"/>
+<text x="262" y="390" class="t t-s t-b k-enl" text-anchor="middle">sí</text>
+<rect x="292" y="372" width="230" height="56" rx="8" class="c-enl"/>
+<text x="407" y="397" class="t t-s t-b" text-anchor="middle">4 · Anotar c para esa hora</text>
+<text x="407" y="413" class="t t-s" text-anchor="middle">costo = c × 25 USD</text>
+<path d="M522 400 L560 400 L560 120 L575 120" class="ln" marker-end="url(#s105-m)"/>
+<rect x="560" y="56" width="300" height="340" rx="10" class="caja"/>
+<text x="710" y="82" class="t t-b" text-anchor="middle">Ejemplo: 9:00 a 10:00</text>
+<text x="710" y="102" class="t t-s t-m" text-anchor="middle">λ = 8 camiones/h, μ = 5, meta 10 min</text>
+<rect x="574" y="124" width="272" height="72" rx="8" class="c-apl"/>
+<text x="588" y="144" class="t t-b" text-anchor="start">c = 1</text>
+<text x="588" y="164" class="t t-s" text-anchor="start">λ/(cμ) = 1,6 ≥ 1</text>
+<text x="588" y="184" class="t t-s t-b k-apl" text-anchor="start">inestable: la cola crece sin fin</text>
+<rect x="574" y="206" width="272" height="72" rx="8" class="c-apl"/>
+<text x="588" y="226" class="t t-b" text-anchor="start">c = 2</text>
+<text x="588" y="246" class="t t-s" text-anchor="start">ρ = 0,80  ·  P(esperar) = 0,711</text>
+<text x="588" y="266" class="t t-s t-b k-apl" text-anchor="start">Wq = 21,3 min &gt; 10: no cumple</text>
+<rect x="574" y="288" width="272" height="72" rx="8" class="c-enl"/>
+<text x="588" y="308" class="t t-b" text-anchor="start">c = 3</text>
+<text x="588" y="328" class="t t-s" text-anchor="start">ρ = 0,53  ·  P(esperar) = 0,274</text>
+<text x="588" y="348" class="t t-s t-b k-enl" text-anchor="start">Wq = 2,3 min ≤ 10: cumple</text>
+<text x="710" y="384" class="t t-s t-m" text-anchor="middle">Se repite hora por hora: 27 cuadrilla-horas.</text>
+</svg></div><figcaption><b>Cómo se dimensiona una hora.</b> Se parte de <span class="math">\lambda</span>, <span class="math">\mu</span> y la meta; se empieza con el menor <span class="math">c</span> que da utilización menor que 1; se calcula la espera con Erlang C; si supera la meta se agrega una cuadrilla y se repite. A la derecha, el ejemplo de las 9:00: con 2 cuadrillas la espera es de 21,3 minutos y no cumple; con 3, de 2,3 minutos, sí.</figcaption></figure><div class="prose"><div class="tbl"><table><thead><tr><th>Hora</th><th>λ</th><th>c mínimo</th><th>ρ</th><th>P(esperar)</th><th>Espera media</th></tr></thead><tbody><tr><td>6:00</td><td>2</td><td>1</td><td>0,40</td><td>0,400</td><td>8,0 min</td></tr><tr><td>7:00</td><td>4</td><td>2</td><td>0,40</td><td>0,229</td><td>2,3 min</td></tr><tr><td>8:00</td><td>6</td><td>2</td><td>0,60</td><td>0,450</td><td>6,7 min</td></tr><tr><td>9:00</td><td>8</td><td>3</td><td>0,53</td><td>0,274</td><td>2,3 min</td></tr><tr><td>10:00</td><td>9</td><td>3</td><td>0,60</td><td>0,355</td><td>3,5 min</td></tr><tr><td>11:00</td><td>7</td><td>3</td><td>0,47</td><td>0,202</td><td>1,5 min</td></tr><tr><td>12:00</td><td>5</td><td>2</td><td>0,50</td><td>0,333</td><td>4,0 min</td></tr><tr><td>13:00</td><td>6</td><td>2</td><td>0,60</td><td>0,450</td><td>6,7 min</td></tr><tr><td>14:00</td><td>8</td><td>3</td><td>0,53</td><td>0,274</td><td>2,3 min</td></tr><tr><td>15:00</td><td>7</td><td>3</td><td>0,47</td><td>0,202</td><td>1,5 min</td></tr><tr><td>16:00</td><td>4</td><td>2</td><td>0,40</td><td>0,229</td><td>2,3 min</td></tr><tr><td>17:00</td><td>2</td><td>1</td><td>0,40</td><td>0,400</td><td>8,0 min</td></tr></tbody></table></div><p>La respuesta es 1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2 y 1 cuadrillas por hora: <b>27 cuadrilla-horas, que a 25 USD cada una cuestan 675 USD al día</b>. Si en cambio se dejaran tres cuadrillas fijas todo el día para cubrir el pico, serían 36 cuadrilla-horas y 900 USD: la misma meta cuesta 225 USD más, un tercio más que el plan que sigue a la demanda. Obsérvese cuán distinta es esta decisión de las anteriores del curso: no es lineal ni entera en el sentido de un modelo, es un <b>cálculo de la teoría de colas</b> que alimenta un modelo: en el capítulo <a href="14-solucionadores-en-la-practica.html">14</a> esas cuadrillas por hora se vuelven la demanda de un problema de turnos con restricciones (bloques de varias horas, descansos), que sí lo resuelve un solucionador de enteros.</p></div><figure class="fig fig-comparacion" id="10-diagrama-6"><div class="lienzo"><svg viewBox="0 0 880 478" style="min-width:760px" role="img" aria-label="Turnos del día en el muelle, de 6:00 a 18:00. Las barras son las llegadas por hora: 2, 4, 6, 8, 9, 7, 5, 6, 8, 7, 4 y 2 camiones. La línea escalonada es el número de cuadrillas que cumple una espera media de 10 minutos o menos: 1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2 y 1. Suman 27 cuadrilla-horas, 675 dólares al día con 25 dólares por cuadrilla-hora, frente a 36 cuadrilla-horas y 900 dólares con tres cuadrillas fijas todo el día." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s106-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s106-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s106-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s106-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s106-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s106-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LOS TURNOS DEL DÍA: LAS CUADRILLAS SIGUEN A LAS LLEGADAS</text>
+<line x1="70" y1="370" x2="830" y2="370" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="374" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="70" y1="280" x2="830" y2="280" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="284" class="t t-s t-m" text-anchor="end">3</text>
+<line x1="70" y1="190" x2="830" y2="190" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="194" class="t t-s t-m" text-anchor="end">6</text>
+<line x1="70" y1="100" x2="830" y2="100" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="104" class="t t-s t-m" text-anchor="end">9</text>
+<text x="20" y="90" class="t t-s t-m" text-anchor="start">camiones por hora / cuadrillas</text>
+<rect x="78" y="310" width="47.3333" height="60" rx="3" class="c-red"/>
+<text x="101.667" y="305" class="t t-s t-b k-red" text-anchor="middle">2</text>
+<text x="101.667" y="388" class="t t-s t-m" text-anchor="middle">6:00</text>
+<rect x="141.333" y="250" width="47.3333" height="120" rx="3" class="c-red"/>
+<text x="165" y="245" class="t t-s t-b k-red" text-anchor="middle">4</text>
+<text x="165" y="388" class="t t-s t-m" text-anchor="middle">7:00</text>
+<rect x="204.667" y="190" width="47.3333" height="180" rx="3" class="c-red"/>
+<text x="228.333" y="185" class="t t-s t-b k-red" text-anchor="middle">6</text>
+<text x="228.333" y="388" class="t t-s t-m" text-anchor="middle">8:00</text>
+<rect x="268" y="130" width="47.3333" height="240" rx="3" class="c-red"/>
+<text x="291.667" y="125" class="t t-s t-b k-red" text-anchor="middle">8</text>
+<text x="291.667" y="388" class="t t-s t-m" text-anchor="middle">9:00</text>
+<rect x="331.333" y="100" width="47.3333" height="270" rx="3" class="c-red"/>
+<text x="355" y="95" class="t t-s t-b k-red" text-anchor="middle">9</text>
+<text x="355" y="388" class="t t-s t-m" text-anchor="middle">10:00</text>
+<rect x="394.667" y="160" width="47.3333" height="210" rx="3" class="c-red"/>
+<text x="418.333" y="155" class="t t-s t-b k-red" text-anchor="middle">7</text>
+<text x="418.333" y="388" class="t t-s t-m" text-anchor="middle">11:00</text>
+<rect x="458" y="220" width="47.3333" height="150" rx="3" class="c-red"/>
+<text x="481.667" y="215" class="t t-s t-b k-red" text-anchor="middle">5</text>
+<text x="481.667" y="388" class="t t-s t-m" text-anchor="middle">12:00</text>
+<rect x="521.333" y="190" width="47.3333" height="180" rx="3" class="c-red"/>
+<text x="545" y="185" class="t t-s t-b k-red" text-anchor="middle">6</text>
+<text x="545" y="388" class="t t-s t-m" text-anchor="middle">13:00</text>
+<rect x="584.667" y="130" width="47.3333" height="240" rx="3" class="c-red"/>
+<text x="608.333" y="125" class="t t-s t-b k-red" text-anchor="middle">8</text>
+<text x="608.333" y="388" class="t t-s t-m" text-anchor="middle">14:00</text>
+<rect x="648" y="160" width="47.3333" height="210" rx="3" class="c-red"/>
+<text x="671.667" y="155" class="t t-s t-b k-red" text-anchor="middle">7</text>
+<text x="671.667" y="388" class="t t-s t-m" text-anchor="middle">15:00</text>
+<rect x="711.333" y="250" width="47.3333" height="120" rx="3" class="c-red"/>
+<text x="735" y="245" class="t t-s t-b k-red" text-anchor="middle">4</text>
+<text x="735" y="388" class="t t-s t-m" text-anchor="middle">16:00</text>
+<rect x="774.667" y="310" width="47.3333" height="60" rx="3" class="c-red"/>
+<text x="798.333" y="305" class="t t-s t-b k-red" text-anchor="middle">2</text>
+<text x="798.333" y="388" class="t t-s t-m" text-anchor="middle">17:00</text>
+<path d="M70.0 340.0 L133.3 340.0 L133.3 310.0 L196.7 310.0 L196.7 310.0 L260.0 310.0 L260.0 280.0 L323.3 280.0 L323.3 280.0 L386.7 280.0 L386.7 280.0 L450.0 280.0 L450.0 310.0 L513.3 310.0 L513.3 310.0 L576.7 310.0 L576.7 280.0 L640.0 280.0 L640.0 280.0 L703.3 280.0 L703.3 310.0 L766.7 310.0 L766.7 340.0 L830.0 340.0" class="ln s-apl" style="stroke-width:4"/>
+<circle cx="101.667" cy="340" r="11" class="c-apl"/>
+<text x="101.667" y="344" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="165" cy="310" r="11" class="c-apl"/>
+<text x="165" y="314" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="228.333" cy="310" r="11" class="c-apl"/>
+<text x="228.333" y="314" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="291.667" cy="280" r="11" class="c-apl"/>
+<text x="291.667" y="284" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="355" cy="280" r="11" class="c-apl"/>
+<text x="355" y="284" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="418.333" cy="280" r="11" class="c-apl"/>
+<text x="418.333" y="284" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="481.667" cy="310" r="11" class="c-apl"/>
+<text x="481.667" y="314" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="545" cy="310" r="11" class="c-apl"/>
+<text x="545" y="314" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="608.333" cy="280" r="11" class="c-apl"/>
+<text x="608.333" y="284" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="671.667" cy="280" r="11" class="c-apl"/>
+<text x="671.667" y="284" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="735" cy="310" r="11" class="c-apl"/>
+<text x="735" y="314" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="798.333" cy="340" r="11" class="c-apl"/>
+<text x="798.333" y="344" class="t t-s t-b" text-anchor="middle">1</text>
+<rect x="20" y="34" width="12" height="12" rx="2" class="c-red"/>
+<text x="38" y="45" class="t t-s" text-anchor="start">llegadas por hora (λ)</text>
+<circle cx="26" cy="62" r="6" class="c-apl"/>
+<text x="38" y="66" class="t t-s" text-anchor="start">cuadrillas necesarias (espera media ≤ 10 min)</text>
+<text x="20" y="416" class="t t-s t-b" text-anchor="start">μ = 5 camiones por hora por cuadrilla. Total: 1 + 2 + 2 + 3 + 3 + 3 + 2 + 2 + 3 + 3 + 2 + 1 = 27 cuadrilla-horas × 25 USD = 675 USD por día.</text>
+<text x="20" y="437" class="t t-s t-m" text-anchor="start">Tres cuadrillas fijas de 6:00 a 18:00 serían 36 cuadrilla-horas, 900 USD: la misma meta cuesta 225 USD (un tercio) más.</text>
+<text x="20" y="458" class="t t-s t-m" text-anchor="start">Cada hora se trata como si estuviera en régimen estable con su propio λ: es una aproximación, que la simulación puede comprobar.</text>
+</svg></div><figcaption><b>Los turnos del día.</b> Las barras azules son las llegadas por hora, de 6:00 a 18:00; los círculos rosa, las cuadrillas que cumplen la meta de 10 minutos. El total es de 27 cuadrilla-horas y 675 USD. La capacidad sigue a la demanda en vez de fijarse en el pico.</figcaption></figure><div class="prose"><p>Dos advertencias. Primera: <b>una espera media de 10 minutos no es una garantía de 10 minutos</b>. La espera tiene cola larga; en una M/M/c la probabilidad de esperar más de <span class="math">t</span> es <span class="math">P(\text{esperar})\,e^{-(c\mu - \lambda)\,t}</span>. Con <span class="math">\lambda = 8</span> y tres cuadrillas, el 27,4 % de los camiones espera algo y el 8,5 % espera más de 10 minutos; para que el 95 % espere menos de 10 minutos hay que subir a cuatro cuadrillas (con tres, el <b>percentil</b> (<i>percentile</i>) 95 de la espera es de unos 14,6 minutos). Si lo que le importa a la gerencia es un percentil y no el promedio, el número de cuadrillas cambia. Segunda: cada hora se calculó <b>como si fuera un régimen estable por sí sola</b>, con su propio <span class="math">\lambda</span>. Es una aproximación razonable cuando las horas son largas frente al tiempo de servicio de 12 minutos, pero no lo es al pasar de una hora tranquila a una de pico: la fila que queda a las 9:00 sigue ahí a las 10:00. Eso lo ve una simulación.</p></div><div class="lab" id="10-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Dimensiona los turnos del día: elige servidores por hora para cumplir una espera máxima con el menor costo</h3></div><p class="hint">Parte del mínimo (27 cuadrilla-horas, 675 USD) y quita una cuadrilla en una hora de pico: esa hora se pone rosa. Prueba con tres cuadrillas todo el día y compara el costo (900 USD). Mueve la meta de 10 minutos a 5 y a 20 y pulsa «Poner el mínimo»: el costo pasa a 775 y a 625 USD.</p><style>
+[id="10-lab-3"] .p10c-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="10-lab-3"] .p10c-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="10-lab-3"] .p10c-svg text.p10c-b{fill:var(--ink);font-weight:700;font-size:12px}
+[id="10-lab-3"] .p10c-hs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+[id="10-lab-3"] .p10c-hs label{display:grid;gap:3px;font:600 .8rem var(--f-display);color:var(--muted)}
+[id="10-lab-3"] .p10c-sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<div class="ctls">
+  <label class="ctl">Espera media máxima permitida (min) <output id="p10c-m-o">10</output><input id="p10c-m" type="range" min="2" max="30" step="1" value="10"></label>
+</div>
+<div class="p10c-hs" id="p10c-hs" role="group" aria-label="Cuadrillas en cada hora del día"></div>
+<div class="btns" role="group" aria-label="Atajos">
+  <button type="button" id="p10c-min" class="primary">Poner el mínimo que cumple la meta</button>
+  <button type="button" id="p10c-t3">Tres cuadrillas todo el día</button>
+  <button type="button" id="p10c-t1">Una sola cuadrilla</button>
+</div>
+<svg class="p10c-svg" id="p10c-svg" viewBox="0 0 700 300" role="img" aria-label="Para cada hora de 6:00 a 18:00, la llegada de camiones por hora y la espera media con las cuadrillas elegidas; en rosa las horas que no cumplen la meta o donde la cola crece sin fin"></svg>
+<div class="legend">
+  <span><b style="color:var(--c-red)">λ</b> llegadas por hora (el número bajo cada hora)</span>
+  <span><i class="p10c-sw" style="background:var(--c-enl-s);border:1px solid var(--c-enl)"></i>espera media (cumple la meta)</span>
+  <span><i class="p10c-sw" style="background:var(--c-apl-s);border:1px solid var(--c-apl)"></i>no cumple o inestable</span>
+</div>
+<div class="readout texto" id="p10c-out" aria-live="polite"></div>
+<p class="hint">Cada hora se trata como un muelle M/M/c en régimen estable con sus propias llegadas (2, 4, 6, 8, 9, 7, 5, 6, 8, 7, 4 y 2 camiones por hora) y μ = 5 por cuadrilla; la cuadrilla-hora cuesta 25 USD. La espera de una hora con ρ ≥ 1 es infinita. Es una aproximación: al cambiar de hora la cola que quedó pasa a la siguiente, y eso solo lo ve una simulación.</p></div></section>
+<section><h2>Redes de colas y cuándo hace falta simular (la simulación está en Simulación)</h2><div class="prose"><p>Un camión no solo espera a la cuadrilla: después pasa por la báscula, quizá por una revisión, y recién entonces sale. Cada paso es una cola, y la salida de una es la llegada de la siguiente: una <b>red de colas</b> (<i>queueing network</i>). En 1957 Jackson mostró algo que simplifica todo: si las llegadas externas son de Poisson, los servicios son exponenciales y los clientes se reparten entre nodos con probabilidades fijas, la red se comporta <b>como si cada nodo fuera una cola M/M/c independiente</b>, con su propia tasa de llegada (el <b>teorema de Jackson</b>, <i>Jackson's theorem</i>). Se apoya en un resultado de Burke (1956): la salida de una cola M/M/c en régimen estable es un proceso de Poisson con la misma tasa de las llegadas.</p><p>Un ejemplo en serie, con <span class="math">\lambda = 8</span>: el muelle con dos cuadrillas (M/M/2 con <span class="math">\mu = 5</span>, permanencia de 33,3 minutos) seguido de una báscula con un solo operador que atiende 12 camiones por hora (M/M/1 con <span class="math">\mu = 12</span>, <span class="math">\rho = 0{,}67</span>, permanencia de <span class="math">1/(12 - 8) = 15</span> minutos). Cada camión pasa en total <span class="math">33{,}3 + 15 = 48{,}3</span> minutos, y hay <span class="math">4{,}44 + 2{,}00 = 6{,}44</span> camiones en el sistema; y se cumple Little: <span class="math">8 \times (48{,}3/60) = 6{,}44</span>. La báscula, con su tasa de 12 camiones por hora, es un dato inventado para este ejemplo.</p></div><figure class="fig fig-esquema" id="10-diagrama-7"><div class="lienzo"><svg viewBox="0 0 880 360" style="min-width:760px" role="img" aria-label="Red de colas en serie del muelle. Los camiones llegan a 8 por hora al muelle, que es una cola M/M/2 con tasa de servicio de 5 por hora por cuadrilla y una permanencia de 33,3 minutos; al salir pasan por una báscula, una cola M/M/1 con tasa de servicio de 12 por hora y permanencia de 15 minutos. Cada nodo se analiza por separado, con la misma tasa de llegada de 8 por hora, y las permanencias se suman: 48,3 minutos en total y 6,44 camiones en el sistema." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s107-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s107-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s107-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s107-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s107-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s107-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UNA RED DE COLAS EN SERIE: MUELLE Y BÁSCULA</text>
+<rect x="20" y="120" width="110" height="70" rx="10" class="c-red"/>
+<text x="75" y="150" class="t t-s t-b" text-anchor="middle">Llegadas</text>
+<text x="75" y="168" class="t t-s" text-anchor="middle">λ = 8 por hora</text>
+<line x1="130" y1="155" x2="190" y2="155" class="ln s-red" marker-end="url(#s107-red)" style="stroke-width:2"/>
+<rect x="190" y="84" width="240" height="142" rx="10" class="caja"/>
+<text x="310" y="108" class="t t-b" text-anchor="middle">Nodo 1: el muelle</text>
+<text x="310" y="128" class="t t-s" text-anchor="middle">M/M/2, μ = 5 por hora y cuadrilla</text>
+<text x="310" y="150" class="t t-s" text-anchor="middle">ρ = 0,80 · P(esperar) = 0,711</text>
+<text x="310" y="170" class="t t-s t-b" text-anchor="middle">Wq = 21,3 min · W = 33,3 min</text>
+<text x="310" y="190" class="t t-s" text-anchor="middle">L = 4,44 camiones</text>
+<text x="310" y="210" class="t t-s t-m" text-anchor="middle">(2 cuadrillas)</text>
+<line x1="430" y1="155" x2="490" y2="155" class="ln s-red" marker-end="url(#s107-red)" style="stroke-width:2"/>
+<text x="460" y="142" class="t t-s t-m" text-anchor="middle">8 por hora</text>
+<rect x="490" y="84" width="240" height="142" rx="10" class="caja"/>
+<text x="610" y="108" class="t t-b" text-anchor="middle">Nodo 2: la báscula</text>
+<text x="610" y="128" class="t t-s" text-anchor="middle">M/M/1, μ = 12 por hora</text>
+<text x="610" y="150" class="t t-s" text-anchor="middle">ρ = 0,67</text>
+<text x="610" y="170" class="t t-s t-b" text-anchor="middle">Wq = 10,0 min · W = 15,0 min</text>
+<text x="610" y="190" class="t t-s" text-anchor="middle">L = 2,00 camiones</text>
+<line x1="730" y1="155" x2="790" y2="155" class="ln s-red" marker-end="url(#s107-red)" style="stroke-width:2"/>
+<rect x="790" y="120" width="70" height="70" rx="10" class="c-enl"/>
+<text x="825" y="150" class="t t-s t-b" text-anchor="middle">Salida</text>
+<text x="825" y="168" class="t t-s" text-anchor="middle">8 por hora</text>
+<rect x="190" y="252" width="540" height="56" rx="10" class="c-tra"/>
+<text x="460" y="276" class="t t-s t-b" text-anchor="middle">Permanencia total: 33,3 + 15,0 = 48,3 min · en el sistema: 4,44 + 2,00 = 6,44 camiones</text>
+<text x="460" y="296" class="t t-s" text-anchor="middle">Comprobación con Little: 8 camiones/h × 0,805 h = 6,44</text>
+<text x="20" y="340" class="t t-s t-m" text-anchor="start">Teorema de Jackson (1957): si los servicios son exponenciales y las llegadas de Poisson, cada nodo se comporta como una cola M/M/c independiente.</text>
+</svg></div><figcaption><b>Una red de colas en serie.</b> Los camiones llegan a 8 por hora al muelle (M/M/2) y de ahí pasan a una báscula (M/M/1). Por el teorema de Jackson cada nodo se analiza por separado con la misma tasa de llegada, y las permanencias se suman: 48,3 minutos y 6,44 camiones en total.</figcaption></figure><div class="prose"><p>Las fórmulas cerradas existen mientras el modelo sea de esa familia. Se acaban cuando:</p><ul><li><b>El servicio no es exponencial.</b> Para una cola M/G/1 la fórmula de <b>Pollaczek y Khinchine</b> da <span class="math">W_q = \lambda\,E[S^2] / (2(1 - \rho))</span>, donde <span class="math">S</span> es el tiempo de servicio. Con <span class="math">\lambda = 4</span> y servicio de 12 minutos <i>exactos</i> (M/D/1), la espera es de 24 minutos, la mitad de la de M/M/1. La variabilidad cuesta: a igual promedio, un servicio más parejo espera menos.</li><li><b>Las llegadas cambian con la hora</b>, como en el muelle: un régimen estable hora por hora ignora la fila que se arrastra.</li><li><b>Hay capacidad finita</b> (un patio con 3 lugares), <b>prioridades</b> (camiones refrigerados primero), <b>abandonos</b> (camiones que se van de la fila), <b>fallas</b> de las cuadrillas, o <b>redes con muchos nodos y rutas que se bifurcan</b>.</li><li><b>Los datos reales no son Poisson</b>: las citas previas hacen llegadas más regulares y las rachas de tráfico, más agrupadas.</li></ul><p>Entonces se <b>simula</b>: se hace avanzar un modelo del muelle evento por evento (llegada, inicio de carga, fin de carga), con tiempos tomados de los datos reales, durante miles de días virtuales, y se mide la espera. La segunda práctica de la sección de M/M/1 y M/M/c, la del muelle simulado, es una simulación de ese tipo en veinte líneas; cómo se programa en serio (generadores de números aleatorios, líneas de espera, reducción de la varianza, intervalos de confianza) es el tema del curso de <a href="https://aaramirez.github.io/mate-simulacion/temario.html" target="_blank" rel="noopener">Simulación</a>. Un buen uso de ambas herramientas es complementario: la fórmula da el orden de magnitud al instante y dice qué variables importan; la simulación comprueba los supuestos y cuantifica lo que la fórmula no alcanza.</p></div><div class="caso"><b>Un caso real</b><p>Los centros de atención telefónica de empresas de todo el mundo usan Erlang C desde hace décadas para decidir cuántos agentes poner en cada franja horaria, con la misma lógica del muelle: llegadas por hora, tiempo medio de atención y una meta de espera. Sus planificadores comparan la fórmula con simulaciones, y la corrigen con un modelo que incluye abandonos (la fórmula de Erlang A), porque en una llamada, a diferencia de un camión, el cliente se cansa de esperar y cuelga. También se aplica a servidores de internet y colas de mensajes.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> La ley de Little y las fórmulas M/M/c están en cada hoja de dimensionamiento de personal, y la espera explosiva cerca del 100 % es el motivo por el que los equipos de operaciones de sistemas no dejan servidores, enlaces o bases de datos al 90 %. Los productos de planificación de centros de atención usan Erlang C y sus variantes. Los marcos de trabajo como Kanban se apoyan en Little: tiempo de entrega = trabajo en proceso / tasa de entrega. Para simulación de eventos discretos (el curso de <a href="https://aaramirez.github.io/mate-simulacion/temario.html" target="_blank" rel="noopener">Simulación</a>) hay bibliotecas como SimPy en Python, y los análisis más grandes se hacen con sus equivalentes comerciales.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p><b>Cerca del 100 % de utilización la espera crece sin control: siempre hace falta holgura.</b> Las llegadas de Poisson y los servicios exponenciales dan un proceso de nacimiento y muerte cuya distribución estacionaria es <span class="math">\pi_n = (1 - \rho)\rho^n</span> y existe solo si <span class="math">\rho &lt; 1</span>. La <b>ley de Little</b>, <span class="math">L = \lambda W</span>, vale para cualquier cola. En M/M/1, <span class="math">W_q = \rho / (\mu(1 - \rho))</span>: con <span class="math">\mu = 5</span>, la espera es de 48 minutos con <span class="math">\lambda = 4</span>, 108 con 4,5 y 588 con 4,9. Con varias cuadrillas, la fórmula C de Erlang da la probabilidad de esperar y la espera media; agrupar servidores en una fila baja la espera (de 48 a 21,3 minutos con el mismo <span class="math">\rho</span>). Hora por hora, la meta de 10 minutos pide 1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2 y 1 cuadrillas: 27 cuadrilla-horas, 675 USD. Fuera de la familia exponencial, se simula.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Si llegan 3 camiones por hora y una cuadrilla carga 5 por hora, ¿cuánto espera en promedio un camión en la fila?</summary><p><span class="math">\rho = 0{,}6</span>; <span class="math">W_q = \rho / (\mu - \lambda) = 0{,}6 / 2 = 0{,}3</span> horas, es decir, 18 minutos.</p></details><details><summary>Un muelle tiene en promedio 4 camiones en el sistema y llegan 8 por hora. ¿Cuánto tiempo pasa cada uno?</summary><p>Por Little, <span class="math">W = L / \lambda = 4 / 8 = 0{,}5</span> horas, 30 minutos.</p></details><details><summary>A las 10:00 llegan 9 camiones por hora. ¿Cuántas cuadrillas hacen falta para esperar 10 minutos o menos y qué pasa con dos?</summary><p>Tres: la espera es de 3,5 minutos. Con dos, <span class="math">\rho = 0{,}9</span> y la espera es de 51,2 minutos.</p></details><details><summary>¿Por qué una fila con dos cuadrillas espera menos que dos filas con una cuadrilla cada una, con la misma utilización?</summary><p>Porque en la fila única ninguna cuadrilla queda libre mientras hay camiones esperando. Con <span class="math">\lambda = 8</span> y <span class="math">\mu = 5</span>, la espera es de 21,3 minutos; con dos filas de <span class="math">\lambda = 4</span>, de 48.</p></details><details><summary>Un equipo de software tiene en promedio 12 tareas en proceso (WIP, <i>work in progress</i>) y termina 3 por semana. ¿Cuánto tarda cada una?</summary><p>Por Little, <span class="math">W = L/\lambda = 12/3 = 4</span> semanas.</p></details><details><summary>¿Por qué calcular cada hora del muelle como si estuviera en régimen estable es solo una aproximación?</summary><p>Porque la fila que queda al final de una hora pasa a la siguiente: la espera de las 10:00 arrastra la cola de las 9:00, y el cálculo por hora la ignora. Una simulación sí la ve.</p></details><details><summary>¿Qué dice la propiedad de falta de memoria de la exponencial, y por qué hace que el estado de la cola sea solo «cuántos camiones hay»?</summary><p>Que si un servicio lleva ya un rato en curso, lo que le falta tiene la misma distribución que al empezar. Por eso no hace falta saber cuánto lleva cada camión cargando para predecir la cola, solo cuántos hay.</p></details><details><summary>¿Por qué el plan de 27 cuadrilla-horas no garantiza que ningún camión espere más de 10 minutos?</summary><p>Porque la meta es sobre la espera media: la distribución de la espera tiene cola larga. Con <span class="math">\lambda = 8</span> y tres cuadrillas, el 8,5 % de los camiones espera más de 10 minutos.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la fórmula de Kingman y cómo aproxima la espera de una cola G/G/1 con la variabilidad de las llegadas y de los servicios?<small>Pista: busca «Kingman formula G/G/1 approximation waiting time variability».</small></li><li>¿Qué es la fórmula de Erlang A y cómo cambia el dimensionamiento cuando los clientes abandonan la cola?<small>Pista: busca «Erlang A model abandonment call center staffing».</small></li><li>¿Cómo se simulan llegadas con una tasa que cambia durante el día, y qué es el adelgazamiento de un proceso de Poisson?<small>Pista: busca «non-homogeneous Poisson process thinning Lewis Shedler».</small></li><li>¿Qué cambia en una cola con prioridades, y por qué la espera de la clase de baja prioridad puede dispararse?<small>Pista: busca «priority queue M/M/1 preemptive non-preemptive waiting time».</small></li><li>¿Qué son las redes cerradas de Gordon y Newell, con un número fijo de clientes que circulan, y cómo se calculan con el análisis de valores medios?<small>Pista: busca «Gordon Newell closed queueing network mean value analysis».</small></li><li>¿Qué es una cola de procesador compartido (M/G/1 con <i>processor sharing</i>) y por qué su tiempo medio de respuesta casi no depende de la forma del servicio?<small>Pista: busca «M/G/1 processor sharing queue insensitivity».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Queueing_theory" target="_blank" rel="noopener">Wikipedia, «Queueing theory» <small>panorama del área, sus modelos y su historia, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Little%27s_law" target="_blank" rel="noopener">Wikipedia, «Little's law» <small>el enunciado, las condiciones y los usos, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/M/M/c_queue" target="_blank" rel="noopener">Wikipedia, «M/M/c queue» <small>las fórmulas de varias cuadrillas y la fórmula C de Erlang, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Kendall%27s_notation" target="_blank" rel="noopener">Wikipedia, «Kendall's notation» <small>la notación A/S/c/K/N/D completa, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Jackson_network" target="_blank" rel="noopener">Wikipedia, «Jackson network» <small>las redes de colas con forma de producto, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="10-lab-2"]');
+const $=id=>raiz.querySelector('#p10b-'+id);
+function nf(x,d){const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0?'−':'')+s.join(',');}
+function fact(n){let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function mmc(lam,c){
+  const a=lam/5,rho=a/c;
+  let s=0;for(let k=0;k<c;k++)s+=Math.pow(a,k)/fact(k);
+  const ult=Math.pow(a,c)/fact(c)/(1-rho),P0=1/(s+ult),Pw=ult*P0,Lq=Pw*rho/(1-rho),Wq=Lq/lam;
+  return {Pw:Pw,Lq:Lq,Wq:Wq*60,W:Wq*60+12,L:Lq+a};
+}
+const COL=['--c-apl','--c-tra','--c-enl'];
+function dibujar(){
+  const r=+$('r').value,c=+$('c').value;
+  $('r-o').textContent=nf(r,2);$('c-o').textContent=c;
+  const x0=60,y0=18,w=600,h=250,YM=600;
+  const X=v=>x0+v*w,Y=v=>y0+h-Math.min(v,YM)/YM*h;
+  let s='';
+  for(let v=0;v<=YM;v+=100)s+='<line x1="'+x0+'" x2="'+(x0+w)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" style="stroke:var(--line);stroke-width:1"/><text x="'+(x0-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  for(let v=0;v<=1.001;v+=0.2)s+='<text x="'+X(v)+'" y="'+(y0+h+16)+'" text-anchor="middle">'+nf(v,1)+'</text>';
+  s+='<text x="'+(x0+w/2)+'" y="'+(y0+h+34)+'" text-anchor="middle">utilización ρ</text><text x="6" y="14">min</text>';
+  for(let k=1;k<=3;k++){
+    let d='',on=false;
+    for(let v=0.02;v<=0.99;v+=0.005){const q=mmc(v*k*5,k).Wq;if(q>YM){break;}d+=(on?'L':'M')+X(v).toFixed(1)+' '+Y(q).toFixed(1);on=true;}
+    s+='<path d="'+d+'" fill="none" style="stroke:var('+COL[k-1]+');stroke-width:'+(k===c?4:2)+';opacity:'+(k===c?1:.45)+'"/>';
+  }
+  const R=mmc(r*c*5,c);
+  s+='<line x1="'+X(r)+'" x2="'+X(r)+'" y1="'+Y(R.Wq)+'" y2="'+(y0+h)+'" style="stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3"/>';
+  s+='<circle cx="'+X(r)+'" cy="'+Y(R.Wq)+'" r="7" style="fill:var('+COL[c-1]+');stroke:var(--card);stroke-width:2"/>';
+  s+='<text class="p10b-b" x="'+(r>0.7?X(r)-12:X(r)+12)+'" y="'+(Y(R.Wq)-10)+'" text-anchor="'+(r>0.7?'end':'start')+'">'+nf(R.Wq,1)+' min</text>';
+  $('svg').innerHTML=s;
+  const lam=r*c*5;
+  let m='λ = '+nf(lam,2)+' camiones por hora con '+c+(c===1?' cuadrilla':' cuadrillas')+' (ρ = '+nf(r,2)+'): P(esperar) = '+nf(R.Pw,3)+', Lq = '+nf(R.Lq,2)+' camiones en la fila, Wq = '+nf(R.Wq,1)+' min, W = '+nf(R.W,1)+' min, L = '+nf(R.L,2)+'.';
+  if(R.Wq>YM)m+=' La espera sale del recuadro de la gráfica.';
+  if(c===1&&r>=0.8){const a=mmc(0.8*5,1).Wq;m+=' Respecto de ρ = 0,8 (48,0 min), la espera es '+nf(R.Wq/a,1)+' veces mayor.';}
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+['r','c'].forEach(k=>$(k).addEventListener('input',dibujar));
+raiz.querySelectorAll('button[data-r]').forEach(b=>b.addEventListener('click',()=>{$('r').value=b.dataset.r;dibujar();}));
+dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="10-lab-1"]');
+const $=id=>raiz.querySelector('#p10a-'+id);
+function nf(x,d){const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0?'−':'')+s.join(',');}
+const MU=5/60;
+function fact(n){let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function teoria(lam,c){
+  const a=lam/5,rho=a/c;if(rho>=1)return null;
+  let s=0;for(let k=0;k<c;k++)s+=Math.pow(a,k)/fact(k);
+  const ult=Math.pow(a,c)/fact(c)/(1-rho),P0=1/(s+ult),Pw=ult*P0,Lq=Pw*rho/(1-rho),Wq=Lq/lam;
+  return {rho:rho,Pw:Pw,Lq:Lq,Wq:Wq*60,W:Wq*60+12,L:Lq+a};
+}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rnd,reloj,prox,cola,serv,atendidos,sumaEsp,esperaron,llegaron,jugando,ultimo,max;
+function expo(r){return -Math.log(1-rnd())/r;}
+function iniciar(){
+  rnd=mulberry(20261209);reloj=0;cola=[];atendidos=0;sumaEsp=0;esperaron=0;llegaron=0;max=0;
+  const c=+$('c').value,lam=+$('l').value/60;
+  serv=[];for(let i=0;i<c;i++)serv.push(null);
+  prox=expo(lam);
+}
+function avanzar(hasta){
+  const lam=+$('l').value/60;
+  for(;;){
+    let t=prox,kind=-1;
+    serv.forEach((s,i)=>{if(s&&s.fin<t){t=s.fin;kind=i;}});
+    if(t>hasta)break;
+    reloj=t;
+    if(kind<0){
+      llegaron++;cola.push(t);prox=t+expo(lam);
+    }else{serv[kind]=null;}
+    // asignar cuadrillas libres
+    for(let i=0;i<serv.length;i++){
+      if(!serv[i]&&cola.length){const a=cola.shift();const esp=reloj-a;atendidos++;sumaEsp+=esp;if(esp>1e-9)esperaron++;serv[i]={ini:reloj,fin:reloj+expo(MU)};}
+    }
+    if(cola.length>max)max=cola.length;
+  }
+  reloj=hasta;
+}
+function dibujar(){
+  const lam=+$('l').value,c=+$('c').value;
+  const T=teoria(lam,c);
+  let s='<text x="12" y="20" class="p10a-b">llegan λ = '+nf(lam,1)+' por hora</text>';
+  s+='<path d="M12 120 L96 120" stroke="var(--muted)" stroke-width="2" fill="none"/><path d="M90 114 L98 120 L90 126" stroke="var(--muted)" stroke-width="2" fill="none"/>';
+  s+='<text x="14" y="140">camiones</text>';
+  // fila
+  const n=cola.length,vis=Math.min(n,14);
+  for(let i=0;i<vis;i++){const x=470-i*26;s+='<rect x="'+x+'" y="'+(100)+'" width="22" height="40" rx="4" style="fill:var(--c-red-s);stroke:var(--c-red);stroke-width:1.2"/><rect x="'+(x+14)+'" y="'+(106)+'" width="6" height="12" rx="1" style="fill:var(--c-red)"/>';}
+  s+='<line x1="105" y1="146" x2="490" y2="146" style="stroke:var(--line);stroke-width:1.2"/>';
+  s+='<text x="298" y="164" text-anchor="middle">fila de espera: <tspan class="p10a-b" style="fill:var(--ink)">'+n+'</tspan>'+(n>vis?' (se dibujan '+vis+')':'')+'</text>';
+  // cuadrillas
+  const alto=Math.min(56,230/c);
+  for(let i=0;i<c;i++){
+    const y=40+i*(alto+6);
+    s+='<rect x="520" y="'+y+'" width="168" height="'+alto+'" rx="8" style="fill:var(--paper);stroke:var(--line);stroke-width:1.2"/>';
+    s+='<text x="530" y="'+(y+14)+'">cuadrilla '+(i+1)+'</text>';
+    const sv=serv[i];
+    if(sv){
+      const p=Math.min(1,(reloj-sv.ini)/(sv.fin-sv.ini));
+      s+='<rect x="530" y="'+(y+alto-22)+'" width="'+(148*p)+'" height="14" rx="4" style="fill:var(--c-enl-s);stroke:var(--c-enl);stroke-width:1.2"/>';
+      s+='<rect x="530" y="'+(y+alto-22)+'" width="148" height="14" rx="4" style="fill:none;stroke:var(--line);stroke-width:1"/>';
+    }else{
+      s+='<text x="530" y="'+(y+alto-10)+'">libre</text>';
+    }
+  }
+  const prom=atendidos?sumaEsp/atendidos:0;
+  s+='<text x="12" y="266" class="p10a-b">hora simulada: '+nf(reloj/60,1)+' h · camiones atendidos: '+atendidos+' · espera media medida: '+nf(prom,1)+' min</text>';
+  $('svg').innerHTML=s;
+  let m;
+  if(T){
+    m='Teoría (régimen estable): ρ = '+nf(T.rho,2)+', P(esperar) = '+nf(T.Pw,3)+', Lq = '+nf(T.Lq,2)+' camiones, Wq = '+nf(T.Wq,1)+' min, W = '+nf(T.W,1)+' min. Medido hasta ahora ('+atendidos+' camiones atendidos): espera media '+nf(prom,1)+' min, fila de '+n+' (máximo '+max+').';
+  }else{
+    m='ρ = '+nf(lam/(5*c),2)+' ≥ 1: no hay régimen estable, la espera teórica es infinita. En la simulación, la fila ya tiene '+n+' camiones (máximo '+max+') y sigue creciendo; hay que agregar cuadrillas o reducir las llegadas.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+function reiniciar(){iniciar();dibujar();}
+const reducir=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+jugando=!reducir;
+function marcar(){$('play').textContent=jugando?'Pausar':'Seguir';$('play').setAttribute('aria-pressed',jugando);}
+function marco(ts){
+  if(ultimo===undefined)ultimo=ts;
+  const dt=Math.min(0.1,(ts-ultimo)/1000);ultimo=ts;
+  if(jugando&&document.body.contains(raiz)){avanzar(reloj+dt*(+$('v').value));dibujar();}
+  requestAnimationFrame(marco);
+}
+['l','c','v'].forEach(k=>$(k).addEventListener('input',()=>{$('l-o').textContent=nf(+$('l').value,1);$('c-o').textContent=$('c').value;$('v-o').textContent=$('v').value;if(k!=='v')reiniciar();else dibujar();}));
+$('play').addEventListener('click',()=>{jugando=!jugando;marcar();});
+$('reset').addEventListener('click',reiniciar);
+$('hora').addEventListener('click',()=>{avanzar(reloj+60);dibujar();});
+marcar();iniciar();dibujar();
+requestAnimationFrame(marco);
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="10-lab-3"]');
+const $=id=>raiz.querySelector('#p10c-'+id);
+function nf(x,d){const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0?'−':'')+s.join(',');}
+function fact(n){let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+const LL=[2,4,6,8,9,7,5,6,8,7,4,2],MU=5,COSTO=25;
+function wq(lam,c){
+  const a=lam/MU,rho=a/c;if(rho>=1)return Infinity;
+  let s=0;for(let k=0;k<c;k++)s+=Math.pow(a,k)/fact(k);
+  const ult=Math.pow(a,c)/fact(c)/(1-rho),Pw=ult/(s+ult);
+  return Pw/(c*MU-lam)*60;
+}
+function minimo(meta){return LL.map(l=>{let c=1;while(wq(l,c)>meta+1e-9)c++;return c;});}
+const sel=[];
+let h='';
+for(let i=0;i<12;i++){h+='<label>'+(6+i)+':00 cuadrillas<select id="p10c-s'+i+'">'+[1,2,3,4,5].map(k=>'<option value="'+k+'">'+k+'</option>').join('')+'</select></label>';}
+$('hs').innerHTML=h;
+function poner(v){v.forEach((c,i)=>$('s'+i).value=c);}
+function leer(){return LL.map((_,i)=>+$('s'+i).value);}
+function dibujar(){
+  const meta=+$('m').value;$('m-o').textContent=meta;
+  const C=leer();
+  const W=C.map((c,i)=>wq(LL[i],c));
+  const x0=50,y0=20,w=590,h=220,cw=w/12;
+  let ymax=Math.max(meta*1.6,10);W.forEach(v=>{if(isFinite(v)&&v>ymax)ymax=v;});ymax=Math.min(Math.ceil(ymax/4)*4,120);
+  const Y=v=>y0+h-Math.min(v,ymax)/ymax*h;
+  let s='';
+  for(let i=0;i<=4;i++){const v=ymax*i/4;s+='<line x1="'+x0+'" x2="'+(x0+w)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" style="stroke:var(--line);stroke-width:1"/><text x="'+(x0-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+nf(v,0)+'</text>';}
+  s+='<text x="6" y="14">min de espera media</text>';
+  s+='<line x1="'+x0+'" x2="'+(x0+w)+'" y1="'+Y(meta)+'" y2="'+Y(meta)+'" style="stroke:var(--warm);stroke-width:2;stroke-dasharray:6 4"/><text x="'+(x0+w+6)+'" y="'+(Y(meta)-2)+'" style="fill:var(--warm)">meta:</text><text x="'+(x0+w+6)+'" y="'+(Y(meta)+11)+'" style="fill:var(--warm)">'+meta+' min</text>';
+  let mal=0,tot=0;const malh=[];
+  W.forEach((v,i)=>{
+    tot+=C[i];const x=x0+i*cw;const ok=isFinite(v)&&v<=meta+1e-9;if(!ok){mal++;malh.push((6+i)+':00');}
+    const alt=isFinite(v)?Math.max(2,y0+h-Y(v)):y0+h-Y(ymax);
+    s+='<rect x="'+(x+8)+'" y="'+(y0+h-alt)+'" width="'+(cw-16)+'" height="'+alt+'" rx="3" style="fill:var('+(ok?'--c-enl-s':'--c-apl-s')+');stroke:var('+(ok?'--c-enl':'--c-apl')+');stroke-width:1.2"/>';
+    s+='<text x="'+(x+cw/2)+'" y="'+(y0+h-alt-5)+'" text-anchor="middle" class="p10c-b">'+(isFinite(v)?nf(v,1):'∞')+'</text>';
+    s+='<text x="'+(x+cw/2)+'" y="'+(y0+h+16)+'" text-anchor="middle">'+(6+i)+':00</text>';
+    s+='<text x="'+(x+cw/2)+'" y="'+(y0+h+31)+'" text-anchor="middle" style="fill:var(--c-red)">λ '+LL[i]+'</text>';
+    s+='<text x="'+(x+cw/2)+'" y="'+(y0+h+46)+'" text-anchor="middle" class="p10c-b">c = '+C[i]+'</text>';
+  });
+  $('svg').setAttribute('viewBox','0 0 700 300');
+  $('svg').innerHTML=s;
+  let m=tot+' cuadrilla-horas × '+COSTO+' USD = '+nf(tot*COSTO,0)+' USD por día. ';
+  if(mal===0)m+='Todas las horas cumplen la meta de '+meta+' min.';
+  else m+='No cumplen la meta '+mal+(mal===1?' hora':' horas')+' ('+malh.join(', ')+').';
+  const mn=minimo(meta),tm=mn.reduce((a,b)=>a+b,0);
+  m+=' El mínimo que cumple la meta es de '+tm+' cuadrilla-horas ('+nf(tm*COSTO,0)+' USD).';
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+for(let i=0;i<12;i++)$('s'+i).addEventListener('change',dibujar);
+$('m').addEventListener('input',dibujar);
+$('min').addEventListener('click',()=>{poner(minimo(+$('m').value));dibujar();});
+$('t3').addEventListener('click',()=>{poner(LL.map(()=>3));dibujar();});
+$('t1').addEventListener('click',()=>{poner(LL.map(()=>1));dibujar();});
+poner(minimo(10));dibujar();
+})();
+</script>
+</body>
+</html>

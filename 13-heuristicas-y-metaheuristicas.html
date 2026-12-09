@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heurísticas y metaheurísticas · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="heuristicas-y-metaheuristicas">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 13 DE 14</span><h1>Heurísticas y metaheurísticas</h1><p class="lede">Con 20 tiendas hay más de un trillón de formas de ordenar el reparto, y revisarlas una por una tomaría décadas. Pero una regla de sentido común (ir siempre a la tienda más cercana) arma en un instante una ruta de 44,34 km, y mejorarla cruce por cruce la deja en 40,71 km, que resulta ser el óptimo. Este capítulo enseña a construir una buena ruta rápido y a mejorarla: heurísticas constructivas, búsqueda local con 2-opt, recocido simulado, búsqueda tabú y algoritmos genéticos, y cuándo conviene conformarse con una muy buena solución en vez de esperar la perfecta.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El agente viajero y el ruteo de vehículos (VRP): por qué no se resuelven por fuerza bruta</h2><div class="analogia"><b>Imagínalo así</b><p>Un repartidor sale del almacén con 20 paquetes y quiere el recorrido más corto. Puede mirar el mapa y decidir «voy a la más cercana, luego a la más cercana de esa, y así». No garantiza lo mejor, pero a las diez de la mañana ya salió. Una <b>heurística</b> (<i>heuristic</i>) es esa regla práctica: da una buena respuesta rápido, sin prometer que sea la mejor.</p></div><div class="prose"><p>La distribuidora reparte a <b>20 tiendas</b> repartidas por los ocho barrios de Ciudad Ejemplo, siempre desde el Almacén Puerto. Cada tienda tiene sus coordenadas en kilómetros (están en la figura), y la distancia entre dos puntos es la línea recta. La pregunta de cada mañana: ¿en qué orden se visitan las tiendas para recorrer lo menos posible? Es el <b>agente viajero</b> (<i>traveling salesman problem</i>, TSP) del <a href="https://aaramirez.github.io/algoritmos/14-problemas-dificiles.html" target="_blank" rel="noopener">capítulo 14 de Algoritmos</a>, que allí se resolvió en los ocho barrios con fuerza bruta, ramificación y poda y vecino más cercano. Aquí el problema crece a 20 paradas y esos métodos dejan de servir.</p></div><figure class="fig fig-mapa" id="13-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 610" style="min-width:760px" role="img" aria-label="Mapa en kilómetros de Ciudad Ejemplo con las 20 tiendas de la distribuidora agrupadas por barrio y el Almacén Puerto en (1,8; 1,4). Centro tiene 4 tiendas, Puerto 2, Mirador 3, La Vega 2, El Prado 3, San Rafael 2, Los Cedros 2 y Bellavista 2. Las avenidas principales van en gris. Recorrer las 20 tiendas y volver al almacén admite 20 factorial entre 2 recorridos, 1.216.451.004.088.320.000." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m131-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m131-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m131-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m131-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m131-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m131-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m131-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LAS 20 TIENDAS Y EL ALMACÉN PUERTO (DISTANCIAS EN LÍNEA RECTA, EN KM)</text>
+<line x1="170" y1="286" x2="130" y2="126" class="ln ln-d" style="opacity:.55"/>
+<line x1="170" y1="286" x2="330" y2="186" class="ln ln-d" style="opacity:.55"/>
+<line x1="170" y1="286" x2="330" y2="346" class="ln ln-d" style="opacity:.55"/>
+<line x1="170" y1="286" x2="210" y2="446" class="ln ln-d" style="opacity:.55"/>
+<line x1="130" y1="126" x2="330" y2="186" class="ln ln-d" style="opacity:.55"/>
+<line x1="130" y1="126" x2="650" y2="126" class="ln ln-d" style="opacity:.55"/>
+<line x1="330" y1="186" x2="330" y2="346" class="ln ln-d" style="opacity:.55"/>
+<line x1="330" y1="346" x2="210" y2="446" class="ln ln-d" style="opacity:.55"/>
+<line x1="330" y1="346" x2="510" y2="266" class="ln ln-d" style="opacity:.55"/>
+<line x1="210" y1="446" x2="530" y2="446" class="ln ln-d" style="opacity:.55"/>
+<line x1="510" y1="266" x2="530" y2="446" class="ln ln-d" style="opacity:.55"/>
+<line x1="510" y1="266" x2="650" y2="126" class="ln ln-d" style="opacity:.55"/>
+<line x1="530" y1="446" x2="650" y2="126" class="ln ln-d" style="opacity:.55"/>
+<line x1="330" y1="186" x2="510" y2="266" class="ln ln-d" style="opacity:.55"/>
+<text x="108" y="290" class="t t-xs t-b k-enl" text-anchor="end">CENTRO</text>
+<text x="170" y="66" class="t t-xs t-b k-fis" text-anchor="middle">PUERTO</text>
+<text x="358" y="140" class="t t-xs t-b k-tra" text-anchor="middle">MIRADOR</text>
+<text x="368" y="382" class="t t-xs t-b k-apl" text-anchor="middle">LA VEGA</text>
+<text x="118" y="452" class="t t-xs t-b k-red" text-anchor="end">EL PRADO</text>
+<text x="570" y="254" class="t t-xs t-b k-enl" text-anchor="start">SAN RAFAEL</text>
+<text x="530" y="498" class="t t-xs t-b k-fis" text-anchor="middle">LOS CEDROS</text>
+<text x="650" y="176" class="t t-xs t-b k-tra" text-anchor="middle">BELLAVISTA</text>
+<circle cx="145" cy="266" r="7" class="c-enl"/>
+<text x="135" y="263" class="t t-xs t-mono" text-anchor="end">C1</text>
+<circle cx="200" cy="271" r="7" class="c-enl"/>
+<text x="210" y="268" class="t t-xs t-mono" text-anchor="start">C2</text>
+<circle cx="155" cy="316" r="7" class="c-enl"/>
+<text x="145" y="320" class="t t-xs t-mono" text-anchor="end">C3</text>
+<circle cx="195" cy="311" r="7" class="c-enl"/>
+<text x="205" y="315" class="t t-xs t-mono" text-anchor="start">C4</text>
+<circle cx="105" cy="106" r="7" class="c-fis"/>
+<text x="95" y="103" class="t t-xs t-mono" text-anchor="end">P1</text>
+<circle cx="160" cy="111" r="7" class="c-fis"/>
+<text x="170" y="108" class="t t-xs t-mono" text-anchor="start">P2</text>
+<circle cx="305" cy="166" r="7" class="c-tra"/>
+<text x="295" y="163" class="t t-xs t-mono" text-anchor="end">M1</text>
+<circle cx="360" cy="171" r="7" class="c-tra"/>
+<text x="370" y="168" class="t t-xs t-mono" text-anchor="start">M2</text>
+<circle cx="315" cy="216" r="7" class="c-tra"/>
+<text x="305" y="220" class="t t-xs t-mono" text-anchor="end">M3</text>
+<circle cx="305" cy="326" r="7" class="c-apl"/>
+<text x="295" y="323" class="t t-xs t-mono" text-anchor="end">V1</text>
+<circle cx="360" cy="331" r="7" class="c-apl"/>
+<text x="370" y="328" class="t t-xs t-mono" text-anchor="start">V2</text>
+<circle cx="185" cy="426" r="7" class="c-red"/>
+<text x="175" y="423" class="t t-xs t-mono" text-anchor="end">D1</text>
+<circle cx="240" cy="431" r="7" class="c-red"/>
+<text x="250" y="428" class="t t-xs t-mono" text-anchor="start">D2</text>
+<circle cx="195" cy="476" r="7" class="c-red"/>
+<text x="185" y="480" class="t t-xs t-mono" text-anchor="end">D3</text>
+<circle cx="485" cy="246" r="7" class="c-enl"/>
+<text x="475" y="243" class="t t-xs t-mono" text-anchor="end">R1</text>
+<circle cx="540" cy="251" r="7" class="c-enl"/>
+<text x="550" y="248" class="t t-xs t-mono" text-anchor="start">R2</text>
+<circle cx="505" cy="426" r="7" class="c-fis"/>
+<text x="495" y="423" class="t t-xs t-mono" text-anchor="end">E1</text>
+<circle cx="560" cy="431" r="7" class="c-fis"/>
+<text x="570" y="428" class="t t-xs t-mono" text-anchor="start">E2</text>
+<circle cx="625" cy="106" r="7" class="c-tra"/>
+<text x="615" y="103" class="t t-xs t-mono" text-anchor="end">B1</text>
+<circle cx="680" cy="111" r="7" class="c-tra"/>
+<text x="690" y="108" class="t t-xs t-mono" text-anchor="start">B2</text>
+<rect x="121" y="117" width="18" height="18" rx="3" class="d-sis"/>
+<text x="126" y="160" class="t t-s t-b k-sis" text-anchor="start">Almacén Puerto (1,8; 1,4)</text>
+<line x1="40" y1="575" x2="290" y2="575" class="ln" style="stroke-width:3"/>
+<text x="165" y="595" class="t t-xs t-m" text-anchor="middle">5 km</text>
+<rect x="330" y="508" width="510" height="88" rx="6" class="caja"/>
+<text x="346" y="530" class="t t-s" text-anchor="start">20 tiendas + 1 almacén: un recorrido que pasa por todas y vuelve al almacén</text>
+<text x="346" y="556" class="t t-b t-mono" text-anchor="start">20! / 2 =</text>
+<text x="436" y="556" class="t t-b t-mono k-apl" text-anchor="start">1.216.451.004.088.320.000</text>
+<text x="346" y="578" class="t t-xs t-m" text-anchor="start">recorridos posibles: probarlos todos a razón de mil millones por segundo tardaría unos 38 años.</text>
+</svg></div><figcaption><b>Las 20 tiendas y el almacén.</b> El mapa de Ciudad Ejemplo en kilómetros con las avenidas principales en gris, el Almacén Puerto en <span class="math">(1{,}8;\ 1{,}4)</span> y las tiendas agrupadas por barrio: Centro tiene 4, Mirador 3, El Prado 3 y los demás barrios 2. Abajo, el tamaño del problema: <span class="math">20!/2</span> recorridos distintos, es decir, <span class="math">1.216.451.004.088.320.000</span>.</figcaption></figure><div class="prose"><p>Con <span class="math">n</span> tiendas hay <span class="math">n!</span> órdenes de visita. Como el recorrido es un ciclo, y recorrerlo al revés da lo mismo, los recorridos distintos son <span class="math">n!/2</span>. Para <span class="math">n = 20</span>:</p><div class="math-display">\frac{20!}{2} = 1.216.451.004.088.320.000 \approx 1{,}2 \times 10^{18}.</div><p>Un computador que revise mil millones de recorridos por segundo tardaría unos <b>38 años</b>. Con 21 tiendas serían 21 veces más. Ese crecimiento factorial no se arregla con un computador mejor; se arregla con otra idea. En el <a href="06-ramificacion-y-acotamiento.html">capítulo 6, «Ramificación y acotamiento y planos de corte»</a> vimos cómo podar el árbol: sí funciona, pero con 20 puntos todavía es trabajo de solucionador (en el capítulo 14 se ve cuánto tarda). Y el problema real es más grande que el agente viajero.</p><p>El <b>ruteo de vehículos</b> (<i>vehicle routing problem</i>, VRP) agrega lo que tiene de verdad el reparto: varios camiones, cada uno con capacidad limitada, que salen del almacén y vuelven a él, y entre todos deben atender a cada tienda exactamente una vez. El agente viajero es el caso de un solo camión con capacidad infinita. Al agregar la capacidad, el problema es <b>NP-difícil</b> (<i>NP-hard</i>), igual que el agente viajero: no se conoce un algoritmo que lo resuelva siempre en tiempo polinomial, tema que se trata en <a href="https://aaramirez.github.io/teoria-de-la-computacion/12-np-completitud.html" target="_blank" rel="noopener">Teoría de la computación</a>, con la clase P y NP en el <a href="https://aaramirez.github.io/teoria-de-la-computacion/11-p-y-np.html" target="_blank" rel="noopener">capítulo 11</a>. Las empresas de reparto resuelven ese problema todos los días con cientos de paradas, y no esperan décadas ni la solución óptima: usan heurísticas.</p><p>Hay dos familias. Las <b>constructivas</b> (<i>construction heuristics</i>) arman una solución desde cero con una regla. Las de <b>mejora</b> (<i>improvement heuristics</i>) toman una solución y la modifican mientras así se vuelva mejor. Una <b>metaheurística</b> (<i>metaheuristic</i>) es un esquema general, no atado a un problema, que dirige a una heurística de mejora para que no se quede atascada. Este capítulo recorre las tres, en ese orden.</p></div></section>
+<section><h2>Heurísticas constructivas: vecino más cercano, inserción y ahorros de Clarke y Wright</h2><div class="prose"><p>El <b>vecino más cercano</b> (<i>nearest neighbor</i>) sale del almacén y, desde donde está, va siempre a la tienda sin visitar que quede más cerca. Es la regla del repartidor de la analogía. En las 20 tiendas arma una ruta de <b>44,34 km</b>: empieza bien (Puerto, Mirador, San Rafael, Bellavista, Los Cedros, La Vega, Centro) y termina mal, porque la última tienda que queda es El Prado y el regreso al almacén es un tramo largo de 6,48 km.</p><p>La <b>inserción más barata</b> (<i>cheapest insertion</i>) arma el ciclo de otra manera: parte de un ciclo corto y, a cada paso, toma la tienda que menos alarga el ciclo y la mete entre las dos paradas donde cabe mejor. Da <b>42,32 km</b> en las mismas 20 tiendas: dos kilómetros mejor que el vecino más cercano, a cambio de revisar más posiciones.</p></div><figure class="fig fig-comparacion" id="13-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 400" style="min-width:760px" role="img" aria-label="Dos mapas con la misma ruta de reparto. A la izquierda, la del vecino más cercano: sale del Almacén Puerto, pasa por Puerto, Mirador, San Rafael, Bellavista, Los Cedros, La Vega y Centro, termina en El Prado y vuelve al almacén con un tramo largo; mide 44,34 km. A la derecha, la misma ruta después de 2-opt: cinco inversiones de tramo la dejan en 40,71 km, la ruta óptima; los tramos nuevos van en verde." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m132-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m132-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m132-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m132-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m132-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m132-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m132-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA MISMA RUTA ANTES Y DESPUÉS DE MEJORARLA</text>
+<text x="24" y="50" class="t t-b k-apl" text-anchor="start">Vecino más cercano</text>
+<text x="24" y="68" class="t t-mono t-b" text-anchor="start">44,34 km</text>
+<text x="450" y="50" class="t t-b k-enl" text-anchor="start">Después de 2-opt (5 mejoras)</text>
+<text x="450" y="68" class="t t-mono t-b" text-anchor="start">40,71 km</text>
+<line x1="73.3148" y1="116.252" x2="69.247" y2="112.998" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="68.9754" y1="108.543" x2="88.0329" y2="110.276" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="101.61" y1="113.128" x2="175.52" y2="141.163" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="184.177" y1="149.883" x2="187.431" y2="166.155" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="193.243" y1="169.757" x2="210.343" y2="152.657" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="221.145" y1="150.087" x2="284.14" y2="187.884" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="296.975" y1="192.543" x2="316.033" y2="194.276" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="327.034" y1="189.824" x2="370.954" y2="114.902" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="380.975" y1="108.543" x2="400.033" y2="110.276" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="405.893" y1="116.618" x2="338.809" y2="295.509" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="330.025" y1="302.457" x2="310.967" y2="300.724" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="297.981" y1="296.712" x2="222.692" y2="247.384" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="210.025" y1="242.457" x2="190.967" y2="240.724" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="177.055" y1="239.189" x2="124.927" y2="232.081" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="117.744" y1="225.046" x2="119.008" y2="214.938" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="114.025" y1="206.457" x2="94.9671" y2="204.724" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="88.1767" y1="209.883" x2="91.4311" y2="226.155" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="94.5787" y1="239.789" x2="108.895" y2="292.282" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="112.177" y1="305.883" x2="115.431" y2="322.155" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="121.243" y1="325.757" x2="138.343" y2="308.657" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="141.964" y1="297.356" x2="80.7141" y2="127.526" class="ln s-apl" marker-end="url(#m132-apl)"/>
+<line x1="499.315" y1="116.252" x2="495.247" y2="112.998" class="ln" marker-end="url(#m132-m)"/>
+<line x1="494.975" y1="108.543" x2="514.033" y2="110.276" class="ln" marker-end="url(#m132-m)"/>
+<line x1="527.61" y1="113.128" x2="601.52" y2="141.163" class="ln" marker-end="url(#m132-m)"/>
+<line x1="610.177" y1="149.883" x2="613.431" y2="166.155" class="ln" marker-end="url(#m132-m)"/>
+<line x1="619.243" y1="169.757" x2="636.343" y2="152.657" class="ln" marker-end="url(#m132-m)"/>
+<line x1="647.145" y1="150.087" x2="710.14" y2="187.884" class="ln" marker-end="url(#m132-m)"/>
+<line x1="722.975" y1="192.543" x2="742.033" y2="194.276" class="ln" marker-end="url(#m132-m)"/>
+<line x1="753.034" y1="189.824" x2="796.954" y2="114.902" class="ln" marker-end="url(#m132-m)"/>
+<line x1="806.975" y1="108.543" x2="826.033" y2="110.276" class="ln" marker-end="url(#m132-m)"/>
+<line x1="831.893" y1="116.618" x2="764.809" y2="295.509" class="ln" marker-end="url(#m132-m)"/>
+<line x1="756.025" y1="302.457" x2="736.967" y2="300.724" class="ln" marker-end="url(#m132-m)"/>
+<line x1="723.981" y1="296.712" x2="648.692" y2="247.384" class="ln" marker-end="url(#m132-m)"/>
+<line x1="636.025" y1="242.457" x2="616.967" y2="240.724" class="ln" marker-end="url(#m132-m)"/>
+<line x1="605.842" y1="245.102" x2="574.211" y2="296.198" class="ln s-enl" marker-end="url(#m132-enl)" style="stroke-width:2.6"/>
+<line x1="565.757" y1="307.243" x2="548.657" y2="324.343" class="ln" marker-end="url(#m132-m)"/>
+<line x1="541.823" y1="324.117" x2="538.569" y2="307.845" class="ln" marker-end="url(#m132-m)"/>
+<line x1="535.421" y1="294.211" x2="521.105" y2="241.718" class="ln" marker-end="url(#m132-m)"/>
+<line x1="524.954" y1="233.256" x2="535.062" y2="231.992" class="ln s-enl" marker-end="url(#m132-enl)" style="stroke-width:2.6"/>
+<line x1="543.744" y1="225.046" x2="545.008" y2="214.938" class="ln" marker-end="url(#m132-m)"/>
+<line x1="540.025" y1="206.457" x2="520.967" y2="204.724" class="ln" marker-end="url(#m132-m)"/>
+<line x1="512.361" y1="198.034" x2="504.852" y2="127.954" class="ln s-enl" marker-end="url(#m132-enl)" style="stroke-width:2.6"/>
+<circle cx="87" cy="204" r="5" class="c-enl"/>
+<circle cx="120" cy="207" r="5" class="c-enl"/>
+<circle cx="93" cy="234" r="5" class="c-enl"/>
+<circle cx="117" cy="231" r="5" class="c-enl"/>
+<circle cx="63" cy="108" r="5" class="c-fis"/>
+<circle cx="96" cy="111" r="5" class="c-fis"/>
+<circle cx="183" cy="144" r="5" class="c-tra"/>
+<circle cx="216" cy="147" r="5" class="c-tra"/>
+<circle cx="189" cy="174" r="5" class="c-tra"/>
+<circle cx="183" cy="240" r="5" class="c-apl"/>
+<circle cx="216" cy="243" r="5" class="c-apl"/>
+<circle cx="111" cy="300" r="5" class="c-red"/>
+<circle cx="144" cy="303" r="5" class="c-red"/>
+<circle cx="117" cy="330" r="5" class="c-red"/>
+<circle cx="291" cy="192" r="5" class="c-enl"/>
+<circle cx="324" cy="195" r="5" class="c-enl"/>
+<circle cx="303" cy="300" r="5" class="c-fis"/>
+<circle cx="336" cy="303" r="5" class="c-fis"/>
+<circle cx="375" cy="108" r="5" class="c-tra"/>
+<circle cx="408" cy="111" r="5" class="c-tra"/>
+<rect x="71" y="113" width="14" height="14" rx="2" class="d-sis"/>
+<circle cx="513" cy="204" r="5" class="c-enl"/>
+<circle cx="546" cy="207" r="5" class="c-enl"/>
+<circle cx="519" cy="234" r="5" class="c-enl"/>
+<circle cx="543" cy="231" r="5" class="c-enl"/>
+<circle cx="489" cy="108" r="5" class="c-fis"/>
+<circle cx="522" cy="111" r="5" class="c-fis"/>
+<circle cx="609" cy="144" r="5" class="c-tra"/>
+<circle cx="642" cy="147" r="5" class="c-tra"/>
+<circle cx="615" cy="174" r="5" class="c-tra"/>
+<circle cx="609" cy="240" r="5" class="c-apl"/>
+<circle cx="642" cy="243" r="5" class="c-apl"/>
+<circle cx="537" cy="300" r="5" class="c-red"/>
+<circle cx="570" cy="303" r="5" class="c-red"/>
+<circle cx="543" cy="330" r="5" class="c-red"/>
+<circle cx="717" cy="192" r="5" class="c-enl"/>
+<circle cx="750" cy="195" r="5" class="c-enl"/>
+<circle cx="729" cy="300" r="5" class="c-fis"/>
+<circle cx="762" cy="303" r="5" class="c-fis"/>
+<circle cx="801" cy="108" r="5" class="c-tra"/>
+<circle cx="834" cy="111" r="5" class="c-tra"/>
+<rect x="497" y="113" width="14" height="14" rx="2" class="d-sis"/>
+<text x="164" y="354" class="t t-s k-apl" text-anchor="start">regreso desde D2: 6,5 km</text>
+<line x1="152" y1="350" x2="150" y2="311" class="ln ln-d s-apl" style="stroke-width:1"/>
+<text x="450" y="354" class="t t-s k-enl" text-anchor="start">tramos nuevos: Alm–C1, C3–C4, V1–D2…</text>
+<text x="450" y="374" class="t t-s" text-anchor="start">se ahorran 3,63 km (7,9 %): coincide con el óptimo</text>
+</svg></div><figcaption><b>La misma flota, dos rutas.</b> A la izquierda, la ruta del vecino más cercano: 44,34 km, con un regreso largo desde El Prado y varios cruces. A la derecha, esa misma ruta después de cinco inversiones de tramo (2-opt): 40,71 km, sin cruces. Los tramos nuevos van en verde. Una ruta óptima de puntos en el plano nunca se cruza a sí misma.</figcaption></figure><div class="prose"><p>Ninguna de las dos reglas conoce el problema completo, y por eso se equivocan. Para el VRP, con camiones de capacidad limitada, la constructiva clásica es la de <b>ahorros de Clarke y Wright</b> (<i>Clarke-Wright savings</i>, 1964). Se parte del peor plan posible: un camión por tienda, de ida y vuelta al almacén. Después se pregunta qué pasa si dos tiendas <span class="math">i</span> y <span class="math">j</span> comparten camión, en vez de ir cada una por separado. Se ahorra un viaje de ida y uno de vuelta, y se agrega el tramo entre ambas:</p><div class="math-display">s_{ij} = d(0, i) + d(0, j) - d(i, j),</div><p>con <span class="math">0</span> el almacén. Se ordenan todos los ahorros de mayor a menor y, en ese orden, se unen las rutas siempre que el camión resultante no pase de su capacidad.</p></div><figure class="fig fig-esquema" id="13-diagrama-7"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:760px" role="img" aria-label="Ahorros de Clarke y Wright. A la izquierda, dos tiendas, B1 y B2, atendidas con dos viajes de ida y vuelta desde el almacén (dos veces 9,91 más dos veces 11,00 km) o con un solo viaje que pasa por las dos: el ahorro es d(0,i) + d(0,j) − d(i,j) = 19,81 km. A la derecha, los seis mayores ahorros de las 20 tiendas, que son los primeros pares que el método intenta unir." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m137-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m137-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m137-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m137-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m137-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m137-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m137-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CLARKE Y WRIGHT: UNIR DOS VIAJES SI AHORRA KILÓMETROS</text>
+<text x="140" y="52" class="t t-b" text-anchor="middle">Dos viajes separados</text>
+<rect x="26" y="206" width="28" height="28" rx="4" class="d-sis"/>
+<text x="40" y="250" class="t t-xs t-b k-sis" text-anchor="middle">Almacén</text>
+<circle cx="200" cy="120" r="14" class="c-tra"/>
+<text x="200" y="124" class="t t-xs t-b t-mono" text-anchor="middle">B1</text>
+<circle cx="240" cy="250" r="14" class="c-tra"/>
+<text x="240" y="254" class="t t-xs t-b t-mono" text-anchor="middle">B2</text>
+<line x1="52" y1="212" x2="189" y2="128" class="ln s-apl" marker-end="url(#m137-apl)" style="stroke-width:2"/>
+<line x1="195" y1="133" x2="55" y2="212" class="ln s-apl" marker-end="url(#m137-apl)" style="stroke-width:2;opacity:.6"/>
+<line x1="54" y1="226" x2="228" y2="244" class="ln s-apl" marker-end="url(#m137-apl)" style="stroke-width:2"/>
+<line x1="226" y1="248" x2="54" y2="232" class="ln s-apl" marker-end="url(#m137-apl)" style="stroke-width:2;opacity:.6"/>
+<text x="80" y="130" class="t t-xs t-mono k-apl" text-anchor="middle">9,91 km ×2</text>
+<text x="140" y="290" class="t t-xs t-mono k-apl" text-anchor="middle">11,00 km ×2</text>
+<text x="440" y="52" class="t t-b" text-anchor="middle">Un solo viaje</text>
+<rect x="326" y="206" width="28" height="28" rx="4" class="d-sis"/>
+<text x="340" y="250" class="t t-xs t-b k-sis" text-anchor="middle">Almacén</text>
+<circle cx="500" cy="120" r="14" class="c-tra"/>
+<text x="500" y="124" class="t t-xs t-b t-mono" text-anchor="middle">B1</text>
+<circle cx="540" cy="250" r="14" class="c-tra"/>
+<text x="540" y="254" class="t t-xs t-b t-mono" text-anchor="middle">B2</text>
+<line x1="352" y1="212" x2="489" y2="128" class="ln s-enl" marker-end="url(#m137-enl)" style="stroke-width:2.4"/>
+<line x1="504" y1="134" x2="536" y2="236" class="ln s-enl" marker-end="url(#m137-enl)" style="stroke-width:2.4"/>
+<line x1="526" y1="252" x2="354" y2="230" class="ln s-enl" marker-end="url(#m137-enl)" style="stroke-width:2.4"/>
+<text x="380" y="130" class="t t-xs t-mono k-enl" text-anchor="middle">9,91</text>
+<text x="542" y="190" class="t t-xs t-mono k-enl" text-anchor="start">1,10</text>
+<text x="440" y="290" class="t t-xs t-mono k-enl" text-anchor="middle">11,00</text>
+<text x="150" y="330" class="t t-s t-mono k-apl" text-anchor="middle">2 × 9,91 + 2 × 11,00 = 41,82 km</text>
+<text x="450" y="330" class="t t-s t-mono k-enl" text-anchor="middle">9,91 + 1,10 + 11,00 = 22,02 km</text>
+<text x="300" y="366" class="t t-b t-mono" text-anchor="middle">ahorro sᵢⱼ = d(0,i) + d(0,j) − d(i,j) = 19,81 km</text>
+<text x="300" y="388" class="t t-xs t-m" text-anchor="middle">si el camión tiene espacio para las dos paradas</text>
+<text x="620" y="52" class="t t-b" text-anchor="start">Seis mayores ahorros</text>
+<text x="620" y="95" class="t t-s t-mono" text-anchor="start">B1 + B2</text>
+<rect x="690" y="80" width="105" height="22" rx="3" class="c-tra"/>
+<text x="801" y="95" class="t t-xs t-b t-mono" text-anchor="start">19,81</text>
+<text x="620" y="135" class="t t-s t-mono" text-anchor="start">E1 + E2</text>
+<rect x="690" y="120" width="100.951" height="22" rx="3" class="c-tra"/>
+<text x="796.951" y="135" class="t t-xs t-b t-mono" text-anchor="start">19,04</text>
+<text x="620" y="175" class="t t-s t-mono" text-anchor="start">R2 + B2</text>
+<rect x="690" y="160" width="82.7851" height="22" rx="3" class="c-tra"/>
+<text x="778.785" y="175" class="t t-xs t-b t-mono" text-anchor="start">15,62</text>
+<text x="620" y="215" class="t t-s t-mono" text-anchor="start">R2 + E2</text>
+<rect x="690" y="200" width="82.1345" height="22" rx="3" class="c-tra"/>
+<text x="778.135" y="215" class="t t-xs t-b t-mono" text-anchor="start">15,49</text>
+<text x="620" y="255" class="t t-s t-mono" text-anchor="start">R2 + B1</text>
+<rect x="690" y="240" width="80.1465" height="22" rx="3" class="c-tra"/>
+<text x="776.146" y="255" class="t t-xs t-b t-mono" text-anchor="start">15,12</text>
+<text x="620" y="295" class="t t-s t-mono" text-anchor="start">R1 + R2</text>
+<rect x="690" y="280" width="79.3174" height="22" rx="3" class="c-tra"/>
+<text x="775.317" y="295" class="t t-xs t-b t-mono" text-anchor="start">14,96</text>
+<text x="620" y="336" class="t t-xs t-m" text-anchor="start">Orden del método: del mayor al menor</text>
+<text x="620" y="352" class="t t-xs t-m" text-anchor="start">ahorro; une dos rutas si el camión</text>
+<text x="620" y="368" class="t t-xs t-m" text-anchor="start">las aguanta (4 tiendas con 8 palés).</text>
+<rect x="20" y="400" width="820" height="28" rx="8" class="caja"/>
+<text x="36" y="419" class="t t-s" text-anchor="start">Resultado con 8 palés por camión: 5 rutas y 79,70 km, a 0,14 km del óptimo (79,56 km).</text>
+</svg></div><figcaption><b>Ahorros de Clarke y Wright.</b> A la izquierda, dos tiendas de Bellavista, B1 y B2, atendidas con dos viajes de ida y vuelta (dos veces 9,91 y dos veces 11,00 km) o con un viaje que pasa por las dos: el ahorro es <span class="math">19{,}81</span> km. A la derecha, los seis mayores ahorros de las 20 tiendas, que son los primeros pares que el método intenta unir.</figcaption></figure><div class="prose"><p>Los mayores ahorros son de tiendas que están <b>lejos del almacén pero cerca entre sí</b>: B1 con B2 (19,81 km), E1 con E2 (19,04), R2 con B2 (15,62). Eso es lo que pide el sentido común: lo que se agrupa primero es lo que está en el mismo barrio lejano. Supongamos que cada tienda hace un pedido urgente de 2 palés (un supuesto de este capítulo, para tener una demanda concreta). Con camiones de <b>8 palés</b>, o sea 4 tiendas por ruta, el método arma el reparto en 5 rutas y 79,70 km. El óptimo exacto, calculado con un solucionador, es 79,56 km: el método de ahorros queda a <b>0,2 %</b> del óptimo. Con camiones de 5 palés (2 tiendas por ruta) da 131,23 km frente a 129,11 óptimos: 1,6 % de más.</p></div><figure class="fig fig-flujo" id="13-diagrama-9"><div class="lienzo"><svg viewBox="0 0 860 580" style="min-width:760px" role="img" aria-label="Diagrama de flujo de los ahorros de Clarke y Wright. Se parte de un camión por tienda, se calcula el ahorro de cada par de tiendas y se ordenan de mayor a menor. Para cada par, si sus dos tiendas son extremos de rutas distintas y la carga conjunta cabe en el camión, se unen las rutas; si no, se salta el par. Se repite mientras queden pares. A la derecha, los primeros siete pares con camiones de 8 palés: cuatro uniones y tres saltos, hasta una ruta llena de cuatro tiendas." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m139-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m139-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m139-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m139-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m139-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m139-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m139-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CLARKE Y WRIGHT: DE UN CAMIÓN POR TIENDA A POCAS RUTAS LLENAS</text>
+<rect x="80" y="40" width="270" height="44" rx="8" class="c-enl"/>
+<text x="215" y="59" class="t t-s t-b" text-anchor="middle">① Un camión por tienda</text>
+<text x="215" y="75" class="t t-xs t-m" text-anchor="middle">20 rutas almacén – tienda – almacén</text>
+<rect x="80" y="108" width="270" height="44" rx="8" class="caja"/>
+<text x="215" y="127" class="t t-s t-b" text-anchor="middle">② Calcular el ahorro de los 190 pares</text>
+<text x="215" y="143" class="t t-xs t-mono t-m" text-anchor="middle">sᵢⱼ = d(0,i) + d(0,j) − d(i,j)</text>
+<rect x="80" y="176" width="270" height="36" rx="8" class="caja"/>
+<text x="215" y="199" class="t t-s t-b" text-anchor="middle">③ Ordenarlos del mayor al menor</text>
+<rect x="80" y="236" width="270" height="36" rx="8" class="caja"/>
+<text x="215" y="259" class="t t-s t-b" text-anchor="middle">④ Tomar el siguiente par (i, j)</text>
+<path d="M 215 296 L 330 340 L 215 384 L 100 340 Z" class="c-tra"/>
+<text x="215" y="330" class="t t-s t-b" text-anchor="middle">⑤ ¿i y j son extremos</text>
+<text x="215" y="345" class="t t-s t-b" text-anchor="middle">de rutas distintas y</text>
+<text x="215" y="360" class="t t-s t-b" text-anchor="middle">la carga cabe en el camión?</text>
+<rect x="355" y="320" width="150" height="40" rx="8" class="c-red"/>
+<text x="430" y="345" class="t t-s t-b" text-anchor="middle">Saltar el par</text>
+<rect x="80" y="412" width="270" height="44" rx="8" class="c-fis"/>
+<text x="215" y="431" class="t t-s t-b" text-anchor="middle">⑥ Unir las dos rutas en una</text>
+<text x="215" y="447" class="t t-xs t-m" text-anchor="middle">(se ahorra sᵢⱼ km)</text>
+<path d="M 215 478 L 305 508 L 215 538 L 125 508 Z" class="c-tra"/>
+<text x="215" y="505" class="t t-s t-b" text-anchor="middle">⑦ ¿Quedan</text>
+<text x="215" y="520" class="t t-s t-b" text-anchor="middle">pares por mirar?</text>
+<rect x="327" y="490" width="210" height="36" rx="8" class="c-enl"/>
+<text x="432" y="512" class="t t-s t-b" text-anchor="middle">Fin: 5 rutas, 79,70 km</text>
+<line x1="215" y1="84" x2="215" y2="106" class="ln" marker-end="url(#m139-m)"/>
+<line x1="215" y1="152" x2="215" y2="174" class="ln" marker-end="url(#m139-m)"/>
+<line x1="215" y1="212" x2="215" y2="234" class="ln" marker-end="url(#m139-m)"/>
+<line x1="215" y1="272" x2="215" y2="294" class="ln" marker-end="url(#m139-m)"/>
+<line x1="215" y1="384" x2="215" y2="410" class="ln" marker-end="url(#m139-m)"/>
+<line x1="215" y1="456" x2="215" y2="476" class="ln" marker-end="url(#m139-m)"/>
+<text x="225" y="402" class="t t-xs t-m" text-anchor="start">sí</text>
+<line x1="331" y1="340" x2="353" y2="340" class="ln" marker-end="url(#m139-m)"/>
+<text x="342" y="332" class="t t-xs t-m" text-anchor="middle">no</text>
+<path d="M 430 320 L 430 254 L 352 254" class="ln" marker-end="url(#m139-m)"/>
+<line x1="306" y1="508" x2="325" y2="508" class="ln" marker-end="url(#m139-m)"/>
+<text x="315" y="500" class="t t-xs t-m" text-anchor="middle">no</text>
+<path d="M 124 508 L 40 508 L 40 254 L 78 254" class="ln" marker-end="url(#m139-w)"/>
+<text x="119" y="528" class="t t-xs t-m" text-anchor="end">sí</text>
+<text x="590" y="52" class="t t-b" text-anchor="start">Los siete primeros pares</text>
+<text x="590" y="72" class="t t-s t-m" text-anchor="start">camiones de 8 palés (4 tiendas)</text>
+<text x="590" y="98" class="t t-xs t-b t-m" text-anchor="start">par</text>
+<text x="660" y="98" class="t t-xs t-b t-m" text-anchor="start">sᵢⱼ (km)</text>
+<text x="715" y="98" class="t t-xs t-b t-m" text-anchor="start">qué pasa</text>
+<rect x="582" y="104" width="262" height="36" rx="5" class="c-fis"/>
+<text x="590" y="126" class="t t-s t-mono t-b" text-anchor="start">B1 + B2</text>
+<text x="660" y="126" class="t t-s t-mono" text-anchor="start">19,81</text>
+<text x="715" y="119" class="t t-xs t-b" text-anchor="start">unir:</text>
+<text x="715" y="132" class="t t-xs" text-anchor="start">ruta de 2 tiendas</text>
+<rect x="582" y="148" width="262" height="36" rx="5" class="c-fis"/>
+<text x="590" y="170" class="t t-s t-mono t-b" text-anchor="start">E1 + E2</text>
+<text x="660" y="170" class="t t-s t-mono" text-anchor="start">19,04</text>
+<text x="715" y="163" class="t t-xs t-b" text-anchor="start">unir:</text>
+<text x="715" y="176" class="t t-xs" text-anchor="start">ruta de 2 tiendas</text>
+<rect x="582" y="192" width="262" height="36" rx="5" class="c-fis"/>
+<text x="590" y="214" class="t t-s t-mono t-b" text-anchor="start">R2 + B2</text>
+<text x="660" y="214" class="t t-s t-mono" text-anchor="start">15,62</text>
+<text x="715" y="207" class="t t-xs t-b" text-anchor="start">unir:</text>
+<text x="715" y="220" class="t t-xs" text-anchor="start">ruta de 3 tiendas</text>
+<rect x="582" y="236" width="262" height="36" rx="5" class="c-red"/>
+<text x="590" y="258" class="t t-s t-mono t-b" text-anchor="start">R2 + E2</text>
+<text x="660" y="258" class="t t-s t-mono" text-anchor="start">15,49</text>
+<text x="715" y="251" class="t t-xs t-b" text-anchor="start">saltar:</text>
+<text x="715" y="264" class="t t-xs" text-anchor="start">5 tiendas, no caben</text>
+<rect x="582" y="280" width="262" height="36" rx="5" class="c-red"/>
+<text x="590" y="302" class="t t-s t-mono t-b" text-anchor="start">R2 + B1</text>
+<text x="660" y="302" class="t t-s t-mono" text-anchor="start">15,12</text>
+<text x="715" y="295" class="t t-xs t-b" text-anchor="start">saltar:</text>
+<text x="715" y="308" class="t t-xs" text-anchor="start">ya en la misma ruta</text>
+<rect x="582" y="324" width="262" height="36" rx="5" class="c-fis"/>
+<text x="590" y="346" class="t t-s t-mono t-b" text-anchor="start">R1 + R2</text>
+<text x="660" y="346" class="t t-s t-mono" text-anchor="start">14,96</text>
+<text x="715" y="339" class="t t-xs t-b" text-anchor="start">unir:</text>
+<text x="715" y="352" class="t t-xs" text-anchor="start">ruta llena (4)</text>
+<rect x="582" y="368" width="262" height="36" rx="5" class="c-red"/>
+<text x="590" y="390" class="t t-s t-mono t-b" text-anchor="start">E2 + B2</text>
+<text x="660" y="390" class="t t-s t-mono" text-anchor="start">14,71</text>
+<text x="715" y="383" class="t t-xs t-b" text-anchor="start">saltar:</text>
+<text x="715" y="396" class="t t-xs" text-anchor="start">no es extremo</text>
+<text x="582" y="428" class="t t-xs t-m" text-anchor="start">Con 8 palés caben 4 tiendas por camión</text>
+<text x="582" y="442" class="t t-xs t-m" text-anchor="start">(pedidos de 2 palés). El par 4 se salta</text>
+<text x="582" y="456" class="t t-xs t-m" text-anchor="start">porque la ruta quedaría con 5 tiendas.</text>
+</svg></div><figcaption><b>Los ahorros de Clarke y Wright, paso a paso.</b> A la izquierda, el ciclo: partir de un camión por tienda, calcular y ordenar los ahorros, y para cada par comprobar si sus dos tiendas son extremos de rutas distintas y si la carga cabe en el camión; si es así se unen las rutas, y si no se salta el par. A la derecha, los siete primeros pares con camiones de 8 palés: cuatro uniones, tres saltos, y una ruta de cuatro tiendas que queda llena.</figcaption></figure><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Los solucionadores de ruteo de las empresas de reparto no esperan la solución óptima: parten de una solución constructiva y la mejoran con búsqueda local. El módulo de ruteo de OR-Tools (<i>Operations Research Tools</i>) de Google ofrece, entre otras estrategias de primera solución, la de ahorros (<code>SAVINGS</code>), y después aplica metaheurísticas como la búsqueda local guiada (<i>guided local search</i>, <code>GUIDED_LOCAL_SEARCH</code>), que castiga los tramos que aparecen en muchas soluciones para forzar rutas distintas. Se verá corriendo en la práctica que sigue.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Prepara el entorno y corre un reparto con camiones de capacidad limitada con OR-Tools</h3></div><p>Vas a probar el módulo de ruteo de OR-Tools: arma una primera solución con los ahorros de Clarke y Wright y después la mejora con la búsqueda local guiada (<i>guided local search</i>), una metaheurística que se verá más abajo en el capítulo. Usa la carpeta <code>operaciones</code> del capítulo 5; si no la tienes, los comandos la crean. El programa solo calcula e imprime en pantalla.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy ortools</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy ortools</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda el programa como <code>vrp_ortools.py</code>. Las tiendas llevan el nombre de su barrio y un número (C por Centro, P por Puerto, M por Mirador, V por La Vega, D por El Prado, R por San Rafael, E por Los Cedros y B por Bellavista). Cada tienda recibe un pedido de 2 palés y los camiones tienen la capacidad que le pases.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Reparto con camiones de capacidad limitada (VRP) con el módulo de ruteo de OR-Tools.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python vrp_ortools.py [CAPACIDAD] [SEGUNDOS]     (por omisión, 8 palés y 5 segundos)</span>
+<span class="ln">Cada tienda recibe un pedido urgente de 2 palés; los camiones salen y vuelven al Almacén Puerto.</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">from ortools.constraint_solver import pywrapcp, routing_enums_pb2</span>
+<span class="ln"></span>
+<span class="ln">PUNTOS = [("Almacén", 1.8, 1.4),</span>
+<span class="ln">          ("C1", 2.1, 4.2), ("C2", 3.2, 4.3), ("C3", 2.3, 5.2), ("C4", 3.1, 5.1), ("P1", 1.3, 1.0), ("P2", 2.4, 1.1),</span>
+<span class="ln">          ("M1", 5.3, 2.2), ("M2", 6.4, 2.3), ("M3", 5.5, 3.2), ("V1", 5.3, 5.4), ("V2", 6.4, 5.5), ("D1", 2.9, 7.4),</span>
+<span class="ln">          ("D2", 4.0, 7.5), ("D3", 3.1, 8.4), ("R1", 8.9, 3.8), ("R2", 10.0, 3.9), ("E1", 9.3, 7.4), ("E2", 10.4, 7.5),</span>
+<span class="ln">          ("B1", 11.7, 1.0), ("B2", 12.8, 1.1)]</span>
+<span class="ln">capacidad = int(sys.argv[1]) if len(sys.argv) &gt; 1 else 8</span>
+<span class="ln">segundos = int(sys.argv[2]) if len(sys.argv) &gt; 2 else 5</span>
+<span class="ln">PEDIDO = 2</span>
+<span class="ln">camiones = len(PUNTOS) - 1                                   # de sobra: el modelo usa los que hagan falta</span>
+<span class="ln">metros = [[round(1000 * math.dist(a[1:], b[1:])) for b in PUNTOS] for a in PUNTOS]   # enteros: milésimas de km</span>
+<span class="ln"></span>
+<span class="ln">gestor = pywrapcp.RoutingIndexManager(len(PUNTOS), camiones, 0)</span>
+<span class="ln">ruteo = pywrapcp.RoutingModel(gestor)</span>
+<span class="ln">distancia = ruteo.RegisterTransitCallback(lambda i, j: metros[gestor.IndexToNode(i)][gestor.IndexToNode(j)])</span>
+<span class="ln">ruteo.SetArcCostEvaluatorOfAllVehicles(distancia)</span>
+<span class="ln">carga = ruteo.RegisterUnaryTransitCallback(lambda i: 0 if gestor.IndexToNode(i) == 0 else PEDIDO)</span>
+<span class="ln">ruteo.AddDimensionWithVehicleCapacity(carga, 0, [capacidad] * camiones, True, "Carga")</span>
+<span class="ln"></span>
+<span class="ln">parametros = pywrapcp.DefaultRoutingSearchParameters()</span>
+<span class="ln">parametros.first_solution_strategy = routing_enums_pb2.FirstSolutionStrategy.SAVINGS          # ahorros de Clarke y Wright</span>
+<span class="ln">inicial = ruteo.SolveWithParameters(parametros)</span>
+<span class="ln">print(f"Ahorros (Clarke y Wright): {inicial.ObjectiveValue() / 1000:.2f} km")</span>
+<span class="ln"></span>
+<span class="ln">parametros.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH</span>
+<span class="ln">parametros.time_limit.seconds = segundos</span>
+<span class="ln">solucion = ruteo.SolveWithParameters(parametros)</span>
+<span class="ln">print(f"Con búsqueda local guiada, {segundos} s: {solucion.ObjectiveValue() / 1000:.2f} km")</span>
+<span class="ln">for v in range(camiones):</span>
+<span class="ln">    i = ruteo.Start(v)</span>
+<span class="ln">    if ruteo.IsEnd(solucion.Value(ruteo.NextVar(i))):</span>
+<span class="ln">        continue</span>
+<span class="ln">    ruta = []</span>
+<span class="ln">    while not ruteo.IsEnd(i):</span>
+<span class="ln">        ruta.append(PUNTOS[gestor.IndexToNode(i)][0])</span>
+<span class="ln">        i = solucion.Value(ruteo.NextVar(i))</span>
+<span class="ln">    print(f"  Camión {v + 1}: " + " → ".join(ruta) + " → Almacén")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 46 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python vrp_ortools.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python vrp_ortools.py 5 3</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python vrp_ortools.py 10 3</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python vrp_ortools.py 40 3</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 vrp_ortools.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 vrp_ortools.py 5 3</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 vrp_ortools.py 10 3</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 vrp_ortools.py 40 3</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre <code>vrp_ortools.py</code> con capacidades de 8, 5, 10 y 40 palés y anota cuántos camiones salen y cuánto cambian los kilómetros.</span></li><li><span>Cambia <code>SAVINGS</code> por <code>PATH_CHEAPEST_ARC</code> (cada camión va siempre al arco más barato, como el vecino más cercano) y compara el costo de la primera solución.</span></li></ol><p><b>Qué observar:</b> con 8 palés los ahorros de Clarke y Wright de OR-Tools dan 82,11 km (usa una variante, y no los 79,70 km del texto) y la búsqueda local guiada, 79,56 km con 5 camiones, el óptimo exacto; con 5 palés quedan 129,59 y con 40 palés, 40,72 km, la ruta del agente viajero (con milésimas de kilómetro redondeadas a enteros por dentro, por eso 0,01 km de diferencia). Con <code>PATH_CHEAPEST_ARC</code> la primera solución sale en 80,38 km, mejor que la de ahorros en este reparto: una constructiva clásica no siempre gana. Los números cambian apenas entre versiones de OR-Tools.</p></div></section>
+<section><h2>Búsqueda local: vecindarios, 2-opt y óptimos locales</h2><div class="prose"><p>Una ruta construida se puede mejorar con pequeños cambios. La <b>búsqueda local</b> (<i>local search</i>) hace lo siguiente: dada una solución, mira sus <b>vecinos</b> (<i>neighbors</i>), las soluciones que se obtienen con un cambio chico y bien definido, y se mueve a uno que sea mejor; repite hasta que ningún vecino mejora. El conjunto de los vecinos es el <b>vecindario</b> (<i>neighborhood</i>).</p><p>El vecindario más usado para rutas es el <b>2-opt</b> (también llamado <i>2-exchange</i>, «intercambio de dos aristas»). Un movimiento 2-opt quita dos aristas de la ruta y reconecta los dos pedazos de la única otra forma posible, lo que equivale a <b>invertir</b> el tramo que quedó en medio. Si la ruta pasa por <span class="math">a \to b</span> y por <span class="math">c \to d</span>, el cambio de largo es</p><div class="math-display">\Delta = d(a, c) + d(b, d) - d(a, b) - d(c, d),</div><p>y el movimiento mejora la ruta si <span class="math">\Delta &lt; 0</span>.</p></div><figure class="fig fig-esquema" id="13-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 400" style="min-width:760px" role="img" aria-label="El movimiento 2-opt con el primer paso real de la ruta del vecino más cercano. Antes: la ruta llega a V1, entra a C4, recorre C4, C2, C1, C3, D1, D3 y D2 y vuelve al almacén. Se quitan las dos aristas V1 a C4 (2,22 km) y D2 al almacén (6,48 km) y se pone el tramo al revés: V1 a D2 (2,47 km) y C4 al almacén (3,92 km). La ruta baja 2,313 km." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m133-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m133-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m133-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m133-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m133-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m133-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m133-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UN MOVIMIENTO 2-OPT: QUITAR DOS ARISTAS Y VOLTEAR EL TRAMO DE EN MEDIO</text>
+<text x="20" y="50" class="t t-b k-apl" text-anchor="start">Antes: V1 → C4 … D2 → almacén (8,70 km entre las dos aristas)</text>
+<rect x="109" y="84" width="622" height="52" rx="10" class="c-tra" style="opacity:.35"/>
+<rect x="26" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="56" y="115" class="t t-s t-b t-mono" text-anchor="middle">V1</text>
+<line x1="87" y1="110" x2="114" y2="110" class="ln s-apl" marker-end="url(#m133-apl)" style="stroke-width:2.6"/>
+<rect x="117" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="147" y="115" class="t t-s t-b t-mono" text-anchor="middle">C4</text>
+<line x1="178" y1="110" x2="205" y2="110" class="ln" marker-end="url(#m133-m)"/>
+<rect x="208" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="238" y="115" class="t t-s t-b t-mono" text-anchor="middle">C2</text>
+<line x1="269" y1="110" x2="296" y2="110" class="ln" marker-end="url(#m133-m)"/>
+<rect x="299" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="329" y="115" class="t t-s t-b t-mono" text-anchor="middle">C1</text>
+<line x1="360" y1="110" x2="387" y2="110" class="ln" marker-end="url(#m133-m)"/>
+<rect x="390" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="420" y="115" class="t t-s t-b t-mono" text-anchor="middle">C3</text>
+<line x1="451" y1="110" x2="478" y2="110" class="ln" marker-end="url(#m133-m)"/>
+<rect x="481" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="511" y="115" class="t t-s t-b t-mono" text-anchor="middle">D1</text>
+<line x1="542" y1="110" x2="569" y2="110" class="ln" marker-end="url(#m133-m)"/>
+<rect x="572" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="602" y="115" class="t t-s t-b t-mono" text-anchor="middle">D3</text>
+<line x1="633" y1="110" x2="660" y2="110" class="ln" marker-end="url(#m133-m)"/>
+<rect x="663" y="95" width="60" height="30" rx="7" class="caja"/>
+<text x="693" y="115" class="t t-s t-b t-mono" text-anchor="middle">D2</text>
+<line x1="724" y1="110" x2="751" y2="110" class="ln s-apl" marker-end="url(#m133-apl)" style="stroke-width:2.6"/>
+<rect x="754" y="95" width="60" height="30" rx="7" class="d-sis"/>
+<text x="784" y="115" class="t t-xs t-b" text-anchor="middle">Almacén</text>
+<text x="101.5" y="80" class="t t-s t-mono t-b k-apl" text-anchor="middle">2,22 km</text>
+<text x="738.5" y="80" class="t t-s t-mono t-b k-apl" text-anchor="middle">6,48 km</text>
+<text x="20" y="190" class="t t-b k-enl" text-anchor="start">Después: V1 → D2 … C4 → almacén (6,39 km entre las dos aristas)</text>
+<rect x="109" y="224" width="622" height="52" rx="10" class="c-tra" style="opacity:.35"/>
+<rect x="26" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="56" y="255" class="t t-s t-b t-mono" text-anchor="middle">V1</text>
+<line x1="87" y1="250" x2="114" y2="250" class="ln s-enl" marker-end="url(#m133-enl)" style="stroke-width:2.6"/>
+<rect x="117" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="147" y="255" class="t t-s t-b t-mono" text-anchor="middle">D2</text>
+<line x1="178" y1="250" x2="205" y2="250" class="ln" marker-end="url(#m133-m)"/>
+<rect x="208" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="238" y="255" class="t t-s t-b t-mono" text-anchor="middle">D3</text>
+<line x1="269" y1="250" x2="296" y2="250" class="ln" marker-end="url(#m133-m)"/>
+<rect x="299" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="329" y="255" class="t t-s t-b t-mono" text-anchor="middle">D1</text>
+<line x1="360" y1="250" x2="387" y2="250" class="ln" marker-end="url(#m133-m)"/>
+<rect x="390" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="420" y="255" class="t t-s t-b t-mono" text-anchor="middle">C3</text>
+<line x1="451" y1="250" x2="478" y2="250" class="ln" marker-end="url(#m133-m)"/>
+<rect x="481" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="511" y="255" class="t t-s t-b t-mono" text-anchor="middle">C1</text>
+<line x1="542" y1="250" x2="569" y2="250" class="ln" marker-end="url(#m133-m)"/>
+<rect x="572" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="602" y="255" class="t t-s t-b t-mono" text-anchor="middle">C2</text>
+<line x1="633" y1="250" x2="660" y2="250" class="ln" marker-end="url(#m133-m)"/>
+<rect x="663" y="235" width="60" height="30" rx="7" class="caja"/>
+<text x="693" y="255" class="t t-s t-b t-mono" text-anchor="middle">C4</text>
+<line x1="724" y1="250" x2="751" y2="250" class="ln s-enl" marker-end="url(#m133-enl)" style="stroke-width:2.6"/>
+<rect x="754" y="235" width="60" height="30" rx="7" class="d-sis"/>
+<text x="784" y="255" class="t t-xs t-b" text-anchor="middle">Almacén</text>
+<text x="101.5" y="220" class="t t-s t-mono t-b k-enl" text-anchor="middle">2,47 km</text>
+<text x="738.5" y="220" class="t t-s t-mono t-b k-enl" text-anchor="middle">3,92 km</text>
+<path d="M 410 150 L 410 176" class="ln s-tra" marker-end="url(#m133-tra)" style="stroke-width:2"/>
+<text x="425" y="168" class="t t-s k-tra" text-anchor="start">se invierte el orden del tramo en medio</text>
+<rect x="20" y="318" width="820" height="62" rx="8" class="caja"/>
+<text x="36" y="342" class="t t-b t-mono" text-anchor="start">Δ = d(V1, D2) + d(C4, almacén) − d(V1, C4) − d(D2, almacén)</text>
+<text x="36" y="366" class="t t-mono" text-anchor="start">= 2,47 + 3,92 − 2,22 − 6,48 = -2,313 km: negativo, así que se acepta</text>
+</svg></div><figcaption><b>El primer movimiento 2-opt de la ruta del vecino más cercano.</b> Antes: la ruta llega a V1, entra a C4, recorre C4, C2, C1, C3, D1, D3 y D2 y vuelve al almacén. Se quitan las dos aristas V1–C4 (2,22 km) y D2–almacén (6,48 km), se da vuelta al tramo del medio y se ponen V1–D2 (2,47 km) y C4–almacén (3,92 km). El cambio es <span class="math">2{,}47 + 3{,}92 - 2{,}22 - 6{,}48 = -2{,}313</span> km.</figcaption></figure><div class="prose"><p>Aplicado a la ruta de 44,34 km, el 2-opt hace 5 mejoras seguidas que ahorran 2,313; 0,061; 0,613; 0,151 y 0,495 km, y se detiene en <b>40,71 km</b>, sin ningún cruce. Aquí coincide con el <b>óptimo</b>, confirmado con un solucionador, pero no es una garantía: más abajo se ve que desde otras rutas de partida el 2-opt se detiene antes. Que la ruta final no tenga cruces sí tiene explicación: un recorrido de puntos en el plano que se cruza a sí mismo siempre se puede acortar con un 2-opt, así que cualquier ruta óptima es una ruta sin cruces. Pero la lógica no se invierte: no cruzarse es necesario para ser óptima, no suficiente.</p></div><div class="lab" id="13-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Rutas de reparto en un mapa: construye una ruta y mejórala con 2-opt, cruce por cruce</h3></div><p class="hint">Elige cómo se construye la ruta de partida (vecino más cercano, inserción más barata, el orden de la lista o una ruta al azar) y pulsa «Una mejora de 2-opt» para que quite un cruce a la vez, o «Hasta el óptimo local» para correr todas. Compara cuántas mejoras necesita cada partida y a cuántos kilómetros llega. Parte del vecino más cercano: ¿llega a los 40,71 km? Parte de la inserción más barata: ¿se queda corto?</p><style>
+[id="13-lab-1"] .l131-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="13-lab-1"] .l131-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="13-lab-1"] .l131-svg .m{fill:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Ruta inicial (se construye con una heurística)
+    <select id="l131-ini">
+      <option value="vecino" selected>Vecino más cercano</option>
+      <option value="insercion">Inserción más barata</option>
+      <option value="lista">Orden de la lista (C1, C2, … B2)</option>
+      <option value="azar">Una ruta al azar</option>
+    </select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Mejorar la ruta con 2-opt">
+  <button type="button" class="primary" id="l131-paso">Una mejora de 2-opt</button>
+  <button type="button" id="l131-todo">Hasta el óptimo local</button>
+  <button type="button" id="l131-otra">Otra ruta al azar</button>
+  <button type="button" id="l131-reset">Volver a la ruta inicial</button>
+</div>
+<svg class="l131-svg" id="l131-svg" viewBox="0 0 700 450" role="img" aria-label="Mapa en kilómetros con el Almacén Puerto, las 20 tiendas y la ruta de reparto actual, con los dos tramos que 2-opt quita (en línea punteada) y los dos que pone (en trazo grueso) en la última mejora"></svg>
+<div class="legend"><span><i style="background:var(--c-apl)"></i>ruta actual</span><span><i style="background:var(--warm)"></i>tramos que quitó la última mejora</span><span><i style="background:var(--good)"></i>tramos que puso</span><span><i style="background:var(--c-fis)"></i>almacén</span></div>
+<div class="readout texto" id="l131-out" aria-live="polite"></div>
+<p class="hint">2-opt quita dos tramos de la ruta y los reemplaza invirtiendo el pedazo de en medio (como en la figura del capítulo). Solo acepta el cambio si la ruta queda más corta. Cuando ya ningún par de tramos mejora, la ruta es un <b>óptimo local</b>: no hay un movimiento 2-opt que la acorte, aunque quizá exista otra ruta mejor. Las distancias son en línea recta entre las coordenadas del mapa de la ciudad.</p></div><div class="prose"><p>No hay garantía de que la búsqueda local llegue al óptimo. Se detiene en un <b>óptimo local</b> (<i>local optimum</i>): una solución sin vecinos mejores, pero que puede estar lejos del mejor global. La imagen es la de un excursionista que sube siempre por la pendiente más empinada y se detiene en la primera cima, sin saber que hay un pico más alto en otro valle. En las 20 tiendas, la ruta de inserción más barata (42,32 km) mejora a 40,95 km con 2 movimientos y se queda ahí: es un óptimo local, 0,24 km por encima del óptimo. Y desde 10 rutas al azar (con el simulador de los laboratorios, semillas 1 a 10), el 2-opt puro termina en promedio en 42,00 km, y solo 2 de las 10 llegan a 40,71.</p><p>Dos reglas para elegir el movimiento son la de <b>primera mejora</b> (<i>first improvement</i>), que toma el primer vecino que mejora, y la de <b>mejor mejora</b> (<i>best improvement</i>), que revisa todo el vecindario y toma el mejor. La primera es más rápida por paso; la segunda, más cuidadosa. Con <span class="math">n</span> tiendas el vecindario 2-opt tiene del orden de <span class="math">n^2/2</span> vecinos: 190 con <span class="math">n = 20</span>, unas 5.000 con <span class="math">n = 100</span>.</p></div></section>
+<section><h2>Recocido simulado: aceptar empeorar a veces</h2><div class="prose"><p>Para salir de una cima local hay que aceptar, a veces, bajar. El <b>recocido simulado</b> (<i>simulated annealing</i>), propuesto por Scott Kirkpatrick y colaboradores en 1983, copia el enfriamiento lento de un metal: caliente, los átomos se mueven mucho y se acomodan; frío, se quedan quietos en una estructura estable. En el algoritmo, la «temperatura» <span class="math">T</span> controla cuánto se acepta empeorar.</p><p>En cada paso se elige un vecino al azar (con 2-opt, dos posiciones al azar y se invierte el tramo) y se calcula el cambio de costo <span class="math">\Delta</span>. Si el vecino mejora (<span class="math">\Delta \le 0</span>), se acepta. Si empeora, se acepta de todos modos <b>con probabilidad</b></p><div class="math-display">P = e^{-\Delta / T}.</div><p>Con <span class="math">T</span> grande casi todo se acepta y la búsqueda explora; con <span class="math">T</span> pequeña solo se acepta lo que mejora y la búsqueda se comporta como la local. Cada cierto número de pasos la temperatura se multiplica por un factor de enfriamiento <span class="math">\alpha &lt; 1</span> y el proceso termina cuando <span class="math">T</span> baja de un mínimo.</p></div><figure class="fig fig-flujo" id="13-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 500" style="min-width:760px" role="img" aria-label="Diagrama de flujo del recocido simulado y curva de aceptación. Se parte de una ruta y una temperatura T0. En cada paso se elige un vecino al azar invirtiendo un tramo y se calcula el cambio de costo delta. Si delta es menor o igual que cero se acepta; si es mayor, se acepta con probabilidad e elevado a menos delta sobre T. Después de varios pasos la temperatura se multiplica por alfa y el proceso termina cuando T baja del mínimo. A la derecha, la probabilidad de aceptar un empeoramiento de 1 km: 13,5 % con T igual a 0,5, 60,7 % con T igual a 2 y 95,1 % con T igual a 20." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m134-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m134-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m134-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m134-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m134-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m134-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m134-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RECOCIDO SIMULADO: ACEPTAR EMPEORAR A VECES</text>
+<rect x="160" y="40" width="260" height="44" rx="8" class="c-enl"/>
+<text x="290" y="60" class="t t-s t-b" text-anchor="middle">Ruta inicial y temperatura T = T₀</text>
+<text x="290" y="75" class="t t-xs t-mono t-m" text-anchor="middle">(ej.: T₀ = 2 km, α = 0,95)</text>
+<rect x="160" y="112" width="260" height="44" rx="8" class="caja"/>
+<text x="290" y="131" class="t t-s t-b" text-anchor="middle">Elegir un vecino al azar</text>
+<text x="290" y="146" class="t t-xs t-m" text-anchor="middle">(invertir un tramo, como en 2-opt)</text>
+<rect x="160" y="184" width="260" height="36" rx="8" class="caja"/>
+<text x="290" y="207" class="t t-s t-b t-mono" text-anchor="middle">Δ = costo nuevo − costo actual</text>
+<path d="M 290 246 L 370 282 L 290 318 L 210 282 Z" class="c-tra"/>
+<text x="290" y="286" class="t t-b" text-anchor="middle">¿Δ ≤ 0?</text>
+<rect x="402" y="250" width="150" height="56" rx="8" class="c-fis"/>
+<text x="477" y="272" class="t t-xs t-b" text-anchor="middle">Aceptar con probabilidad</text>
+<text x="477" y="292" class="t t-b t-mono" text-anchor="middle">e^(−Δ/T)</text>
+<rect x="28" y="262" width="90" height="40" rx="8" class="c-red"/>
+<text x="73" y="280" class="t t-s t-b" text-anchor="middle">Aceptar</text>
+<text x="73" y="294" class="t t-xs t-m" text-anchor="middle">(mejora)</text>
+<rect x="160" y="352" width="260" height="44" rx="8" class="caja"/>
+<text x="290" y="371" class="t t-xs t-b" text-anchor="middle">Repetir varias veces con la misma T;</text>
+<text x="290" y="387" class="t t-s t-b t-mono" text-anchor="middle">luego enfriar: T ← α · T</text>
+<path d="M 290 418 L 352 438 L 290 458 L 228 438 Z" class="c-tra"/>
+<text x="290" y="442" class="t t-s t-b" text-anchor="middle">¿T &lt; Tmín?</text>
+<rect x="28" y="424" width="130" height="28" rx="8" class="c-enl"/>
+<text x="93" y="442" class="t t-xs t-b" text-anchor="middle">Fin: mejor ruta vista</text>
+<line x1="290" y1="84" x2="290" y2="110" class="ln" marker-end="url(#m134-m)"/>
+<line x1="290" y1="156" x2="290" y2="182" class="ln" marker-end="url(#m134-m)"/>
+<line x1="290" y1="220" x2="290" y2="244" class="ln" marker-end="url(#m134-m)"/>
+<line x1="290" y1="318" x2="290" y2="350" class="ln" marker-end="url(#m134-m)"/>
+<line x1="290" y1="396" x2="290" y2="416" class="ln" marker-end="url(#m134-m)"/>
+<line x1="371" y1="282" x2="400" y2="282" class="ln" marker-end="url(#m134-m)"/>
+<text x="386" y="274" class="t t-xs t-m" text-anchor="middle">no</text>
+<line x1="209" y1="282" x2="120" y2="282" class="ln" marker-end="url(#m134-m)"/>
+<text x="164" y="274" class="t t-xs t-m" text-anchor="middle">sí</text>
+<path d="M 477 306 L 477 330 L 330 330 L 300 350" class="ln" marker-end="url(#m134-m)"/>
+<path d="M 73 302 L 73 330 L 250 330 L 280 350" class="ln" marker-end="url(#m134-m)"/>
+<line x1="227" y1="438" x2="160" y2="438" class="ln" marker-end="url(#m134-m)"/>
+<text x="194" y="430" class="t t-xs t-m" text-anchor="middle">sí</text>
+<path d="M 353 438 L 580 438 L 580 134 L 422 134" class="ln" marker-end="url(#m134-w)"/>
+<text x="570" y="456" class="t t-xs t-m" text-anchor="end">no: otra ronda</text>
+<text x="630" y="56" class="t t-s t-b" text-anchor="start">Probabilidad de aceptar</text>
+<text x="630" y="72" class="t t-s t-b" text-anchor="start">un empeoramiento Δ &gt; 0</text>
+<rect x="650" y="90" width="180" height="290" rx="4" class="caja"/>
+<line x1="650" y1="380" x2="830" y2="380" class="ln" style="opacity:.25"/>
+<text x="644" y="384" class="t t-xs t-m" text-anchor="end">0 %</text>
+<line x1="650" y1="307.5" x2="830" y2="307.5" class="ln" style="opacity:.25"/>
+<text x="644" y="311.5" class="t t-xs t-m" text-anchor="end">25 %</text>
+<line x1="650" y1="235" x2="830" y2="235" class="ln" style="opacity:.25"/>
+<text x="644" y="239" class="t t-xs t-m" text-anchor="end">50 %</text>
+<line x1="650" y1="162.5" x2="830" y2="162.5" class="ln" style="opacity:.25"/>
+<text x="644" y="166.5" class="t t-xs t-m" text-anchor="end">75 %</text>
+<line x1="650" y1="90" x2="830" y2="90" class="ln" style="opacity:.25"/>
+<text x="644" y="94" class="t t-xs t-m" text-anchor="end">100 %</text>
+<text x="650" y="396" class="t t-xs t-m" text-anchor="middle">0</text>
+<text x="686" y="396" class="t t-xs t-m" text-anchor="middle">1</text>
+<text x="722" y="396" class="t t-xs t-m" text-anchor="middle">2</text>
+<text x="758" y="396" class="t t-xs t-m" text-anchor="middle">3</text>
+<text x="794" y="396" class="t t-xs t-m" text-anchor="middle">4</text>
+<text x="830" y="396" class="t t-xs t-m" text-anchor="middle">5</text>
+<text x="740" y="414" class="t t-xs t-m" text-anchor="middle">Δ: cuántos km empeora</text>
+<polyline points="650.0,90.0 657.2,185.6 664.4,249.7 671.6,292.7 678.8,321.5 686.0,340.8 693.2,353.7 700.4,362.4 707.6,368.2 714.8,372.1 722.0,374.7 729.2,376.4 736.4,377.6 743.6,378.4 750.8,378.9 758.0,379.3 765.2,379.5 772.4,379.7 779.6,379.8 786.8,379.9 794.0,379.9 801.2,379.9 808.4,380.0 815.6,380.0 822.8,380.0 830.0,380.0" class="ln s-apl" style="stroke-width:2.6"/>
+<circle cx="686" cy="340.753" r="4.5" class="c-apl"/>
+<polyline points="650.0,90.0 657.2,117.6 664.4,142.6 671.6,165.2 678.8,185.6 686.0,204.1 693.2,220.8 700.4,236.0 707.6,249.7 714.8,262.1 722.0,273.3 729.2,283.5 736.4,292.7 743.6,301.0 750.8,308.5 758.0,315.3 765.2,321.5 772.4,327.0 779.6,332.1 786.8,336.6 794.0,340.8 801.2,344.5 808.4,347.9 815.6,350.9 822.8,353.7 830.0,356.2" class="ln s-enl" style="stroke-width:2.6"/>
+<circle cx="686" cy="204.106" r="4.5" class="c-enl"/>
+<polyline points="650.0,90.0 657.2,92.9 664.4,95.7 671.6,98.6 678.8,101.4 686.0,104.1 693.2,106.9 700.4,109.6 707.6,112.3 714.8,115.0 722.0,117.6 729.2,120.2 736.4,122.8 743.6,125.4 750.8,127.9 758.0,130.4 765.2,132.9 772.4,135.3 779.6,137.8 786.8,140.2 794.0,142.6 801.2,144.9 808.4,147.3 815.6,149.6 822.8,151.9 830.0,154.1" class="ln s-tra" style="stroke-width:2.6"/>
+<circle cx="686" cy="104.143" r="4.5" class="c-tra"/>
+<line x1="686" y1="90" x2="686" y2="380" class="ln ln-d" style="opacity:.5"/>
+<text x="694" y="156" class="t t-xs t-m" text-anchor="start">con Δ = 1 km:</text>
+<text x="694" y="172" class="t t-xs t-b k-tra" text-anchor="start">T = 20 → 95,1 %</text>
+<text x="694" y="194.106" class="t t-xs t-b k-enl" text-anchor="start">T = 2 → 60,7 %</text>
+<text x="694" y="316.753" class="t t-xs t-b k-apl" text-anchor="start">T = 0,5 → 13,5 %</text>
+</svg></div><figcaption><b>El recocido simulado.</b> A la izquierda, el ciclo: partir de una ruta y una temperatura <span class="math">T_0</span>, elegir un vecino al azar, calcular <span class="math">\Delta</span>, aceptar si <span class="math">\Delta \le 0</span> o con probabilidad <span class="math">e^{-\Delta/T}</span> si no, enfriar (<span class="math">T \leftarrow \alpha T</span>) tras varios pasos y terminar cuando <span class="math">T</span> baja del mínimo. A la derecha, la probabilidad de aceptar un empeoramiento de 1 km: 13,5 % con <span class="math">T = 0{,}5</span>, 60,7 % con <span class="math">T = 2</span> y 95,1 % con <span class="math">T = 20</span>.</figcaption></figure><div class="prose"><p>Dos números mandan: la temperatura inicial <span class="math">T_0</span> y el factor <span class="math">\alpha</span>. En las 20 tiendas, con 100 pasos por temperatura y partiendo de la misma ruta al azar de 118,9 km (la <b>semilla</b> (<i>seed</i>) 1: el número que fija la secuencia de azar, para poder repetir la corrida), tres ajustes dan tres historias distintas. La búsqueda local pura, desde esa misma ruta, se detiene en 43,34 km:</p></div><figure class="fig fig-comparacion" id="13-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 450" style="min-width:760px" role="img" aria-label="Tres corridas del recocido simulado desde la misma ruta al azar de 118,9 km (semilla 1). Con T0 igual a 0,05 y alfa 0,8, el recocido se enfría casi de inmediato, acepta 2 empeoramientos y se queda en 41,36 km, un óptimo local. Con T0 igual a 2 y alfa 0,95 acepta 218 empeoramientos, baja despacio y llega a 40,71 km, el óptimo, en 9.901 pasos. Con T0 igual a 20 y alfa 0,8 se mueve mucho al principio, enfría rápido y termina en 41,01 km en 3.322 pasos. La búsqueda local pura desde esa ruta termina en 43,34 km." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m135-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m135-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m135-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m135-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m135-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m135-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m135-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RECOCIDO SIMULADO: LA RUTA ACTUAL EN CADA PASO, CON TRES CALENDARIOS DE ENFRIAMIENTO</text>
+<rect x="70" y="60" width="520" height="310" rx="4" class="caja"/>
+<line x1="70" y1="362.874" x2="590" y2="362.874" class="ln" style="opacity:.25"/>
+<text x="62" y="366.874" class="t t-xs t-m" text-anchor="end">40</text>
+<line x1="70" y1="291.609" x2="590" y2="291.609" class="ln" style="opacity:.25"/>
+<text x="62" y="295.609" class="t t-xs t-m" text-anchor="end">60</text>
+<line x1="70" y1="220.345" x2="590" y2="220.345" class="ln" style="opacity:.25"/>
+<text x="62" y="224.345" class="t t-xs t-m" text-anchor="end">80</text>
+<line x1="70" y1="149.08" x2="590" y2="149.08" class="ln" style="opacity:.25"/>
+<text x="62" y="153.08" class="t t-xs t-m" text-anchor="end">100</text>
+<line x1="70" y1="77.8161" x2="590" y2="77.8161" class="ln" style="opacity:.25"/>
+<text x="62" y="81.8161" class="t t-xs t-m" text-anchor="end">120</text>
+<text x="70" y="386" class="t t-xs t-m" text-anchor="middle">0</text>
+<text x="174" y="386" class="t t-xs t-m" text-anchor="middle">2.000</text>
+<text x="278" y="386" class="t t-xs t-m" text-anchor="middle">4.000</text>
+<text x="382" y="386" class="t t-xs t-m" text-anchor="middle">6.000</text>
+<text x="486" y="386" class="t t-xs t-m" text-anchor="middle">8.000</text>
+<text x="590" y="386" class="t t-xs t-m" text-anchor="middle">10.000</text>
+<text x="330" y="406" class="t t-xs t-m" text-anchor="middle">pasos (vecinos evaluados)</text>
+<text x="62" y="48" class="t t-xs t-m" text-anchor="end">km</text>
+<line x1="70" y1="360.344" x2="590" y2="360.344" class="ln ln-d s-fis" style="stroke-width:1.6"/>
+<text x="598" y="364.344" class="t t-xs t-b k-fis" text-anchor="start">40,71 óptimo</text>
+<line x1="70" y1="350.972" x2="590" y2="350.972" class="ln ln-d" style="opacity:.6"/>
+<text x="598" y="345.972" class="t t-xs t-m" text-anchor="start">43,34 local pura</text>
+<polyline points="70.0,81.8 72.6,256.1 83.0,325.8 93.4,356.3 103.8,356.3" class="ln s-apl" style="stroke-width:2.2;stroke-linejoin:round"/>
+<polyline points="70.0,81.8 72.6,238.8 83.0,288.5 93.4,336.9 103.8,302.6 114.2,336.5 124.6,314.7 135.0,321.2 145.4,333.8 155.8,325.6 166.2,337.7 176.6,335.6 187.0,344.6 197.4,356.0 207.8,352.2 218.2,355.8 228.6,355.5 239.0,357.8 249.4,359.3 259.8,359.3 270.2,357.6 280.6,358.6 291.0,360.3 301.4,360.2 311.8,360.2 322.2,359.5 332.6,359.5 343.0,359.3 353.4,359.3 363.8,358.8 374.2,359.3 384.6,360.2 395.0,360.2 405.4,360.2 415.8,360.3 426.2,360.3 436.6,360.3 447.0,360.3 457.4,360.3 467.8,360.3 478.2,360.3 488.6,360.3 499.0,360.3 509.4,360.3 519.8,360.3 530.2,360.3 540.6,360.3 551.0,360.3 561.4,360.3 571.8,360.3 582.2,360.3" class="ln s-enl" style="stroke-width:2.2;stroke-linejoin:round"/>
+<polyline points="70.0,81.8 72.6,152.7 83.0,181.1 93.4,146.2 103.8,215.2 114.2,224.9 124.6,274.1 135.0,273.5 145.4,320.3 155.8,345.5 166.2,356.1 176.6,356.2 187.0,359.1 197.4,359.3 207.8,359.1 218.2,359.3 228.6,359.3 239.0,359.3" class="ln s-tra" style="stroke-width:2.2;stroke-linejoin:round"/>
+<rect x="606" y="78" width="14" height="14" rx="3" class="c-apl"/>
+<text x="626" y="90" class="t t-xs t-b" text-anchor="start">T₀ = 0,05 km, α = 0,80</text>
+<text x="626" y="104" class="t t-xs t-mono k-apl" text-anchor="start">final 41,36 km</text>
+<text x="626" y="118" class="t t-xs t-m" text-anchor="start">761 pasos, 2 subidas</text>
+<rect x="606" y="134" width="14" height="14" rx="3" class="c-enl"/>
+<text x="626" y="146" class="t t-xs t-b" text-anchor="start">T₀ = 2 km, α = 0,95</text>
+<text x="626" y="160" class="t t-xs t-mono k-enl" text-anchor="start">final 40,71 km</text>
+<text x="626" y="174" class="t t-xs t-m" text-anchor="start">9.901 pasos, 218 subidas</text>
+<rect x="606" y="190" width="14" height="14" rx="3" class="c-tra"/>
+<text x="626" y="202" class="t t-xs t-b" text-anchor="start">T₀ = 20 km, α = 0,80</text>
+<text x="626" y="216" class="t t-xs t-mono k-tra" text-anchor="start">final 41,01 km</text>
+<text x="626" y="230" class="t t-xs t-m" text-anchor="start">3.322 pasos, 393 subidas</text>
+<text x="626" y="266" class="t t-xs t-m" text-anchor="start">«subidas»: empeoramientos</text>
+<text x="626" y="280" class="t t-xs t-m" text-anchor="start">aceptados.</text>
+<text x="70" y="430" class="t t-s t-m" text-anchor="start">Con T₀ muy baja el recocido casi no sube: se parece a una búsqueda local y puede quedarse en un valle (aquí, 41,36 km).</text>
+</svg></div><figcaption><b>Tres corridas del recocido, misma ruta de partida.</b> Con <span class="math">T_0 = 0{,}05</span> y <span class="math">\alpha = 0{,}8</span> se enfría casi de inmediato: acepta solo 2 empeoramientos y se queda en 41,36 km, un óptimo local (con <span class="math">\alpha = 0{,}9</span> esa misma semilla tuvo suerte y llegó a 40,71, por eso conviene mirar varias semillas). Con <span class="math">T_0 = 2</span> y <span class="math">\alpha = 0{,}95</span> acepta 218 empeoramientos, baja despacio y llega a 40,71 km, el óptimo, en 9.901 pasos. Con <span class="math">T_0 = 20</span> y <span class="math">\alpha = 0{,}8</span> se mueve mucho al principio, enfría rápido y termina en 41,01 km en 3.322 pasos.</figcaption></figure><div class="prose"><p>Y no es un golpe de suerte de una semilla. En 10 corridas con semillas distintas (el programa de la práctica), el ajuste del medio (<span class="math">T_0 = 2</span>, <span class="math">\alpha = 0{,}95</span>) da en promedio 40,74 km y nunca pasa de 40,95; el que enfría de inmediato promedia 41,93 y llega a 44,14; el que se mueve mucho y enfría rápido promedia 41,34. Eso muestra la regla práctica: la temperatura inicial debe permitir aceptar empeoramientos del tamaño de los saltos típicos de la ruta (aquí, del orden de 1 a 5 km), y el enfriamiento debe ser lo bastante lento para que la búsqueda se asiente.</p></div><div class="lab" id="13-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Recocido simulado: mueve la temperatura inicial y el enfriamiento y mira cómo escapa o se atasca</h3></div><p class="hint">Parte del ajuste del medio con la semilla 1: la curva del costo baja desde 118,9 km, sube y baja y se asienta en 40,71 km, mientras la búsqueda local pura desde la misma ruta se queda en 43,34. Baja <span class="math">T_0</span> a 0,05 y <span class="math">\alpha</span> a 0,8 y mira cómo se queda en 41,36 km; con <span class="math">\alpha = 0{,}95</span> esa semilla igual llega al óptimo, así que cambia la semilla para ver que el resultado depende del azar. Sube <span class="math">\alpha</span> a 0,995 y mira cuántos pasos más hace.</p><style>
+[id="13-lab-2"] select{width:min(26rem,100%) !important;max-width:100% !important}
+[id="13-lab-2"] .l132-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="13-lab-2"] .l132-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="13-lab-2"] .l132-svg .m{fill:var(--muted)}
+[id="13-lab-2"] .l132-dos{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:640px){[id="13-lab-2"] .l132-dos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="l132-t0">Temperatura inicial T₀ (km)</label><output id="l132-t0-o"></output><input type="range" id="l132-t0" min="0" max="6" step="1" value="4"></div>
+  <div class="ctl"><label for="l132-al">Enfriamiento α (T ← α · T)</label><output id="l132-al-o"></output><input type="range" id="l132-al" min="0" max="5" step="1" value="2"></div>
+  <div class="ctl"><label for="l132-sem">Semilla del azar</label><output id="l132-sem-o"></output><input type="range" id="l132-sem" min="1" max="20" step="1" value="1"></div>
+</div>
+<div class="opciones">
+  <label>Ruta de partida
+    <select id="l132-ini">
+      <option value="azar" selected>Una ruta al azar</option>
+      <option value="vecino">Vecino más cercano</option>
+    </select>
+  </label>
+</div>
+<div class="l132-dos">
+  <svg class="l132-svg" id="l132-grafica" viewBox="0 0 460 300" role="img" aria-label="Gráfica del costo de la ruta actual y de la mejor ruta vista en cada paso del recocido simulado, con la línea del óptimo de 40,71 kilómetros"></svg>
+  <svg class="l132-svg" id="l132-mapa" viewBox="0 0 330 300" role="img" aria-label="Mapa con la mejor ruta que encontró el recocido simulado"></svg>
+</div>
+<div class="legend"><span><i style="background:var(--c-apl)"></i>costo de la ruta actual</span><span><i style="background:var(--c-enl)"></i>mejor ruta vista</span><span><i style="background:var(--good)"></i>óptimo: 40,71 km</span></div>
+<div class="readout texto" id="l132-out" aria-live="polite"></div>
+<p class="hint">En cada paso se elige al azar un tramo de la ruta y se invierte (un movimiento 2-opt aleatorio). Si acorta la ruta, se acepta. Si la alarga Δ km, se acepta con probabilidad e<sup>−Δ/T</sup>. Después de 100 pasos con la misma temperatura, T se multiplica por α, hasta llegar a 0,01 km. Con la misma semilla el resultado es siempre el mismo; cámbiala para ver otra corrida. «Búsqueda local» es 2-opt puro desde la misma ruta: solo baja, nunca sube.</p></div><div class="prose"><p>El recocido no garantiza el óptimo, pero tiene un resultado teórico bonito: si el enfriamiento es lo bastante lento (logarítmico), converge al óptimo global con probabilidad 1. En la práctica nadie enfría tan despacio; se prueba con unos pocos valores y se toma el que funciona.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Corre el vecino más cercano, el 2-opt y el recocido simulado en las 20 tiendas</h3></div><p>Vas a escribir el programa que construye la ruta del vecino más cercano, la mejora con 2-opt y la compara con el recocido simulado en 10 corridas. Usa la carpeta <code>operaciones</code> y el entorno virtual de la práctica de ruteo de arriba (la opción <code>--exacto</code> usa PuLP y HiGHS, que ya se instalaron allí). El programa solo calcula e imprime en pantalla.</p><p>Guarda el programa como <code>rutas.py</code>. Las tiendas llevan el nombre de su barrio y un número, como en la práctica anterior.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Rutas de reparto de la distribuidora: vecino más cercano, 2-opt y recocido simulado sobre las 20 tiendas.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python rutas.py             las tres heurísticas</span>
+<span class="ln">     python rutas.py --exacto    además, el óptimo con HiGHS (tarda unos 30 segundos)</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import random</span>
+<span class="ln">import statistics</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln"></span>
+<span class="ln"># Almacén Puerto y las 20 tiendas, en km sobre el mapa de Ciudad Ejemplo</span>
+<span class="ln">PUNTOS = [("Almacén", 1.8, 1.4),</span>
+<span class="ln">          ("C1", 2.1, 4.2), ("C2", 3.2, 4.3), ("C3", 2.3, 5.2), ("C4", 3.1, 5.1), ("P1", 1.3, 1.0), ("P2", 2.4, 1.1),</span>
+<span class="ln">          ("M1", 5.3, 2.2), ("M2", 6.4, 2.3), ("M3", 5.5, 3.2), ("V1", 5.3, 5.4), ("V2", 6.4, 5.5), ("D1", 2.9, 7.4),</span>
+<span class="ln">          ("D2", 4.0, 7.5), ("D3", 3.1, 8.4), ("R1", 8.9, 3.8), ("R2", 10.0, 3.9), ("E1", 9.3, 7.4), ("E2", 10.4, 7.5),</span>
+<span class="ln">          ("B1", 11.7, 1.0), ("B2", 12.8, 1.1)]</span>
+<span class="ln">N = len(PUNTOS)</span>
+<span class="ln">D = [[math.dist(a[1:], b[1:]) for b in PUNTOS] for a in PUNTOS]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def largo(ruta):</span>
+<span class="ln">    return sum(D[ruta[i]][ruta[(i + 1) % N]] for i in range(N))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def vecino_mas_cercano():</span>
+<span class="ln">    ruta, resto = [0], set(range(1, N))</span>
+<span class="ln">    while resto:</span>
+<span class="ln">        j = min(resto, key=lambda j: D[ruta[-1]][j])</span>
+<span class="ln">        ruta.append(j)</span>
+<span class="ln">        resto.remove(j)</span>
+<span class="ln">    return ruta</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def cambio_2opt(ruta, i, k):</span>
+<span class="ln">    """Cuánto cambia el largo si se invierte el tramo ruta[i..k] (negativo = mejora)."""</span>
+<span class="ln">    a, b, c, d = ruta[i - 1], ruta[i], ruta[k], ruta[(k + 1) % N]</span>
+<span class="ln">    return D[a][c] + D[b][d] - D[a][b] - D[c][d]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def dos_opt(ruta):</span>
+<span class="ln">    ruta, mejoras, hay = ruta[:], 0, True</span>
+<span class="ln">    while hay:</span>
+<span class="ln">        hay = False</span>
+<span class="ln">        for i in range(1, N - 1):</span>
+<span class="ln">            for k in range(i + 1, N):</span>
+<span class="ln">                if cambio_2opt(ruta, i, k) &lt; -1e-9:</span>
+<span class="ln">                    ruta[i:k + 1] = reversed(ruta[i:k + 1])</span>
+<span class="ln">                    mejoras += 1</span>
+<span class="ln">                    hay = True</span>
+<span class="ln">    return ruta, mejoras</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def recocido(inicial, t0, alfa, semilla, pasos_por_t=100, t_min=0.01):</span>
+<span class="ln">    azar = random.Random(semilla)</span>
+<span class="ln">    ruta, costo = inicial[:], largo(inicial)</span>
+<span class="ln">    mejor, costo_mejor, t = ruta[:], costo, t0</span>
+<span class="ln">    while t &gt; t_min:</span>
+<span class="ln">        for _ in range(pasos_por_t):</span>
+<span class="ln">            i, k = sorted(azar.sample(range(1, N), 2))</span>
+<span class="ln">            d = cambio_2opt(ruta, i, k)</span>
+<span class="ln">            if d &lt;= 0 or azar.random() &lt; math.exp(-d / t):</span>
+<span class="ln">                ruta[i:k + 1] = reversed(ruta[i:k + 1])</span>
+<span class="ln">                costo += d</span>
+<span class="ln">                if costo &lt; costo_mejor - 1e-12:</span>
+<span class="ln">                    mejor, costo_mejor = ruta[:], costo</span>
+<span class="ln">        t *= alfa</span>
+<span class="ln">    return mejor, costo_mejor</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def nombres(ruta):</span>
+<span class="ln">    return " → ".join(PUNTOS[i][0] for i in ruta) + " → Almacén"</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">vecino = vecino_mas_cercano()</span>
+<span class="ln">print(f"Vecino más cercano: {largo(vecino):.2f} km")</span>
+<span class="ln">mejorada, mejoras = dos_opt(vecino)</span>
+<span class="ln">print(f"Después de 2-opt:   {largo(mejorada):.2f} km con {mejoras} mejoras")</span>
+<span class="ln">print(nombres(mejorada))</span>
+<span class="ln"></span>
+<span class="ln">print("\nRecocido simulado desde 10 rutas al azar (semillas 1 a 10):")</span>
+<span class="ln">for t0, alfa in ((0.05, 0.9), (2, 0.95), (20, 0.8)):</span>
+<span class="ln">    finales = []</span>
+<span class="ln">    t_ini = time.time()</span>
+<span class="ln">    for semilla in range(1, 11):</span>
+<span class="ln">        inicial = list(range(1, N))</span>
+<span class="ln">        random.Random(100 + semilla).shuffle(inicial)</span>
+<span class="ln">        finales.append(recocido([0] + inicial, t0, alfa, semilla)[1])</span>
+<span class="ln">    print(f"  T0 = {t0:&lt;4} alfa = {alfa:&lt;4} media {statistics.mean(finales):.2f} km, "</span>
+<span class="ln">          f"mínimo {min(finales):.2f}, máximo {max(finales):.2f}  ({time.time() - t_ini:.1f} s)")</span>
+<span class="ln"></span>
+<span class="ln">if "--exacto" in sys.argv:</span>
+<span class="ln">    import pulp  # PuLP 4: pip install pulp highspy</span>
+<span class="ln">    p = pulp.LpProblem("ruta", pulp.LpMinimize)</span>
+<span class="ln">    x = {(i, j): p.add_variable(f"e_{i}_{j}", cat="Binary") for i in range(N) for j in range(N) if i != j}</span>
+<span class="ln">    u = {i: p.add_variable(f"u_{i}", 1, N - 1) for i in range(1, N)}</span>
+<span class="ln">    p += pulp.lpSum(D[i][j] * x[i, j] for i, j in x)</span>
+<span class="ln">    for i in range(N):</span>
+<span class="ln">        p += pulp.lpSum(x[i, j] for j in range(N) if j != i) == 1       # sale una vez de cada punto</span>
+<span class="ln">        p += pulp.lpSum(x[j, i] for j in range(N) if j != i) == 1       # llega una vez a cada punto</span>
+<span class="ln">    for i in range(1, N):</span>
+<span class="ln">        for j in range(1, N):</span>
+<span class="ln">            if i != j:</span>
+<span class="ln">                p += u[i] - u[j] + (N - 1) * x[i, j] &lt;= N - 2           # Miller, Tucker y Zemlin: sin subciclos</span>
+<span class="ln">    inicio = time.time()</span>
+<span class="ln">    p.solve(pulp.HiGHS(msg=False, timeLimit=300))</span>
+<span class="ln">    print(f"\nÓptimo con HiGHS: {pulp.value(p.objective):.2f} km en {time.time() - inicio:.0f} s")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 107 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python rutas.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python rutas.py --exacto</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 rutas.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 rutas.py --exacto</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre <code>rutas.py</code> y compara el vecino más cercano con la ruta después de 2-opt.</span></li><li><span>Mira la tabla del recocido: media, mínimo y máximo de 10 corridas por cada ajuste. Cambia en el código el <code>0.05</code> por <code>5</code> y vuelve a correr.</span></li><li><span>Corre <code>rutas.py --exacto</code> (tarda de medio minuto a un par de minutos, según el computador) y compara con el óptimo de HiGHS.</span></li></ol><p><b>Qué observar:</b> Python escribe el punto decimal donde el texto lleva coma. El vecino más cercano da 44,34 km y el 2-opt lo deja en 40,71 km con 5 mejoras. En el recocido, el ajuste del medio (<span class="math">T_0 = 2</span>, <span class="math">\alpha = 0{,}95</span>) da media 40,74 y máximo 40,95; el que enfría de inmediato (<span class="math">T_0 = 0{,}05</span>, <span class="math">\alpha = 0{,}9</span>) llega a 44,14 en el peor caso. Con <code>--exacto</code>, HiGHS termina en 40,71 km: las heurísticas encontraron el óptimo sin saber que lo era.</p></div></section>
+<section><h2>Búsqueda tabú y búsqueda en vecindarios variables</h2><div class="prose"><p>El recocido sale de las cimas con el azar. La <b>búsqueda tabú</b> (<i>tabu search</i>), de Fred Glover (1986), lo hace con memoria. En cada paso toma el mejor vecino, <b>aunque empeore la solución</b>, y recuerda lo que acaba de hacer para no deshacerlo: guarda en una <b>lista tabú</b> (<i>tabu list</i>) las últimas <span class="math">k</span> aristas que quitó y no permite volver a ponerlas durante esos <span class="math">k</span> pasos. Sin esa lista, el algoritmo bajaría un escalón y volvería a subirlo en el siguiente paso, y se quedaría dando vueltas; con ella, está obligado a explorar otro lado. A <span class="math">k</span> se le llama la <b>memoria</b> (<i>tabu tenure</i>). Una regla de <b>aspiración</b> (<i>aspiration criterion</i>) permite romper el tabú si el movimiento llevaría a una solución mejor que cualquiera vista.</p><p>En las 20 tiendas, partiendo de 10 rutas al azar y con 60 iteraciones (con el simulador de los laboratorios, semillas 1 a 10), la búsqueda tabú con memoria 10 llega al óptimo de 40,71 km en <b>9 de las 10</b> partidas; con memoria 5, en 8; con memoria 0 (sin lista tabú), en 3. Recordar lo que se acaba de hacer pesa más que cualquier otra cosa. Pero la memoria demasiado larga también es mala: bloquea tantos movimientos que la búsqueda se asfixia.</p></div><figure class="fig fig-flujo" id="13-diagrama-8"><div class="lienzo"><svg viewBox="0 0 860 520" style="min-width:760px" role="img" aria-label="Diagrama de flujo de la búsqueda tabú. Se parte de una ruta y una lista tabú vacía. En cada paso se miran todos los vecinos 2-opt y se descartan los que ponen una arista de la lista tabú, salvo que superen a la mejor ruta vista. Se elige el mejor vecino permitido aunque empeore, se aplica y se anotan en la lista las aristas que se quitaron durante k pasos. Se repite hasta acabar las iteraciones. A la derecha, con 10 rutas al azar y 60 iteraciones, llegan al óptimo 9 de 10 con memoria 10, 8 de 10 con memoria 5 y 3 de 10 sin lista tabú." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m138-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m138-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m138-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m138-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m138-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m138-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m138-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">BÚSQUEDA TABÚ: ELEGIR EL MEJOR VECINO PERMITIDO, AUNQUE EMPEORE</text>
+<rect x="80" y="40" width="260" height="44" rx="8" class="c-enl"/>
+<text x="210" y="59" class="t t-s t-b" text-anchor="middle">① Ruta de partida y lista tabú vacía</text>
+<text x="210" y="75" class="t t-xs t-m" text-anchor="middle">(memoria k, por ejemplo 5 pasos)</text>
+<rect x="80" y="110" width="260" height="44" rx="8" class="caja"/>
+<text x="210" y="129" class="t t-s t-b" text-anchor="middle">② Mirar los 190 vecinos 2-opt</text>
+<text x="210" y="145" class="t t-xs t-m" text-anchor="middle">y calcular el cambio Δ de cada uno</text>
+<path d="M 210 176 L 310 214 L 210 252 L 110 214 Z" class="c-tra"/>
+<text x="210" y="207" class="t t-s t-b" text-anchor="middle">③ ¿Pone una arista</text>
+<text x="210" y="222" class="t t-s t-b" text-anchor="middle">de la lista tabú?</text>
+<rect x="340" y="188" width="200" height="52" rx="8" class="c-red"/>
+<text x="440" y="208" class="t t-xs t-b" text-anchor="middle">Se descarta ese vecino,</text>
+<text x="440" y="222" class="t t-xs t-m" text-anchor="middle">salvo que supere a la mejor</text>
+<text x="440" y="235" class="t t-xs t-m" text-anchor="middle">ruta vista (aspiración)</text>
+<rect x="80" y="282" width="260" height="44" rx="8" class="caja"/>
+<text x="210" y="301" class="t t-s t-b" text-anchor="middle">④ Elegir el mejor vecino permitido,</text>
+<text x="210" y="317" class="t t-xs t-m" text-anchor="middle">aunque empeore la ruta (Δ &gt; 0)</text>
+<rect x="80" y="352" width="260" height="56" rx="8" class="c-fis"/>
+<text x="210" y="371" class="t t-s t-b" text-anchor="middle">⑤ Aplicarlo y anotar en la lista</text>
+<text x="210" y="387" class="t t-xs t-m" text-anchor="middle">las aristas que quitó, k pasos</text>
+<text x="210" y="401" class="t t-xs t-m" text-anchor="middle">guardar si es la mejor ruta vista</text>
+<path d="M 210 432 L 300 462 L 210 492 L 120 462 Z" class="c-tra"/>
+<text x="210" y="459" class="t t-s t-b" text-anchor="middle">⑥ ¿Se acabaron</text>
+<text x="210" y="474" class="t t-s t-b" text-anchor="middle">las iteraciones?</text>
+<rect x="322" y="444" width="200" height="36" rx="8" class="c-enl"/>
+<text x="422" y="466" class="t t-s t-b" text-anchor="middle">Fin: la mejor ruta vista</text>
+<line x1="210" y1="84" x2="210" y2="108" class="ln" marker-end="url(#m138-m)"/>
+<line x1="210" y1="154" x2="210" y2="174" class="ln" marker-end="url(#m138-m)"/>
+<line x1="210" y1="252" x2="210" y2="280" class="ln" marker-end="url(#m138-m)"/>
+<line x1="210" y1="326" x2="210" y2="350" class="ln" marker-end="url(#m138-m)"/>
+<line x1="210" y1="408" x2="210" y2="430" class="ln" marker-end="url(#m138-m)"/>
+<text x="222" y="268" class="t t-xs t-m" text-anchor="start">no</text>
+<line x1="311" y1="214" x2="338" y2="214" class="ln" marker-end="url(#m138-m)"/>
+<text x="322" y="206" class="t t-xs t-m" text-anchor="middle">sí</text>
+<line x1="301" y1="462" x2="320" y2="462" class="ln" marker-end="url(#m138-m)"/>
+<text x="310" y="454" class="t t-xs t-m" text-anchor="middle">sí</text>
+<path d="M 119 462 L 40 462 L 40 132 L 78 132" class="ln" marker-end="url(#m138-w)"/>
+<text x="114" y="482" class="t t-xs t-m" text-anchor="end">no</text>
+<text x="600" y="52" class="t t-b" text-anchor="start">Cuánto pesa la memoria</text>
+<text x="600" y="72" class="t t-s t-m" text-anchor="start">10 rutas al azar, 60 iteraciones:</text>
+<text x="600" y="86" class="t t-s t-m" text-anchor="start">¿cuántas llegan al óptimo (40,71 km)?</text>
+<text x="600" y="112" class="t t-s t-b" text-anchor="start">k = 10</text>
+<rect x="600" y="120" width="162" height="20" rx="3" class="c-fis"/>
+<text x="770" y="135" class="t t-s t-b t-mono" text-anchor="start">9 de 10</text>
+<text x="600" y="164" class="t t-s t-b" text-anchor="start">k = 5</text>
+<rect x="600" y="172" width="144" height="20" rx="3" class="c-enl"/>
+<text x="752" y="187" class="t t-s t-b t-mono" text-anchor="start">8 de 10</text>
+<text x="600" y="216" class="t t-s t-b" text-anchor="start">k = 0 (sin lista)</text>
+<rect x="600" y="224" width="54" height="20" rx="3" class="c-apl"/>
+<text x="662" y="239" class="t t-s t-b t-mono" text-anchor="start">3 de 10</text>
+<rect x="592" y="292" width="248" height="128" rx="8" class="caja"/>
+<text x="600" y="314" class="t t-s t-b" text-anchor="start">La lista tabú, con k = 3</text>
+<text x="600" y="334" class="t t-xs" text-anchor="start">Paso 1: quita las aristas a–b y c–d.</text>
+<text x="600" y="350" class="t t-xs" text-anchor="start">Quedan prohibidas de volver</text>
+<text x="600" y="366" class="t t-xs" text-anchor="start">durante los pasos 2, 3 y 4.</text>
+<text x="600" y="386" class="t t-xs t-m" text-anchor="start">Sin la lista, el paso 2 desharía el 1</text>
+<text x="600" y="402" class="t t-xs t-m" text-anchor="start">y el algoritmo daría vueltas.</text>
+<text x="592" y="446" class="t t-xs t-m" text-anchor="start">Cifras del simulador de los laboratorios,</text>
+<text x="592" y="460" class="t t-xs t-m" text-anchor="start">semillas 1 a 10.</text>
+</svg></div><figcaption><b>La búsqueda tabú, paso a paso.</b> A la izquierda, el ciclo: mirar los 190 vecinos 2-opt, descartar los que ponen una arista de la lista tabú (salvo que superen a la mejor ruta vista), elegir el mejor de los permitidos aunque empeore, aplicarlo y anotar en la lista las aristas que quitó durante <span class="math">k</span> pasos. A la derecha, de 10 rutas al azar, cuántas llegan al óptimo según la memoria <span class="math">k</span>: 9 con 10, 8 con 5 y 3 sin lista.</figcaption></figure><div class="prose"><p>La <b>búsqueda en vecindarios variables</b> (<i>variable neighborhood search</i>, VNS) usa otra idea: no hay un único vecindario, hay varios, y un óptimo local de uno puede no serlo del otro. Se hace búsqueda local con el 2-opt; cuando se atasca, se <b>sacude</b> la solución con un cambio más grande (por ejemplo, mover varias tiendas de lugar a la vez) y se vuelve a mejorar con 2-opt. Si la solución nueva es mejor, se queda con ella; si no, se prueba una sacudida de otro tamaño. Es la idea del excursionista que, tras llegar a una cima, baja unos cientos de metros por otro camino antes de volver a subir.</p></div></section>
+<section><h2>Algoritmos genéticos y colonias de hormigas</h2><div class="prose"><p>Un <b>algoritmo genético</b> (<i>genetic algorithm</i>, GA), de John Holland (años 70), copia la evolución. En vez de una sola solución, mantiene una <b>población</b> (<i>population</i>) de soluciones y en cada <b>generación</b> (<i>generation</i>) hace cuatro cosas:</p><ol class="steps"><li><span><b>Evalúa</b> cada individuo: su costo es su <b>aptitud</b> (<i>fitness</i>).</span></li><li><span><b>Selecciona</b> padres, favoreciendo a los mejores (por ejemplo, con un <b>torneo</b>, <i>tournament</i>: se eligen dos al azar y gana el mejor).</span></li><li><span><b>Cruza</b> (<i>crossover</i>) a los padres para formar hijos que combinan lo bueno de cada uno.</span></li><li><span><b>Muta</b> (<i>mutation</i>) a algunos hijos con un cambio pequeño al azar, para que entre variedad nueva. El mejor de la generación pasa intacto a la siguiente (<b>elitismo</b>, <i>elitism</i>).</span></li></ol><p>Para el VRP hay un truco elegante, de Christian Prins (2004): el individuo no es el conjunto de rutas, sino un solo orden de visita de todas las tiendas, como si hubiera un camión gigante. Para evaluarlo, un pequeño programa dinámico lo <b>parte</b> en el mejor número de rutas respetando la capacidad (en cada punto decide si el camión actual sigue o vuelve al almacén). Así el cruce solo tiene que combinar órdenes, y la capacidad la cuida la partición. El cruce más usado para órdenes es el <b>cruce de orden</b> (<i>order crossover</i>, OX): se copia un bloque del padre A y el resto de las tiendas se completan en el orden en que aparecen en el padre B.</p></div><figure class="fig fig-flujo" id="13-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:760px" role="img" aria-label="Un algoritmo genético para las rutas. Se evalúa cada ruta con la partición óptima en camiones, se eligen padres por torneo, se cruzan con el cruce de orden OX, se muta invirtiendo un tramo y se forma la siguiente generación conservando al mejor. Ejemplo de cruce de orden con 8 tiendas numeradas: el padre A aporta el bloque 3 4 5 y el padre B completa el resto en su orden: 8, 2, 7, 1, 6." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m136-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m136-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m136-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m136-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m136-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m136-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m136-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">ALGORITMO GENÉTICO: UNA POBLACIÓN DE RUTAS QUE SE CRUZAN Y MUTAN</text>
+<rect x="20" y="46" width="148" height="66" rx="10" class="c-enl"/>
+<text x="94" y="72" class="t t-b" text-anchor="middle">Población</text>
+<text x="94" y="92" class="t t-xs" text-anchor="middle">60 rutas al azar</text>
+<line x1="169" y1="79" x2="190" y2="79" class="ln" marker-end="url(#m136-m)"/>
+<rect x="190" y="46" width="148" height="66" rx="10" class="c-fis"/>
+<text x="264" y="72" class="t t-b" text-anchor="middle">Evaluar</text>
+<text x="264" y="90" class="t t-xs" text-anchor="middle">costo de cada ruta</text>
+<text x="264" y="103" class="t t-xs t-m" text-anchor="middle">(partición en camiones)</text>
+<line x1="339" y1="79" x2="360" y2="79" class="ln" marker-end="url(#m136-m)"/>
+<rect x="360" y="46" width="148" height="66" rx="10" class="c-tra"/>
+<text x="434" y="72" class="t t-b" text-anchor="middle">Elegir padres</text>
+<text x="434" y="92" class="t t-xs" text-anchor="middle">torneo de 3 rutas</text>
+<line x1="509" y1="79" x2="530" y2="79" class="ln" marker-end="url(#m136-m)"/>
+<rect x="530" y="46" width="148" height="66" rx="10" class="c-red"/>
+<text x="604" y="72" class="t t-b" text-anchor="middle">Cruzar</text>
+<text x="604" y="92" class="t t-xs" text-anchor="middle">cruce de orden (OX)</text>
+<line x1="679" y1="79" x2="700" y2="79" class="ln" marker-end="url(#m136-m)"/>
+<rect x="700" y="46" width="148" height="66" rx="10" class="c-apl"/>
+<text x="774" y="72" class="t t-b" text-anchor="middle">Mutar</text>
+<text x="774" y="90" class="t t-xs" text-anchor="middle">invertir un tramo</text>
+<text x="774" y="103" class="t t-xs t-m" text-anchor="middle">(prob. 0,2)</text>
+<path d="M 770 112 L 770 150 L 94 150 L 94 114" class="ln" marker-end="url(#m136-w)"/>
+<text x="430" y="144" class="t t-xs t-m" text-anchor="middle">nueva generación (el mejor pasa intacto, «elitismo») · repetir 200 veces</text>
+<text x="20" y="196" class="t t-b" text-anchor="start">El cruce de orden (OX) con 8 tiendas: nunca repite ni pierde una tienda</text>
+<text x="20" y="234" class="t t-s t-b" text-anchor="start">Padre A</text>
+<rect x="130" y="214" width="38" height="30" rx="5" class="caja"/>
+<text x="149" y="234" class="t t-b t-mono" text-anchor="middle">1</text>
+<rect x="174" y="214" width="38" height="30" rx="5" class="caja"/>
+<text x="193" y="234" class="t t-b t-mono" text-anchor="middle">2</text>
+<rect x="218" y="214" width="38" height="30" rx="5" class="c-tra"/>
+<text x="237" y="234" class="t t-b t-mono" text-anchor="middle">3</text>
+<rect x="262" y="214" width="38" height="30" rx="5" class="c-tra"/>
+<text x="281" y="234" class="t t-b t-mono" text-anchor="middle">4</text>
+<rect x="306" y="214" width="38" height="30" rx="5" class="c-tra"/>
+<text x="325" y="234" class="t t-b t-mono" text-anchor="middle">5</text>
+<rect x="350" y="214" width="38" height="30" rx="5" class="caja"/>
+<text x="369" y="234" class="t t-b t-mono" text-anchor="middle">6</text>
+<rect x="394" y="214" width="38" height="30" rx="5" class="caja"/>
+<text x="413" y="234" class="t t-b t-mono" text-anchor="middle">7</text>
+<rect x="438" y="214" width="38" height="30" rx="5" class="caja"/>
+<text x="457" y="234" class="t t-b t-mono" text-anchor="middle">8</text>
+<text x="20" y="276" class="t t-s t-b" text-anchor="start">Padre B</text>
+<rect x="130" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="149" y="276" class="t t-b t-mono" text-anchor="middle">3</text>
+<rect x="174" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="193" y="276" class="t t-b t-mono" text-anchor="middle">7</text>
+<rect x="218" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="237" y="276" class="t t-b t-mono" text-anchor="middle">5</text>
+<rect x="262" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="281" y="276" class="t t-b t-mono" text-anchor="middle">1</text>
+<rect x="306" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="325" y="276" class="t t-b t-mono" text-anchor="middle">6</text>
+<rect x="350" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="369" y="276" class="t t-b t-mono" text-anchor="middle">8</text>
+<rect x="394" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="413" y="276" class="t t-b t-mono" text-anchor="middle">2</text>
+<rect x="438" y="256" width="38" height="30" rx="5" class="caja"/>
+<text x="457" y="276" class="t t-b t-mono" text-anchor="middle">4</text>
+<text x="218" y="304" class="t t-xs t-m" text-anchor="start">▼ el bloque (posiciones 3 a 5) se copia de A</text>
+<text x="20" y="334" class="t t-s t-b" text-anchor="start">Hija</text>
+<rect x="130" y="314" width="38" height="30" rx="5" class="c-enl"/>
+<text x="149" y="334" class="t t-b t-mono" text-anchor="middle">1</text>
+<rect x="174" y="314" width="38" height="30" rx="5" class="c-enl"/>
+<text x="193" y="334" class="t t-b t-mono" text-anchor="middle">6</text>
+<rect x="218" y="314" width="38" height="30" rx="5" class="c-tra"/>
+<text x="237" y="334" class="t t-b t-mono" text-anchor="middle">3</text>
+<rect x="262" y="314" width="38" height="30" rx="5" class="c-tra"/>
+<text x="281" y="334" class="t t-b t-mono" text-anchor="middle">4</text>
+<rect x="306" y="314" width="38" height="30" rx="5" class="c-tra"/>
+<text x="325" y="334" class="t t-b t-mono" text-anchor="middle">5</text>
+<rect x="350" y="314" width="38" height="30" rx="5" class="c-enl"/>
+<text x="369" y="334" class="t t-b t-mono" text-anchor="middle">8</text>
+<rect x="394" y="314" width="38" height="30" rx="5" class="c-enl"/>
+<text x="413" y="334" class="t t-b t-mono" text-anchor="middle">2</text>
+<rect x="438" y="314" width="38" height="30" rx="5" class="c-enl"/>
+<text x="457" y="334" class="t t-b t-mono" text-anchor="middle">7</text>
+<text x="130" y="364" class="t t-xs t-m" text-anchor="start">El resto se llena con las tiendas de B, desde la posición 6, en el orden de B y saltando las que ya están:</text>
+<text x="130" y="380" class="t t-xs t-m t-mono" text-anchor="start">8, 2, (4 ya está), (3 ya está), 7, (5 ya está), 1, 6  →  8 2 7 1 6.</text>
+<rect x="520" y="200" width="320" height="110" rx="8" class="caja"/>
+<text x="536" y="224" class="t t-s t-b" text-anchor="start">Con 8 palés por camión (4 tiendas por ruta)</text>
+<text x="536" y="246" class="t t-s t-mono" text-anchor="start">genético (semilla 1): 79,56 km, 5 rutas</text>
+<text x="536" y="266" class="t t-s t-mono" text-anchor="start">ahorros de Clarke y Wright: 79,70 km</text>
+<text x="536" y="286" class="t t-s t-mono k-fis t-b" text-anchor="start">óptimo exacto (HiGHS): 79,56 km</text>
+<rect x="20" y="410" width="820" height="44" rx="8" class="caja"/>
+<text x="36" y="430" class="t t-s" text-anchor="start">Cada ruta de la población es una permutación de las 20 tiendas; para saber cuántos camiones salen se parte por orden</text>
+<text x="36" y="446" class="t t-s" text-anchor="start">en tramos de hasta 4 tiendas con programación dinámica (el mejor corte). La permutación es el «cromosoma».</text>
+</svg></div><figcaption><b>El algoritmo genético para las rutas.</b> Arriba, el ciclo: evaluar cada ruta con la partición óptima en camiones, elegir padres por torneo, cruzarlos con OX, mutar invirtiendo un tramo y formar la generación siguiente conservando al mejor. Abajo, un cruce OX con 8 tiendas: el padre A aporta el bloque 3 4 5 y el padre B completa el resto en su orden (8, 2, 7, 1, 6); el hijo es 1 6 3 4 5 8 2 7.</figcaption></figure><div class="prose"><p>Con camiones de 8 palés (el supuesto de pedidos de 2 palés por tienda), población de 60, 200 generaciones y 20 % de mutación, el algoritmo genético (con el simulador de los laboratorios, semilla 1) encuentra el reparto de <b>79,56 km</b>, el óptimo exacto, y lo hace con una generación 0 que midió 109,23 km. En 10 corridas, con las semillas 1 a 10, promedia 79,81 km. Con una población diminuta (20 individuos y 30 generaciones) promedia 91,62: <b>el tamaño de la población y el número de generaciones son el presupuesto de cómputo</b>, y sin él el método no llega.</p></div><div class="lab" id="13-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un algoritmo genético para el VRP: la mejor ruta de cada generación y la curva de costo</h3></div><p class="hint">Elige la capacidad de los camiones (5, 8, 10 o 40 palés; con 40 es el agente viajero). Desliza la generación para ver cómo la mejor ruta de cada generación se acorta y cómo la curva de costo baja rápido al principio y luego se aplana. Baja la población a 10 y mira cuánto se queda lejos del óptimo; sube la mutación y mira si ayuda o estorba.</p><style>
+[id="13-lab-3"] select{width:min(26rem,100%) !important;max-width:100% !important}
+[id="13-lab-3"] .l133-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="13-lab-3"] .l133-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="13-lab-3"] .l133-svg .m{fill:var(--muted)}
+[id="13-lab-3"] .l133-dos{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:640px){[id="13-lab-3"] .l133-dos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="opciones">
+  <label>Camión (capacidad por salida)
+    <select id="l133-q">
+      <option value="5">5 palés</option>
+      <option value="8" selected>8 palés</option>
+      <option value="10">10 palés</option>
+      <option value="40">40 palés (sin límite)</option>
+    </select>
+  </label>
+  <label>Población
+    <select id="l133-p"><option value="10">10 rutas</option><option value="20">20 rutas</option><option value="60" selected>60 rutas</option><option value="100">100 rutas</option></select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="l133-pm">Probabilidad de mutación</label><output id="l133-pm-o"></output><input type="range" id="l133-pm" min="0" max="1" step="0.05" value="0.2"></div>
+  <div class="ctl"><label for="l133-sem">Semilla del azar</label><output id="l133-sem-o"></output><input type="range" id="l133-sem" min="1" max="20" step="1" value="1"></div>
+  <div class="ctl"><label for="l133-gen">Generación que se muestra</label><output id="l133-gen-o"></output><input type="range" id="l133-gen" min="0" max="200" step="1" value="200"></div>
+</div>
+<div class="l133-dos">
+  <svg class="l133-svg" id="l133-mapa" viewBox="0 0 330 270" role="img" aria-label="Mapa con las rutas de reparto de la mejor solución de la generación elegida, una por camión, cada una en un color"></svg>
+  <svg class="l133-svg" id="l133-curva" viewBox="0 0 440 270" role="img" aria-label="Curva del costo de la mejor ruta y del costo medio de la población en cada una de las 200 generaciones, con una línea en la generación elegida y otra en el óptimo exacto"></svg>
+</div>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>mejor de la generación</span><span><i style="background:var(--c-apl)"></i>media de la población</span><span><i style="background:var(--good)"></i>óptimo exacto</span></div>
+<div class="readout texto" id="l133-out" aria-live="polite"></div>
+<p class="hint">Cada pedido urgente es de 2 palés por tienda (40 palés en total; dato del laboratorio, no de la distribuidora). Un individuo es un orden de visita de las 20 tiendas; para saber cuántos camiones salen se corta ese orden en tramos que respeten la capacidad con programación dinámica y se suma el recorrido de cada tramo desde el almacén y de vuelta. Los óptimos exactos salen de un modelo de partición de conjuntos resuelto con HiGHS: 129,11 km (5 palés), 79,56 (8), 71,74 (10) y 40,71 (40). El algoritmo genético corre completo al cambiar cualquier control; el control «generación» solo mueve lo que se muestra.</p></div><div class="prose"><p>Las <b>colonias de hormigas</b> (<i>ant colony optimization</i>, ACO), de Marco Dorigo (1992), copian a las hormigas que encuentran el camino más corto a la comida. Cada hormiga arma una ruta por probabilidad, y cada tramo tiene una cantidad de <b>feromona</b> (<i>pheromone</i>): las hormigas eligen con más probabilidad los tramos con más feromona y más cortos. Después de cada ronda, la feromona se evapora un poco y se refuerza en los tramos de las mejores rutas. Con el tiempo, los tramos que forman buenas rutas se llenan de feromona y los demás se olvidan. Funciona bien en rutas, pero igual que el recocido, el tabú y el genético, es solo un esquema: el modelo calcula el costo de las soluciones, y el esquema decide cómo buscar. Lo que orienta la búsqueda cambia de uno a otro: en las hormigas es la feromona (la memoria colectiva de los tramos que formaron buenas rutas), en el recocido la regla de aceptación, en el tabú la lista tabú y en el genético la selección y el cruce.</p><p>Todas estas metaheurísticas comparten una receta: una forma de <b>explorar</b> (amplia, sin miedo a empeorar) y una de <b>explotar</b> (afinar lo bueno que se encontró). El recocido regula eso con la temperatura, el tabú con la memoria, el genético con la población y la mutación.</p></div></section>
+<section><h2>Las garantías de aproximación están en Algoritmos avanzados</h2><div class="prose"><p>Las heurísticas de este capítulo no prometen nada: el recocido, el tabú y el genético pueden dar 40,71 km un día y 44 el siguiente. Existe otra familia de métodos que <b>sí</b> garantiza qué tan lejos del óptimo puede quedar la respuesta, los <b>algoritmos de aproximación</b> (<i>approximation algorithms</i>). Para el agente viajero con distancias que cumplen la <b>desigualdad triangular</b> (<i>triangle inequality</i>: ir directo de A a C nunca es más largo que pasar por B), el algoritmo de Christofides (1976) siempre da una ruta de a lo sumo 1,5 veces el óptimo. Esas garantías se demuestran en <a href="https://aaramirez.github.io/algoritmos-avanzados/temario.html" target="_blank" rel="noopener">Algoritmos avanzados</a>, y aquí no se repiten.</p><p>Entonces, ¿por qué se usan heurísticas sin garantía? Porque la garantía del peor caso suele ser mucho más pesimista que lo que pasa en la práctica: Christofides promete 50 % de más y el 2-opt, en las 20 tiendas, encontró el óptimo. Cuando hace falta una cota, la da el solucionador: el <a href="14-solucionadores-en-la-practica.html">capítulo 14, «Solucionadores en la práctica y el plan completo de la distribuidora»</a> resuelve las mismas 20 tiendas con HiGHS, mide cuánto tarda en <b>demostrar</b> el óptimo que el 2-opt halló en milisegundos, y muestra cuándo la mejor opción es combinar ambos.</p></div><div class="caso"><b>Un caso real</b><p><b>Rutas de reparto para cientos de paradas.</b> Un operador de reparto de una región parte cada mañana de un depósito con cientos de pedidos y una flota de camiones. Esperar la ruta óptima no es opción: los pedidos entran hasta la hora de salida. Su sistema arma una solución con una heurística constructiva y, durante los minutos que quedan, la mejora con búsqueda local y un recocido o un tabú, y sale con lo mejor que haya hasta entonces. Un buen plan a las siete de la mañana vale más que el óptimo a las diez.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>El agente viajero con 20 tiendas tiene <span class="math">20!/2 \approx 1{,}2 \times 10^{18}</span> recorridos y el ruteo con camiones de capacidad limitada es igual de difícil, así que se usan <b>heurísticas</b>: una constructiva arma una ruta (vecino más cercano 44,34 km; inserción 42,32 km; ahorros de Clarke y Wright para varios camiones), la <b>búsqueda local</b> la mejora con el 2-opt hasta un óptimo local (40,71 km, que aquí es el óptimo), y las <b>metaheurísticas</b> escapan de los óptimos locales: el recocido aceptando empeorar con probabilidad <span class="math">e^{-\Delta/T}</span>, el tabú con memoria de lo que acaba de hacer y el genético con una población que se cruza y muta. Ninguna garantiza el óptimo, y los parámetros (temperatura, memoria, población) son un presupuesto de cómputo. Una buena solución a tiempo vale más que la óptima demasiado tarde.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué 20 tiendas ya son demasiadas para revisar todos los recorridos?</summary><p>Hay <span class="math">20!/2 \approx 1{,}2 \times 10^{18}</span> recorridos; a mil millones por segundo se tardarían unos 38 años.</p></details><details><summary>La ruta del vecino más cercano mide 44,34 km y la del 2-opt, 40,71. ¿Cuánto mejoró en porcentaje y por qué sigue siendo una heurística?</summary><p>Mejoró <span class="math">(44{,}34 - 40{,}71)/44{,}34 \approx 8{,}2\ \%</span>. Sigue siendo una heurística porque no garantiza el óptimo: aquí lo alcanzó, pero desde la inserción más barata se queda en 40,95 km.</p></details><details><summary>Una ruta pasa por <span class="math">a \to b</span> y por <span class="math">c \to d</span>, con <span class="math">d(a, b) = 2</span>, <span class="math">d(c, d) = 6</span>, <span class="math">d(a, c) = 2{,}5</span> y <span class="math">d(b, d) = 4</span>. ¿Conviene el movimiento 2-opt?</summary><p><span class="math">\Delta = 2{,}5 + 4 - 2 - 6 = -1{,}5 &lt; 0</span>: sí, ahorra 1,5 km.</p></details><details><summary>Si dos tiendas están a 10 km del almacén y a 1 km entre sí, ¿cuánto ahorra Clarke y Wright por compartir camión?</summary><p><span class="math">s = 10 + 10 - 1 = 19</span> km.</p></details><details><summary>En el recocido, ¿qué probabilidad hay de aceptar un empeoramiento de 2 km con <span class="math">T = 2</span>, y por qué importa?</summary><p><span class="math">e^{-2/2} = e^{-1} \approx 36{,}8\ \%</span>. Con <span class="math">T</span> pequeña esa probabilidad se acerca a cero y el recocido se vuelve una búsqueda local que se atasca en el primer óptimo local.</p></details><details><summary>¿Qué problema resuelve la lista tabú y qué pasa si es demasiado larga?</summary><p>Evita deshacer el último movimiento y dar vueltas en el mismo valle. Si es demasiado larga bloquea tantos movimientos que la búsqueda no encuentra ninguno permitido y se asfixia.</p></details><details><summary>En un algoritmo genético para el VRP, ¿qué hace la partición dinámica?</summary><p>Convierte un solo orden de visita en las rutas de camiones de mínimo costo que respetan la capacidad, así el cruce no tiene que cuidar la capacidad.</p></details><details><summary>Una heurística da 41 km y el solucionador, tras 5 minutos, informa una cota inferior de 40 km. ¿Qué se sabe del óptimo?</summary><p>Está entre 40 y 41 km: la heurística está a lo sumo a 2,5 % del óptimo (<span class="math">1/40</span>).</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el 3-opt y la heurística de Lin y Kernighan, y por qué los solucionadores de ruteo de verdad usan movimientos más grandes que el 2-opt?<small>Pista: busca «Lin–Kernighan heuristic TSP».</small></li><li>¿Qué enfriamientos usan los recocidos de la práctica (geométrico, logarítmico, adaptativo) y en qué se diferencian?<small>Pista: busca «simulated annealing cooling schedule».</small></li><li>¿Qué es la búsqueda local guiada que usa OR-Tools y en qué se diferencia del tabú?<small>Pista: busca «guided local search penalizes features».</small></li><li>¿Qué problemas de ruteo agregan ventanas de tiempo (<i>time windows</i>) y por qué son más difíciles que el VRP con capacidades?<small>Pista: busca «vehicle routing time windows heuristics».</small></li><li>¿Qué dice el teorema «no free lunch» sobre comparar metaheurísticas entre sí?<small>Pista: busca «no free lunch theorem optimization Wolpert Macready».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Travelling_salesman_problem" target="_blank" rel="noopener">Wikipedia, «Travelling salesman problem» <small>historia, heurísticas y cotas del agente viajero, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Vehicle_routing_problem" target="_blank" rel="noopener">Wikipedia, «Vehicle routing problem» <small>variantes del ruteo de vehículos, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Simulated_annealing" target="_blank" rel="noopener">Wikipedia, «Simulated annealing» <small>el algoritmo y su analogía física, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Tabu_search" target="_blank" rel="noopener">Wikipedia, «Tabu search» <small>la búsqueda con memoria, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/2-opt" target="_blank" rel="noopener">Wikipedia, «2-opt» <small>el movimiento de las rutas sin cruces, en inglés</small></a><a class="vid" href="https://developers.google.com/optimization/routing" target="_blank" rel="noopener">Guía de ruteo de OR-Tools <small>el módulo de ruteo de vehículos de la práctica, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="13-lab-1"]');
+const $=id=>raiz.querySelector('#l131-'+id);
+function nf(x,d){var s=Number(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');}
+/* Núcleo compartido del capítulo 13 (rutas de reparto). Se copia dentro de cada laboratorio. */
+var TIE=[['C1',2.1,4.2],['C2',3.2,4.3],['C3',2.3,5.2],['C4',3.1,5.1],['P1',1.3,1.0],['P2',2.4,1.1],['M1',5.3,2.2],['M2',6.4,2.3],['M3',5.5,3.2],['V1',5.3,5.4],['V2',6.4,5.5],['D1',2.9,7.4],['D2',4.0,7.5],['D3',3.1,8.4],['R1',8.9,3.8],['R2',10.0,3.9],['E1',9.3,7.4],['E2',10.4,7.5],['B1',11.7,1.0],['B2',12.8,1.1]];
+var PTS=[['Alm',1.8,1.4]].concat(TIE),N=PTS.length;
+var DM=PTS.map(function(a){return PTS.map(function(b){return Math.hypot(a[1]-b[1],a[2]-b[2]);});});
+function largo(t){var s=0;for(var i=0;i<t.length;i++)s+=DM[t[i]][t[(i+1)%t.length]];return s;}
+function vecino(){var t=[0],r={};for(var i=1;i<N;i++)r[i]=1;while(t.length<N){var u=t[t.length-1],b=-1,d=1e9;for(var j=1;j<N;j++)if(r[j]&&DM[u][j]<d){d=DM[u][j];b=j;}t.push(b);delete r[b];}return t;}
+function azar(rng){var t=[];for(var i=1;i<N;i++)t.push(i);for(var i=t.length-1;i>0;i--){var j=Math.floor(rng()*(i+1)),x=t[i];t[i]=t[j];t[j]=x;}return [0].concat(t);}
+function rev(t,i,k){var a=t.slice();for(var p=i,q=k;p<q;p++,q--){var x=a[p];a[p]=a[q];a[q]=x;}return a;}
+function delta2(t,i,k){var a=t[i-1],b=t[i],c=t[k],d=t[(k+1)%N];return DM[a][c]+DM[b][d]-DM[a][b]-DM[c][d];}
+function mulberry(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* 2-opt, primera mejora: devuelve la lista de movimientos */
+function dosOptPasos(t){var a=t.slice(),m=[],mej=true;while(mej){mej=false;for(var i=1;i<N-1&&!mej;i++)for(var k=i+1;k<N;k++){var d=delta2(a,i,k);if(d<-1e-9){m.push({i:i,k:k,d:d,antes:a.slice()});a=rev(a,i,k);mej=true;break;}}}return {t:a,mov:m};}
+
+function insercion(){var t=[0],r={},b=1;for(var i=1;i<N;i++){r[i]=1;if(DM[0][i]<DM[0][b])b=i;}t.push(b);delete r[b];
+  while(t.length<N){var mej=null;for(var j in r){j=+j;for(var p=0;p<t.length;p++){var q=(p+1)%t.length,c=DM[t[p]][j]+DM[j][t[q]]-DM[t[p]][t[q]];if(!mej||c<mej.c)mej={c:c,j:j,p:p};}}t.splice(mej.p+1,0,mej.j);delete r[mej.j];}
+  return t;}
+function sigMejora(t){for(var i=1;i<N-1;i++)for(var k=i+1;k<N;k++){var d=delta2(t,i,k);if(d<-1e-9)return {i:i,k:k,d:d};}return null;}
+function cruza(a,b,c,d){function o(p,q,r){return (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);}
+  var A=[PTS[a][1],PTS[a][2]],B=[PTS[b][1],PTS[b][2]],C=[PTS[c][1],PTS[c][2]],D=[PTS[d][1],PTS[d][2]];
+  return o(A,B,C)*o(A,B,D)<0&&o(C,D,A)*o(C,D,B)<0;}
+function cruces(t){var n=t.length,s=0;for(var i=0;i<n;i++)for(var j=i+2;j<n;j++){if(i===0&&j===n-1)continue;if(cruza(t[i],t[(i+1)%n],t[j],t[(j+1)%n]))s++;}return s;}
+let semilla=1,t0=null,t=null,mejoras=0,ult=null;
+function construir(){var m=$('ini').value;
+  if(m==='vecino')t0=vecino();else if(m==='insercion')t0=insercion();else if(m==='lista'){t0=[];for(var i=0;i<N;i++)t0.push(i);}else t0=azar(mulberry(semilla));
+  t=t0.slice();mejoras=0;ult=null;}
+const X=x=>30+48*x,Y=y=>30+48*y;
+function arista(a,b,cl,sw,extra){return '<line x1="'+X(PTS[a][1])+'" y1="'+Y(PTS[a][2])+'" x2="'+X(PTS[b][1])+'" y2="'+Y(PTS[b][2])+'" style="stroke:'+cl+';stroke-width:'+sw+(extra||'')+'"/>';}
+function dibujar(){
+  var s='',n=t.length;
+  for(var k=0;k<n;k++)s+=arista(t[k],t[(k+1)%n],'var(--c-apl)',2.2);
+  if(ult){ult.q.forEach(function(e){s+=arista(e[0],e[1],'var(--warm)',2.2,';stroke-dasharray:6 4');});ult.p.forEach(function(e){s+=arista(e[0],e[1],'var(--good)',4,';opacity:.85');});}
+  for(var i=1;i<N;i++){s+='<circle cx="'+X(PTS[i][1])+'" cy="'+Y(PTS[i][2])+'" r="6.5" style="fill:var(--card);stroke:var(--c-enl);stroke-width:2"/><text x="'+(X(PTS[i][1])+9)+'" y="'+(Y(PTS[i][2])-7)+'" style="font-size:11px">'+PTS[i][0]+'</text>';}
+  s+='<rect x="'+(X(1.8)-9)+'" y="'+(Y(1.4)-9)+'" width="18" height="18" rx="3" style="fill:var(--c-fis);stroke:var(--ink);stroke-width:1.5"/><text x="'+(X(1.8)-10)+'" y="'+(Y(1.4)+24)+'" style="font-size:11px;font-weight:700">Almacén</text>';
+  $('svg').innerHTML=s;
+  var L=largo(t),m=sigMejora(t),cr=cruces(t);
+  var nom={vecino:'vecino más cercano',insercion:'inserción más barata',lista:'el orden de la lista',azar:'una ruta al azar'}[$('ini').value];
+  var txt='Ruta inicial: '+nom+', '+nf(largo(t0),2)+' km. Ruta actual: '+nf(L,2)+' km con '+cr+' tramos que se cruzan. Mejoras 2-opt aplicadas: '+mejoras+'. ';
+  if(ult)txt+='La última quitó '+ult.txt+' y ahorró '+nf(-ult.d,2)+' km. ';
+  txt+=m?'Todavía hay una mejora posible (la siguiente ahorraría '+nf(-m.d,2)+' km).':'Ya no hay ninguna: es un óptimo local'+(Math.abs(L-40.7119)<0.01?' y coincide con el óptimo (40,71 km, comprobado con HiGHS).':' (el óptimo es 40,71 km: faltan '+nf(L-40.7119,2)+' km).');
+  $('out').innerHTML='<span>'+txt+'</span>';
+  $('paso').disabled=!m;$('todo').disabled=!m;
+}
+function nm(i){return i===0?'Almacén':PTS[i][0];}
+function aplicar(){var m=sigMejora(t);if(!m)return false;var a=t[m.i-1],b=t[m.i],c=t[m.k],d=t[(m.k+1)%N];
+  t=rev(t,m.i,m.k);mejoras++;ult={d:m.d,q:[[a,b],[c,d]],p:[[a,c],[b,d]],txt:nm(a)+'–'+nm(b)+' y '+nm(c)+'–'+nm(d)};return true;}
+$('paso').addEventListener('click',function(){aplicar();dibujar();});
+$('todo').addEventListener('click',function(){while(aplicar()){}dibujar();});
+$('reset').addEventListener('click',function(){t=t0.slice();mejoras=0;ult=null;dibujar();});
+$('ini').addEventListener('change',function(){construir();dibujar();});
+$('otra').addEventListener('click',function(){semilla++;$('ini').value='azar';construir();dibujar();});
+construir();dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="13-lab-2"]');
+const $=id=>raiz.querySelector('#l132-'+id);
+function nf(x,d){var s=Number(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');}
+/* Núcleo compartido del capítulo 13 (rutas de reparto). Se copia dentro de cada laboratorio. */
+var TIE=[['C1',2.1,4.2],['C2',3.2,4.3],['C3',2.3,5.2],['C4',3.1,5.1],['P1',1.3,1.0],['P2',2.4,1.1],['M1',5.3,2.2],['M2',6.4,2.3],['M3',5.5,3.2],['V1',5.3,5.4],['V2',6.4,5.5],['D1',2.9,7.4],['D2',4.0,7.5],['D3',3.1,8.4],['R1',8.9,3.8],['R2',10.0,3.9],['E1',9.3,7.4],['E2',10.4,7.5],['B1',11.7,1.0],['B2',12.8,1.1]];
+var PTS=[['Alm',1.8,1.4]].concat(TIE),N=PTS.length;
+var DM=PTS.map(function(a){return PTS.map(function(b){return Math.hypot(a[1]-b[1],a[2]-b[2]);});});
+function largo(t){var s=0;for(var i=0;i<t.length;i++)s+=DM[t[i]][t[(i+1)%t.length]];return s;}
+function vecino(){var t=[0],r={};for(var i=1;i<N;i++)r[i]=1;while(t.length<N){var u=t[t.length-1],b=-1,d=1e9;for(var j=1;j<N;j++)if(r[j]&&DM[u][j]<d){d=DM[u][j];b=j;}t.push(b);delete r[b];}return t;}
+function azar(rng){var t=[];for(var i=1;i<N;i++)t.push(i);for(var i=t.length-1;i>0;i--){var j=Math.floor(rng()*(i+1)),x=t[i];t[i]=t[j];t[j]=x;}return [0].concat(t);}
+function rev(t,i,k){var a=t.slice();for(var p=i,q=k;p<q;p++,q--){var x=a[p];a[p]=a[q];a[q]=x;}return a;}
+function delta2(t,i,k){var a=t[i-1],b=t[i],c=t[k],d=t[(k+1)%N];return DM[a][c]+DM[b][d]-DM[a][b]-DM[c][d];}
+function mulberry(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* 2-opt, primera mejora: devuelve la lista de movimientos */
+function dosOptPasos(t){var a=t.slice(),m=[],mej=true;while(mej){mej=false;for(var i=1;i<N-1&&!mej;i++)for(var k=i+1;k<N;k++){var d=delta2(a,i,k);if(d<-1e-9){m.push({i:i,k:k,d:d,antes:a.slice()});a=rev(a,i,k);mej=true;break;}}}return {t:a,mov:m};}
+
+function recocido(ini,T0,alpha,pasos,Tmin,seed){
+  var rng=mulberry(seed),a=ini.slice(),c=largo(a),best=a.slice(),cb=c,T=T0,it=0,acc=0,up=0,curva=[];
+  while(T>Tmin){
+    for(var s=0;s<pasos;s++){
+      var i=1+Math.floor(rng()*(N-1)),k=1+Math.floor(rng()*(N-1));if(i===k)continue;if(i>k){var x=i;i=k;k=x;}
+      var d=delta2(a,i,k);it++;
+      if(d<=0||rng()<Math.exp(-d/T)){a=rev(a,i,k);c+=d;acc++;if(d>0)up++;if(c<cb-1e-12){cb=c;best=a.slice();}}
+      if(it%50===0)curva.push([it,c,cb]);
+    }
+    T*=alpha;
+  }
+  return {best:best,cb:cb,c:c,it:it,acc:acc,up:up,curva:curva};
+}
+
+const T0S=[0.05,0.2,0.5,1,2,5,20],ALS=[0.8,0.9,0.95,0.97,0.99,0.995];
+const X=x=>16+22.5*x,Y=y=>14+22.5*y;
+function dibujar(){
+  const T0=T0S[+$('t0').value],al=ALS[+$('al').value],sem=+$('sem').value;
+  $('t0-o').textContent=nf(T0,2);$('al-o').textContent=nf(al,3);$('sem-o').textContent=sem;
+  const ini=$('ini').value==='azar'?azar(mulberry(100+sem)):vecino();
+  const r=recocido(ini,T0,al,100,0.01,sem),loc=largo(dosOptPasos(ini).t),c0=largo(ini);
+  // gráfica
+  const gx0=46,gy0=16,gw=400,gh=244,ymin=38,ymax=Math.max(60,Math.ceil(c0/10)*10),xmax=Math.max(r.it,1000);
+  const gx=v=>gx0+gw*v/xmax,gy=v=>gy0+gh*(1-(Math.min(v,ymax)-ymin)/(ymax-ymin));
+  let s='<rect x="'+gx0+'" y="'+gy0+'" width="'+gw+'" height="'+gh+'" style="fill:var(--card);stroke:var(--line)"/>';
+  const paso=ymax>80?20:10;
+  for(let v=40;v<=ymax;v+=paso)s+='<line x1="'+gx0+'" y1="'+gy(v)+'" x2="'+(gx0+gw)+'" y2="'+gy(v)+'" style="stroke:var(--line);opacity:.6"/><text x="'+(gx0-6)+'" y="'+(gy(v)+4)+'" text-anchor="end" class="m" style="font-size:10px">'+v+'</text>';
+  for(let q=0;q<=4;q++){const v=xmax*q/4;s+='<text x="'+gx(v)+'" y="'+(gy0+gh+14)+'" text-anchor="middle" class="m" style="font-size:10px">'+nf(Math.round(v/100)*100,0)+'</text>';}
+  s+='<text x="'+(gx0+gw/2)+'" y="'+(gy0+gh+30)+'" text-anchor="middle" class="m" style="font-size:10px">pasos (vecinos evaluados)</text><text x="4" y="12" class="m" style="font-size:10px">km</text>';
+  s+='<line x1="'+gx0+'" y1="'+gy(40.7119)+'" x2="'+(gx0+gw)+'" y2="'+gy(40.7119)+'" style="stroke:var(--good);stroke-width:1.6;stroke-dasharray:5 4"/>';
+  const cur=[[gx(0),gy(c0)]].concat(r.curva.map(p=>[gx(p[0]),gy(p[1])])),mej=[[gx(0),gy(c0)]].concat(r.curva.map(p=>[gx(p[0]),gy(p[2])]));
+  s+='<polyline points="'+cur.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" style="fill:none;stroke:var(--c-apl);stroke-width:1.6;opacity:.85"/>';
+  s+='<polyline points="'+mej.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" style="fill:none;stroke:var(--c-enl);stroke-width:2.6"/>';
+  $('grafica').innerHTML=s;
+  // mapa
+  let m='';const b=r.best;
+  for(let k=0;k<N;k++){const a=b[k],c=b[(k+1)%N];m+='<line x1="'+X(PTS[a][1])+'" y1="'+Y(PTS[a][2])+'" x2="'+X(PTS[c][1])+'" y2="'+Y(PTS[c][2])+'" style="stroke:var(--c-enl);stroke-width:2.2"/>';}
+  for(let i=1;i<N;i++)m+='<circle cx="'+X(PTS[i][1])+'" cy="'+Y(PTS[i][2])+'" r="4" style="fill:var(--card);stroke:var(--c-enl);stroke-width:1.5"/>';
+  m+='<rect x="'+(X(1.8)-6)+'" y="'+(Y(1.4)-6)+'" width="12" height="12" rx="2" style="fill:var(--c-fis);stroke:var(--ink)"/>';
+  $('mapa').innerHTML=m;
+  const dif=r.cb-40.7119;
+  let txt='Con T₀ = '+nf(T0,2)+' km y α = '+nf(al,3)+' (semilla '+sem+') el recocido hizo '+nf(r.it,0)+' pasos, aceptó '+nf(r.acc,0)+' movimientos y '+nf(r.up,0)+' de ellos empeoraban la ruta. Partió de '+nf(c0,2)+' km y terminó en <b>'+nf(r.cb,2)+' km</b>'+(dif<0.005?', el óptimo.':', a '+nf(dif,2)+' km del óptimo.')+' La búsqueda local pura (2-opt) desde la misma ruta termina en '+nf(loc,2)+' km. ';
+  txt+=r.up<10?'Con tan poca temperatura casi no acepta subidas y se parece a una búsqueda local'+(dif<0.005?', pero con esta semilla igual llegó al óptimo: fue suerte. Cambia la semilla o usa el enfriamiento más rápido (α = 0,8) para ver cómo se atasca.':(r.cb<loc-0.005?' y se quedó en un valle, aunque mejor que el de la búsqueda local pura.':' y se quedó en el primer valle, como la búsqueda local pura.')):(r.it<4000?'Enfría rápido: poco tiempo para explorar.':'Enfría despacio: mucha exploración antes de decidir.');
+  $('out').innerHTML='<span>'+txt+'</span>';
+}
+['t0','al','sem','ini'].forEach(k=>{$(k).addEventListener('input',dibujar);$(k).addEventListener('change',dibujar);});
+dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="13-lab-3"]');
+const $=id=>raiz.querySelector('#l133-'+id);
+function nf(x,d){var s=Number(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');}
+/* Núcleo compartido del capítulo 13 (rutas de reparto). Se copia dentro de cada laboratorio. */
+var TIE=[['C1',2.1,4.2],['C2',3.2,4.3],['C3',2.3,5.2],['C4',3.1,5.1],['P1',1.3,1.0],['P2',2.4,1.1],['M1',5.3,2.2],['M2',6.4,2.3],['M3',5.5,3.2],['V1',5.3,5.4],['V2',6.4,5.5],['D1',2.9,7.4],['D2',4.0,7.5],['D3',3.1,8.4],['R1',8.9,3.8],['R2',10.0,3.9],['E1',9.3,7.4],['E2',10.4,7.5],['B1',11.7,1.0],['B2',12.8,1.1]];
+var PTS=[['Alm',1.8,1.4]].concat(TIE),N=PTS.length;
+var DM=PTS.map(function(a){return PTS.map(function(b){return Math.hypot(a[1]-b[1],a[2]-b[2]);});});
+function largo(t){var s=0;for(var i=0;i<t.length;i++)s+=DM[t[i]][t[(i+1)%t.length]];return s;}
+function vecino(){var t=[0],r={};for(var i=1;i<N;i++)r[i]=1;while(t.length<N){var u=t[t.length-1],b=-1,d=1e9;for(var j=1;j<N;j++)if(r[j]&&DM[u][j]<d){d=DM[u][j];b=j;}t.push(b);delete r[b];}return t;}
+function azar(rng){var t=[];for(var i=1;i<N;i++)t.push(i);for(var i=t.length-1;i>0;i--){var j=Math.floor(rng()*(i+1)),x=t[i];t[i]=t[j];t[j]=x;}return [0].concat(t);}
+function rev(t,i,k){var a=t.slice();for(var p=i,q=k;p<q;p++,q--){var x=a[p];a[p]=a[q];a[q]=x;}return a;}
+function delta2(t,i,k){var a=t[i-1],b=t[i],c=t[k],d=t[(k+1)%N];return DM[a][c]+DM[b][d]-DM[a][b]-DM[c][d];}
+function mulberry(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* 2-opt, primera mejora: devuelve la lista de movimientos */
+function dosOptPasos(t){var a=t.slice(),m=[],mej=true;while(mej){mej=false;for(var i=1;i<N-1&&!mej;i++)for(var k=i+1;k<N;k++){var d=delta2(a,i,k);if(d<-1e-9){m.push({i:i,k:k,d:d,antes:a.slice()});a=rev(a,i,k);mej=true;break;}}}return {t:a,mov:m};}
+
+/* VRP: palés por tienda (pedido urgente) y capacidad Q; coste de una permutación = mejor partición en rutas (Prins) */
+var DEMT=2;
+function partir(perm,Q){ /* perm: tiendas 1..20 en orden; devuelve {costo, rutas} con programación dinámica */
+  var m=perm.length,f=new Array(m+1).fill(1e18),p=new Array(m+1).fill(0);f[0]=0;
+  var maxp=Math.floor(Q/DEMT);if(maxp<1)maxp=1;
+  for(var i=0;i<m;i++){if(f[i]>=1e18)continue;var c=0;
+    for(var j=i;j<m&&j-i<maxp;j++){
+      c=(j===i)?DM[0][perm[j]]:c+DM[perm[j-1]][perm[j]];
+      var tot=c+DM[perm[j]][0];
+      if(f[i]+tot<f[j+1]){f[j+1]=f[i]+tot;p[j+1]=i;}
+    }
+  }
+  var rutas=[],j=m;while(j>0){rutas.unshift(perm.slice(p[j],j));j=p[j];}
+  return {costo:f[m],rutas:rutas};
+}
+function ox(a,b,rng){var m=a.length,i=Math.floor(rng()*m),k=Math.floor(rng()*m);if(i>k){var x=i;i=k;k=x;}
+  var h=new Array(m).fill(-1),u={};for(var q=i;q<=k;q++){h[q]=a[q];u[a[q]]=1;}
+  var pos=(k+1)%m;for(var q=0;q<m;q++){var g=b[(k+1+q)%m];if(!u[g]){h[pos]=g;pos=(pos+1)%m;}}return h;}
+function genetico(Q,P,G,pm,seed){
+  var rng=mulberry(seed),pop=[],m=N-1,hist=[];
+  function nueva(){var t=[];for(var i=1;i<N;i++)t.push(i);for(var i=t.length-1;i>0;i--){var j=Math.floor(rng()*(i+1)),x=t[i];t[i]=t[j];t[j]=x;}return t;}
+  function ev(t){return partir(t,Q).costo;}
+  for(var i=0;i<P;i++){var t=nueva();pop.push({t:t,c:ev(t)});}
+  function mejor(){var b=pop[0];for(var i=1;i<pop.length;i++)if(pop[i].c<b.c)b=pop[i];return b;}
+  function torneo(){var b=null;for(var q=0;q<3;q++){var c=pop[Math.floor(rng()*pop.length)];if(!b||c.c<b.c)b=c;}return b;}
+  var b0=mejor();hist.push({g:0,mejor:b0.c,media:pop.reduce(function(s,x){return s+x.c;},0)/pop.length,t:b0.t.slice()});
+  for(var g=1;g<=G;g++){
+    var el=mejor(),nueva_=[{t:el.t.slice(),c:el.c}];
+    while(nueva_.length<P){var h=ox(torneo().t,torneo().t,rng);
+      if(rng()<pm){var i=Math.floor(rng()*m),k=Math.floor(rng()*m);if(i>k){var x=i;i=k;k=x;}h=rev(h,i,k);} /* mutación: invertir un tramo */
+      nueva_.push({t:h,c:ev(h)});}
+    pop=nueva_;var b=mejor();
+    hist.push({g:g,mejor:b.c,media:pop.reduce(function(s,x){return s+x.c;},0)/pop.length,t:b.t.slice()});
+  }
+  return {hist:hist,best:mejor()};
+}
+function ahorros(Q){ /* Clarke y Wright en paralelo */
+  var m=N-1,maxp=Math.floor(Q/DEMT),ruta={},rs=[];
+  for(var i=1;i<N;i++){ruta[i]=[i];}
+  var s=[];for(var i=1;i<N;i++)for(var j=i+1;j<N;j++)s.push([DM[0][i]+DM[0][j]-DM[i][j],i,j]);
+  s.sort(function(a,b){return b[0]-a[0];});
+  var R={};for(var i=1;i<N;i++)R[i]=[i];
+  var pasos=[];
+  s.forEach(function(e){var a=e[1],b=e[2],ra=R[a],rb=R[b];if(ra===rb)return;
+    var ea=(ra[0]===a||ra[ra.length-1]===a),eb=(rb[0]===b||rb[rb.length-1]===b);if(!ea||!eb)return;
+    if(ra.length+rb.length>maxp)return;
+    if(ra[ra.length-1]!==a)ra=ra.slice().reverse();
+    if(rb[0]!==b)rb=rb.slice().reverse();
+    var nr=ra.concat(rb);nr.forEach(function(x){R[x]=nr;});pasos.push([a,b,e[0]]);});
+  var vistos=[],cost=0;for(var i=1;i<N;i++){if(vistos.indexOf(R[i])<0){vistos.push(R[i]);}}
+  vistos.forEach(function(r){cost+=DM[0][r[0]]+DM[r[r.length-1]][0];for(var q=0;q+1<r.length;q++)cost+=DM[r[q]][r[q+1]];});
+  return {costo:cost,rutas:vistos,pasos:pasos};
+}
+
+const OPT={5:129.1113,8:79.5628,10:71.7440,40:40.7119};
+const COL=['var(--c-enl)','var(--c-apl)','var(--c-tra)','var(--c-red)','var(--c-fis)','var(--accent)','var(--good)','var(--warm)','var(--muted)','var(--ink)'];
+const X=x=>14+22.5*x,Y=y=>12+22.5*y;
+let corrida=null,clave='';
+function correr(){
+  const Q=+$('q').value,P=+$('p').value,pm=+$('pm').value,sem=+$('sem').value,k=[Q,P,pm,sem].join('|');
+  if(k!==clave){clave=k;corrida=genetico(Q,P,200,pm,sem);corrida.Q=Q;}
+}
+function dibujar(){
+  correr();$('pm-o').textContent=nf(+$('pm').value,2);$('sem-o').textContent=$('sem').value;
+  const g=+$('gen').value;$('gen-o').textContent=g;
+  const h=corrida.hist[g],Q=corrida.Q,rutas=partir(h.t,Q).rutas;
+  let m='';
+  rutas.forEach(function(r,i){const c=COL[i%COL.length];let a=0;
+    for(let q=0;q<=r.length;q++){const b=q<r.length?r[q]:0;m+='<line x1="'+X(PTS[a][1])+'" y1="'+Y(PTS[a][2])+'" x2="'+X(PTS[b][1])+'" y2="'+Y(PTS[b][2])+'" style="stroke:'+c+';stroke-width:2.2"/>';a=b;}
+    r.forEach(function(i2){m+='<circle cx="'+X(PTS[i2][1])+'" cy="'+Y(PTS[i2][2])+'" r="4" style="fill:var(--card);stroke:'+c+';stroke-width:2"/>';});});
+  m+='<rect x="'+(X(1.8)-6)+'" y="'+(Y(1.4)-6)+'" width="12" height="12" rx="2" style="fill:var(--c-fis);stroke:var(--ink)"/>';
+  $('mapa').innerHTML=m;
+  // curva
+  const gx0=46,gy0=14,gw=380,gh=218,H=corrida.hist,ymin=Math.floor(OPT[Q]*0.9),ymax=Math.ceil(H[0].media/10)*10;
+  const gx=v=>gx0+gw*v/200,gy=v=>gy0+gh*(1-(Math.min(v,ymax)-ymin)/(ymax-ymin));
+  let s='<rect x="'+gx0+'" y="'+gy0+'" width="'+gw+'" height="'+gh+'" style="fill:var(--card);stroke:var(--line)"/>';
+  const paso=(ymax-ymin)>100?40:(ymax-ymin)>50?20:10;
+  for(let v=Math.ceil(ymin/paso)*paso;v<=ymax;v+=paso)s+='<line x1="'+gx0+'" y1="'+gy(v)+'" x2="'+(gx0+gw)+'" y2="'+gy(v)+'" style="stroke:var(--line);opacity:.6"/><text x="'+(gx0-6)+'" y="'+(gy(v)+4)+'" text-anchor="end" class="m" style="font-size:10px">'+v+'</text>';
+  for(let v=0;v<=200;v+=50)s+='<text x="'+gx(v)+'" y="'+(gy0+gh+14)+'" text-anchor="middle" class="m" style="font-size:10px">'+v+'</text>';
+  s+='<text x="'+(gx0+gw/2)+'" y="'+(gy0+gh+30)+'" text-anchor="middle" class="m" style="font-size:10px">generación</text><text x="4" y="12" class="m" style="font-size:10px">km</text>';
+  s+='<line x1="'+gx0+'" y1="'+gy(OPT[Q])+'" x2="'+(gx0+gw)+'" y2="'+gy(OPT[Q])+'" style="stroke:var(--good);stroke-width:1.6;stroke-dasharray:5 4"/>';
+  s+='<polyline points="'+H.map((e,i)=>gx(i).toFixed(1)+','+gy(e.media).toFixed(1)).join(' ')+'" style="fill:none;stroke:var(--c-apl);stroke-width:1.6;opacity:.85"/>';
+  s+='<polyline points="'+H.map((e,i)=>gx(i).toFixed(1)+','+gy(e.mejor).toFixed(1)).join(' ')+'" style="fill:none;stroke:var(--c-enl);stroke-width:2.6"/>';
+  s+='<line x1="'+gx(g)+'" y1="'+gy0+'" x2="'+gx(g)+'" y2="'+(gy0+gh)+'" style="stroke:var(--warm);stroke-width:1.4"/>';
+  $('curva').innerHTML=s;
+  const dif=h.mejor-OPT[Q];
+  let txt='Con '+(Q>=40?'un solo camión (agente viajero)':'camiones de '+Q+' palés')+' y una población de '+$('p').value+' rutas, en la generación '+g+' la mejor solución tiene '+rutas.length+' ruta'+(rutas.length>1?'s':'')+' y mide <b>'+nf(h.mejor,2)+' km</b> (media de la población: '+nf(h.media,1)+' km). El óptimo exacto es '+nf(OPT[Q],2)+' km: '+(dif<0.005?'ya lo encontró.':'quedan '+nf(dif,2)+' km ('+nf(100*dif/OPT[Q],1)+' %).');
+  if(g===200)txt+=' La generación 0 era '+nf(corrida.hist[0].mejor,2)+' km: '+nf(100*(1-h.mejor/corrida.hist[0].mejor),0)+' % menos.';
+  $('out').innerHTML='<span>'+txt+'</span>';
+}
+['q','p','pm','sem','gen'].forEach(k=>{$(k).addEventListener('input',dibujar);$(k).addEventListener('change',dibujar);});
+dibujar();
+})();
+</script>
+</body>
+</html>

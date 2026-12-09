@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Decisiones bajo incertidumbre · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="decisiones-bajo-incertidumbre">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 12 DE 14</span><h1>Decisiones bajo incertidumbre y teoría de juegos</h1><p class="lede">La distribuidora piensa abrir una ruta de reparto nueva. Si la demanda resulta alta, la ruta deja 120 mil USD al año; si resulta baja, pierde 60 mil. Nadie sabe cuál será, y aun así hay que decidir. Este capítulo muestra cinco maneras de hacerlo: criterios para cuando no hay probabilidades, el árbol de decisión con valor esperado, el precio de saber antes de decidir, la aversión al riesgo y la programación estocástica. Al final, la incertidumbre ya no viene del azar, sino de otra persona que también decide: los juegos de suma cero, que se resuelven con un programa lineal, y el equilibrio de Nash.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Criterios sin probabilidades: maximin, minimax de arrepentimiento y Hurwicz</h2><div class="prose"><p>Hasta aquí casi todos los datos del curso eran ciertos: las horas de armado, las distancias, las capacidades. La incertidumbre apareció solo en la demanda de la tienda (capítulo <a href="11-inventarios.html">11</a>) y en las llegadas al muelle (capítulo <a href="10-teoria-de-colas.html">10</a>), y allí se trató con una distribución conocida. Muchas decisiones importantes, en cambio, se toman antes de saber qué va a pasar. La distribuidora estudia una <b>ruta nueva</b> de reparto y tiene tres opciones: <b>abrirla</b> con camiones propios, <b>compartirla</b> con los camiones que ya pasan cerca, o <b>no abrirla</b>. El resultado, en miles de USD al año, depende de la demanda, que puede salir alta, media o baja:</p><div class="tbl"><table><thead><tr><th>Acción</th><th>Demanda alta</th><th>Demanda media</th><th>Demanda baja</th></tr></thead><tbody><tr><td>Abrir la ruta</td><td>120</td><td>40</td><td>−60</td></tr><tr><td>Ruta compartida</td><td>60</td><td>30</td><td>−10</td></tr><tr><td>No abrir</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div><p>Esta tabla es una <b>tabla de pagos</b> (<i>payoff table</i>). En ella aparece la estructura de todas las decisiones bajo incertidumbre: <b>acciones</b> que se eligen, <b>estados de la naturaleza</b> (<i>states of nature</i>) que no se eligen, y un <b>pago</b> para cada pareja. Abrir es lo más rentable si la demanda es alta y lo más caro si es baja. Cuando no se puede asignar una probabilidad a cada estado (el mercado es nuevo, no hay historia), la teoría ofrece criterios que usan solo la tabla. Ninguno es «el correcto»: cada uno es una actitud.</p></div><div class="analogia"><b>Imagínalo así</b><p>Sales de casa y el cielo está raro. Hay tres tipos de personas. La pesimista lleva paraguas, abrigo y botas, porque no quiere mojarse nunca: se fija en lo peor que puede pasar. La optimista sale en camiseta, porque confía en que saldrá el sol: se fija en lo mejor. La tercera lleva un paraguas pequeño y se arrepiente poco si se equivoca: se fija en cuánto lamentaría haber elegido otra cosa. Y hay quien promedia las dos primeras. Son criterios, no verdades, y por eso importa saber cuál se está usando.</p></div><div class="prose"><ul><li><b>Maximin</b> (<i>maximin</i>, criterio de Wald, 1950): para cada acción se mira su <b>peor</b> pago y se elige la acción cuyo peor pago es el <b>mejor</b>. Es el criterio del pesimista: abrir (−60), compartida (−10), no abrir (0). Gana <b>no abrir</b>. Garantiza el mejor mínimo, pero a costa de renunciar a toda ganancia: no abrir nunca pierde, y nunca gana.</li><li><b>Maximax</b> (<i>maximax</i>): lo contrario, elegir la acción de mejor pago máximo. Gana <b>abrir</b> (120). Es la actitud del optimista.</li><li><b>Minimax de arrepentimiento</b> (<i>minimax regret</i>, de Savage, 1951): el <b>arrepentimiento</b> (<i>regret</i>) de elegir una acción en un estado es lo que se deja de ganar frente a la mejor acción de ese estado. Se construye la tabla de arrepentimientos y se elige la acción de <b>menor arrepentimiento máximo</b>.</li><li><b>Hurwicz</b> (1951): una mezcla de los dos extremos con un <b>coeficiente de optimismo</b> (<i>coefficient of optimism</i>) <span class="math">\alpha</span> entre 0 y 1. Cada acción vale <span class="math">H = \alpha \cdot \max + (1 - \alpha)\cdot \min</span>, y se elige la mayor. Con <span class="math">\alpha = 0</span> es maximin y con <span class="math">\alpha = 1</span> es maximax.</li><li><b>Laplace</b> (el <b>principio de razón insuficiente</b>, <i>principle of insufficient reason</i>): si no hay motivo para creer un estado más probable que otro, se les da igual probabilidad y se promedia. Abrir vale 33,3; compartida, 26,7; no abrir, 0.</li></ul><p>La tabla de arrepentimientos se construye restando cada pago del mejor de su columna. Si la demanda es alta, lo mejor es abrir (120), y el arrepentimiento de compartir es <span class="math">120 - 60 = 60</span>, y el de no abrir, 120:</p><div class="tbl"><table><thead><tr><th>Acción</th><th>Alta</th><th>Media</th><th>Baja</th><th>Arrepentimiento máximo</th></tr></thead><tbody><tr><td>Abrir la ruta</td><td>0</td><td>0</td><td>60</td><td><b>60</b></td></tr><tr><td>Ruta compartida</td><td>60</td><td>10</td><td>10</td><td><b>60</b></td></tr><tr><td>No abrir</td><td>120</td><td>40</td><td>0</td><td>120</td></tr></tbody></table></div><p>Abrir y compartir <b>empatan</b> con 60: lo peor que puede pasarse en cada una es lamentarse de 60 mil USD. Con Hurwicz, <span class="math">\alpha = 0{,}3</span> da −6 para abrir, 11 para compartida y 0 para no abrir (gana compartir); con <span class="math">\alpha = 0{,}5</span> da 30, 25 y 0 (gana abrir). Abrir y compartir se igualan en <span class="math">\alpha = 5/11 \approx 0{,}4545</span>: por debajo de ese nivel de optimismo conviene compartir, por encima conviene abrir.</p></div><figure class="fig fig-comparacion" id="12-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:800px" role="img" aria-label="Tabla de pagos de la ruta nueva en miles de USD por año, con tres acciones y tres estados de la demanda, y el resultado de cada criterio. Abrir paga 120, 40 y menos 60; la ruta compartida, 60, 30 y menos 10; no abrir, 0. Maximin elige no abrir (0). Minimax de arrepentimiento empata abrir y la ruta compartida (60). Hurwicz con alfa 0,5 elige abrir (30). El valor esperado elige abrir (44)." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m121-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m121-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m121-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m121-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m121-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m121-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m121-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UNA TABLA DE PAGOS, CUATRO CRITERIOS (MILES DE USD POR AÑO)</text>
+<text x="30" y="70" class="t t-b" text-anchor="start">Acción</text>
+<text x="265" y="52" class="t t-s t-m" text-anchor="middle">estado de la demanda</text>
+<text x="175" y="70" class="t t-b" text-anchor="middle">alta</text>
+<text x="175" y="85" class="t t-s t-m" text-anchor="middle">p = 0,3</text>
+<text x="265" y="70" class="t t-b" text-anchor="middle">media</text>
+<text x="265" y="85" class="t t-s t-m" text-anchor="middle">p = 0,5</text>
+<text x="355" y="70" class="t t-b" text-anchor="middle">baja</text>
+<text x="355" y="85" class="t t-s t-m" text-anchor="middle">p = 0,2</text>
+<text x="520" y="70" class="t t-b" text-anchor="middle">Maximin</text>
+<text x="520" y="85" class="t t-s t-m" text-anchor="middle">lo peor</text>
+<text x="625" y="70" class="t t-b" text-anchor="middle">Arrepentimiento</text>
+<text x="625" y="85" class="t t-s t-m" text-anchor="middle">máximo</text>
+<text x="730" y="70" class="t t-b" text-anchor="middle">Hurwicz α = 0,5</text>
+<text x="730" y="85" class="t t-s t-m" text-anchor="middle">½ mejor + ½ peor</text>
+<text x="835" y="70" class="t t-b" text-anchor="middle">Valor</text>
+<text x="835" y="85" class="t t-s t-m" text-anchor="middle">esperado</text>
+<rect x="20" y="100" width="860" height="56" rx="6" class="caja" style="opacity:.9"/>
+<text x="30" y="133" class="t t-b" text-anchor="start">Abrir la ruta</text>
+<text x="175" y="133" class="t" text-anchor="middle">120</text>
+<text x="265" y="133" class="t" text-anchor="middle">40</text>
+<text x="355" y="133" class="t" text-anchor="middle" style="fill:var(--warm)">−60</text>
+<text x="520" y="134" class="t" text-anchor="middle">−60</text>
+<rect x="579" y="106" width="92" height="44" rx="6" class="c-enl"/>
+<text x="625" y="134" class="t t-b" text-anchor="middle">60</text>
+<rect x="684" y="106" width="92" height="44" rx="6" class="c-enl"/>
+<text x="730" y="134" class="t t-b" text-anchor="middle">30,0</text>
+<rect x="789" y="106" width="92" height="44" rx="6" class="c-enl"/>
+<text x="835" y="134" class="t t-b" text-anchor="middle">44,0</text>
+<rect x="20" y="170" width="860" height="56" rx="6" class="caja" style="opacity:.9"/>
+<text x="30" y="203" class="t t-b" text-anchor="start">Ruta compartida</text>
+<text x="175" y="203" class="t" text-anchor="middle">60</text>
+<text x="265" y="203" class="t" text-anchor="middle">30</text>
+<text x="355" y="203" class="t" text-anchor="middle" style="fill:var(--warm)">−10</text>
+<text x="520" y="204" class="t" text-anchor="middle">−10</text>
+<rect x="579" y="176" width="92" height="44" rx="6" class="c-enl"/>
+<text x="625" y="204" class="t t-b" text-anchor="middle">60</text>
+<text x="730" y="204" class="t" text-anchor="middle">25,0</text>
+<text x="835" y="204" class="t" text-anchor="middle">31,0</text>
+<rect x="20" y="240" width="860" height="56" rx="6" class="caja" style="opacity:.9"/>
+<text x="30" y="273" class="t t-b" text-anchor="start">No abrir</text>
+<text x="175" y="273" class="t" text-anchor="middle">0</text>
+<text x="265" y="273" class="t" text-anchor="middle">0</text>
+<text x="355" y="273" class="t" text-anchor="middle">0</text>
+<rect x="474" y="246" width="92" height="44" rx="6" class="c-enl"/>
+<text x="520" y="274" class="t t-b" text-anchor="middle">0</text>
+<text x="625" y="274" class="t" text-anchor="middle">120</text>
+<text x="730" y="274" class="t" text-anchor="middle">0,0</text>
+<text x="835" y="274" class="t" text-anchor="middle">0,0</text>
+<text x="30" y="335" class="t t-s t-m" text-anchor="start">Marcado: la acción que cada criterio elige. Maximin elige no abrir; el arrepentimiento empata abrir y la compartida; Hurwicz (0,5) y el valor esperado, abrir.</text>
+</svg></div><figcaption><b>Una tabla de pagos, cuatro criterios.</b> A la izquierda, los pagos de las tres acciones en cada estado (los negativos, en rojo). A la derecha, el valor que cada criterio asigna a cada acción; la celda marcada es la que el criterio elige. Maximin elige no abrir, el minimax de arrepentimiento empata abrir y compartida, y Hurwicz con <span class="math">\alpha = 0{,}5</span> y el valor esperado eligen abrir. La última columna usa las probabilidades de la sección siguiente.</figcaption></figure><div class="prose"><p>Lo que enseña la tabla es que <b>los criterios discrepan</b>: según la actitud, la respuesta es no abrir, compartir o abrir. Por eso son útiles solo cuando de verdad no se sabe nada. En cuanto hay alguna información sobre qué tan probable es cada estado, conviene usarla.</p></div></section>
+<section><h2>Árboles de decisión y valor esperado</h2><div class="prose"><p>Supón que el equipo comercial, con datos de ventas de rutas parecidas, estima las probabilidades: demanda alta <b>0,3</b>, media <b>0,5</b> y baja <b>0,2</b>. Con ellas, cada acción es una <b>lotería</b>: un conjunto de pagos con sus probabilidades. El criterio más natural es el <b>valor esperado</b> (<i>expected value</i>, VE): el promedio de los pagos ponderado por sus probabilidades.</p><div class="math-display">\text{VE(abrir)} = 0{,}3 \times 120 + 0{,}5 \times 40 + 0{,}2 \times (-60) = 36 + 20 - 12 = 44</div><div class="math-display">\text{VE(compartida)} = 0{,}3 \times 60 + 0{,}5 \times 30 + 0{,}2 \times (-10) = 18 + 15 - 2 = 31 \qquad \text{VE(no abrir)} = 0</div><p>Gana <b>abrir</b>, con 44 mil USD al año. El valor esperado no es lo que ocurrirá (ocurrirá 120, 40 o −60, nunca 44), sino lo que se obtendría en promedio si la decisión se repitiera muchas veces en condiciones iguales.</p><p>Cuando la decisión tiene varias etapas, o cuando hay que mostrarla a otros, se dibuja un <b>árbol de decisión</b> (<i>decision tree</i>), que tiene tres clases de piezas. Un <b>nodo de decisión</b> (<i>decision node</i>, cuadrado) es donde elige quien decide. Un <b>nodo de azar</b> (<i>chance node</i>, círculo) es donde decide la naturaleza, y cada rama lleva su probabilidad. Las <b>hojas</b> (<i>leaves</i>) llevan el pago final. Se resuelve de derecha a izquierda, igual que la recursión hacia atrás del capítulo <a href="09-programacion-dinamica.html">9</a>: en cada nodo de azar se calcula el valor esperado de sus ramas, y en cada nodo de decisión se elige la rama de mayor valor.</p></div><figure class="fig fig-flujo" id="12-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 430" style="min-width:760px" role="img" aria-label="Árbol de decisión para abrir una ruta nueva. De la decisión parten tres ramas. Abrir la ruta tiene tres resultados según la demanda: alta con probabilidad 0,3 paga 120, media con 0,5 paga 40 y baja con 0,2 paga menos 60; su valor esperado es 44. La ruta compartida paga 60, 30 y menos 10, con valor esperado 31. No abrir paga 0 con certeza. La rama de abrir gana con 44 miles de USD por año." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m122-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m122-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m122-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m122-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m122-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m122-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m122-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">ÁRBOL DE DECISIÓN: ABRIR UNA RUTA NUEVA (MILES DE USD POR AÑO)</text>
+<rect x="50" y="195" width="40" height="40" rx="3" class="c-apl"/>
+<text x="70" y="220" class="t t-b" text-anchor="middle">D</text>
+<text x="70" y="255" class="t t-s t-m" text-anchor="middle">decidir</text>
+<path d="M90 215 L314 90" class="ln" style="fill:none;stroke-width:3.4;stroke:var(--c-enl)"/>
+<text x="180" y="138" class="t t-s t-b" text-anchor="end">Abrir la ruta</text>
+<circle cx="330" cy="90" r="16" class="c-red"/>
+<text x="330" y="94" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="330" y="122" class="t t-s t-b" text-anchor="middle" style="fill:var(--c-enl)">VE = 44,0</text>
+<line x1="346" y1="90" x2="620" y2="50" class="ln" style="stroke-width:1.4"/>
+<text x="612" y="45" class="t t-s t-m" text-anchor="end">demanda alta · p = 0,3</text>
+<rect x="620" y="36" width="90" height="28" rx="6" class="caja"/>
+<text x="665" y="55" class="t t-b" text-anchor="middle">120</text>
+<line x1="346" y1="90" x2="620" y2="90" class="ln" style="stroke-width:1.4"/>
+<text x="612" y="85" class="t t-s t-m" text-anchor="end">demanda media · p = 0,5</text>
+<rect x="620" y="76" width="90" height="28" rx="6" class="caja"/>
+<text x="665" y="95" class="t t-b" text-anchor="middle">40</text>
+<line x1="346" y1="90" x2="620" y2="130" class="ln" style="stroke-width:1.4"/>
+<text x="612" y="147" class="t t-s t-m" text-anchor="end">demanda baja · p = 0,2</text>
+<rect x="620" y="116" width="90" height="28" rx="6" class="caja"/>
+<text x="665" y="135" class="t t-b" text-anchor="middle" style="fill:var(--warm)">−60</text>
+<path d="M90 215 L314 215" class="ln" style="fill:none;stroke-width:1.8;stroke:var(--muted)"/>
+<text x="205" y="207" class="t t-s t-b" text-anchor="middle">Ruta compartida</text>
+<circle cx="330" cy="215" r="16" class="c-red"/>
+<text x="330" y="219" class="t t-s t-b" text-anchor="middle">E</text>
+<text x="330" y="247" class="t t-s t-b" text-anchor="middle">VE = 31,0</text>
+<line x1="346" y1="215" x2="620" y2="175" class="ln" style="stroke-width:1.4"/>
+<text x="612" y="170" class="t t-s t-m" text-anchor="end">demanda alta · p = 0,3</text>
+<rect x="620" y="161" width="90" height="28" rx="6" class="caja"/>
+<text x="665" y="180" class="t t-b" text-anchor="middle">60</text>
+<line x1="346" y1="215" x2="620" y2="215" class="ln" style="stroke-width:1.4"/>
+<text x="612" y="210" class="t t-s t-m" text-anchor="end">demanda media · p = 0,5</text>
+<rect x="620" y="201" width="90" height="28" rx="6" class="caja"/>
+<text x="665" y="220" class="t t-b" text-anchor="middle">30</text>
+<line x1="346" y1="215" x2="620" y2="255" class="ln" style="stroke-width:1.4"/>
+<text x="612" y="272" class="t t-s t-m" text-anchor="end">demanda baja · p = 0,2</text>
+<rect x="620" y="241" width="90" height="28" rx="6" class="caja"/>
+<text x="665" y="260" class="t t-b" text-anchor="middle" style="fill:var(--warm)">−10</text>
+<path d="M90 215 L620 345" class="ln" style="fill:none;stroke-width:1.8"/>
+<text x="355" y="296" class="t t-s t-b" text-anchor="middle">No abrir</text>
+<rect x="620" y="331" width="90" height="28" rx="6" class="caja"/>
+<text x="665" y="350" class="t t-b" text-anchor="middle">0</text>
+<text x="720" y="350" class="t t-s t-b" text-anchor="start">sin riesgo: VE = 0</text>
+<text x="20" y="410" class="t t-s t-m" text-anchor="start">D: nodo de decisión (se elige).  E: nodo de azar (decide el mercado).  La rama más gruesa es la de mayor valor esperado: abrir, con 44.</text>
+</svg></div><figcaption><b>Árbol de decisión para abrir una ruta nueva.</b> El cuadrado es la decisión; los círculos son nodos de azar, con el valor esperado de cada uno debajo (44 y 31). Las ramas de azar llevan su probabilidad y las hojas, el pago. La rama más gruesa es la que se elige al resolver hacia atrás: abrir.</figcaption></figure><div class="prose"><p>El árbol da otra cosa que la tabla no da: permite preguntarse <b>cuánto aguanta la decisión</b> si las probabilidades estaban mal. Si la probabilidad de demanda baja sube y el resto se reparte en la misma proporción (3 a 5 entre alta y media), el valor esperado de abrir es <span class="math">70 - 130\,q</span> y el de compartir, <span class="math">41{,}25 - 51{,}25\,q</span>, donde <span class="math">q</span> es la probabilidad de demanda baja. Con <span class="math">q = 0{,}2</span> dan 44 y 31, como arriba. Se igualan en <span class="math">q \approx 0{,}365</span>: por encima de eso conviene compartir, y por encima de <span class="math">q = 0{,}805</span> (donde la ruta compartida vale 0) conviene no abrir. Es decir, <b>la decisión de abrir aguanta</b> hasta que la probabilidad de demanda baja casi se duplica respecto de la estimada. Mirar ese margen vale más que discutir si es 0,2 o 0,25.</p></div><div class="lab" id="12-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un árbol de decisión para abrir una ruta nueva: cambia las probabilidades y mira qué rama gana</h3></div><p class="hint">Con 30 %, 50 % y 20 % salen 44, 31 y 0, y gana abrir. Sube la probabilidad de demanda baja a 45 % y mira cambiar la ganadora a la ruta compartida (con 30 % de alta, abrir da 19 y compartida 21). Después activa «Aversión media» (R = 100): con las mismas probabilidades de siempre, la ruta compartida vale más para esta empresa que abrir. En la gráfica de abajo, la línea punteada es la probabilidad elegida y los cruces entre las curvas son los puntos donde cambia la mejor acción.</p><style>
+[id="12-lab-1"] .i12a-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="12-lab-1"] .i12a-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="12-lab-1"] .i12a-svg text.i12a-b{fill:var(--ink);font-weight:700}
+[id="12-lab-1"] .i12a-svg text.i12a-c{fill:var(--card);font-weight:700}
+</style>
+<div class="ctls">
+  <label class="ctl">Probabilidad de demanda alta <output id="i12a-a-o">30 %</output><input id="i12a-a" type="range" min="0" max="100" step="5" value="30"></label>
+  <label class="ctl">Probabilidad de demanda baja <output id="i12a-b-o">20 %</output><input id="i12a-b" type="range" min="0" max="100" step="5" value="20"></label>
+</div>
+<div class="opciones">
+  <label>Actitud ante el riesgo
+    <select id="i12a-r">
+      <option value="0" selected>Neutral (valor esperado)</option>
+      <option value="200">Poca aversión (tolerancia R = 200)</option>
+      <option value="100">Aversión media (R = 100)</option>
+      <option value="50">Mucha aversión (R = 50)</option>
+    </select>
+  </label>
+</div>
+<div class="btns"><button type="button" class="primary" id="i12a-reset">Datos del capítulo (0,3 · 0,5 · 0,2)</button></div>
+<svg class="i12a-svg" id="i12a-svg" viewBox="0 0 700 452" role="img" aria-label="Arriba, las probabilidades de demanda alta, media y baja. En el centro, el valor de cada acción (abrir, ruta compartida, no abrir) en miles de USD por año. Abajo, el valor de cada acción según la probabilidad de demanda baja, con una marca en la probabilidad elegida"></svg>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>abrir la ruta</span><span><i style="background:var(--c-tra)"></i>ruta compartida</span><span><i style="background:var(--muted)"></i>no abrir</span></div>
+<div class="readout texto" id="i12a-out" aria-live="polite"></div>
+<p class="hint">Pagos en miles de USD por año, con demanda alta, media y baja: abrir 120, 40 y −60; ruta compartida 60, 30 y −10; no abrir 0. La probabilidad de demanda media es lo que queda. Con aversión al riesgo, cada acción vale su equivalente de certeza −R · ln Σ p · e<sup>−x/R</sup>, que con R muy grande es el valor esperado. La gráfica de abajo reparte lo que no es «baja» entre alta y media en la proporción que elijas arriba.</p></div></section>
+<section><h2>El valor de la información perfecta y de la muestra</h2><div class="prose"><p>Antes de abrir la ruta, la distribuidora puede encargar un estudio de mercado. ¿Cuánto vale? La respuesta tiene un techo exacto. Imagina que un adivino, que nunca se equivoca, le dice a la distribuidora qué demanda va a haber <b>antes</b> de decidir. Con ese aviso se elegiría lo mejor para cada caso: si la demanda va a ser alta, abrir (120); si media, abrir (40); si baja, no abrir (0). Como el adivino avisa «alta» el 30 % de las veces, «media» el 50 % y «baja» el 20 %:</p><div class="math-display">\text{VE con información perfecta} = 0{,}3 \times 120 + 0{,}5 \times 40 + 0{,}2 \times 0 = 56</div><p>Sin información, lo mejor es 44. La diferencia es el <b>valor esperado de la información perfecta</b> (<i>expected value of perfect information</i>, VEIP, que en inglés se abrevia EVPI):</p><div class="math-display">\text{VEIP} = 56 - 44 = 12 \text{ mil USD al año.}</div></div><div class="enunciado enunciado-teorema" id="c12-veip"><p class="enunciado-t"><b>Teorema 12.1</b> <span class="nombre">(la información nunca estorba)</span></p><p>Para cualquier tabla de pagos y cualquier distribución de probabilidad, VEIP <span class="math">\ge 0</span>, y VEIP <span class="math">= 0</span> cuando una misma acción es la mejor en todos los estados que tienen probabilidad positiva.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c12-veip">Teorema 12.1</a></summary><p>Sea <span class="math">u(a, i)</span> el pago de la acción <span class="math">a</span> en el estado <span class="math">i</span>, con probabilidad <span class="math">p_i</span>. Para cualquier acción <span class="math">a</span> se cumple <span class="math">u(a, i) \le \max_{a'} u(a', i)</span> en cada estado; multiplicando por <span class="math">p_i \ge 0</span> y sumando, <span class="math">\sum_i p_i\,u(a, i) \le \sum_i p_i \max_{a'} u(a', i)</span>. Eso vale para toda <span class="math">a</span>, en particular para la que maximiza el lado izquierdo, y entonces <span class="math">\max_a \mathrm{VE}(a) \le</span> VE con información perfecta. Si una acción <span class="math">a^*</span> es la mejor en todos los estados de probabilidad positiva, ambos lados son iguales. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><figure class="fig fig-esquema" id="12-diagrama-3"><div class="lienzo"><svg viewBox="0 0 880 440" style="min-width:800px" role="img" aria-label="El valor de la información perfecta de la ruta nueva. Sin información se elige abrir y el valor esperado es 44. Con información perfecta se sabe el estado antes de decidir: con demanda alta se abre (120, con probabilidad 0,3), con demanda media se abre (40, con 0,5) y con demanda baja no se abre (0, con 0,2), para un valor esperado de 56. La diferencia, 12, es el máximo que vale la pena pagar por saber. A la derecha, el valor de un estudio imperfecto crece con su fiabilidad: 0 con fiabilidad 0,5 y 12 con fiabilidad 1." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m123-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m123-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m123-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m123-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m123-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m123-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m123-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CUÁNTO VALE SABER ANTES DE DECIDIR</text>
+<text x="30" y="56" class="t t-b" text-anchor="start">Sin información: se decide a ciegas</text>
+<rect x="30" y="66" width="272.8" height="34" rx="6" class="c-enl"/>
+<text x="166.4" y="88" class="t t-b" text-anchor="middle">44 (abrir)</text>
+<text x="30" y="132" class="t t-b" text-anchor="start">Con información perfecta: primero se conoce el estado y luego se elige</text>
+<rect x="30" y="142" width="223.2" height="34" rx="6" class="c-fis"/>
+<text x="141.6" y="164" class="t t-b" text-anchor="middle">36</text>
+<rect x="253.2" y="142" width="124" height="34" rx="6" class="c-red"/>
+<text x="315.2" y="164" class="t t-b" text-anchor="middle">20</text>
+<rect x="377.2" y="142" width="1.5" height="34" rx="6" class="caja"/>
+<line x1="302.8" y1="136" x2="302.8" y2="182" class="ln ln-d" style="stroke:var(--ink);stroke-width:1.4"/>
+<line x1="302.8" y1="190" x2="377.2" y2="190" class="ln" style="stroke:var(--c-apl);stroke-width:3"/>
+<line x1="302.8" y1="184" x2="302.8" y2="196" class="ln" style="stroke:var(--c-apl);stroke-width:2"/>
+<line x1="377.2" y1="184" x2="377.2" y2="196" class="ln" style="stroke:var(--c-apl);stroke-width:2"/>
+<text x="385.2" y="195" class="t t-b" text-anchor="start" style="fill:var(--c-apl)">VEIP = 12</text>
+<text x="385.2" y="164" class="t t-b" text-anchor="start">56</text>
+<text x="30" y="205" class="t t-s t-m" text-anchor="start">0,3 × 120 + 0,5 × 40 + 0,2 × 0</text>
+<rect x="30" y="240" width="380" height="120" rx="6" class="caja"/>
+<text x="44" y="262" class="t t-b" text-anchor="start">Qué haría con cada aviso perfecto</text>
+<text x="44" y="288" class="t t-s" text-anchor="start">el estado será alto (0,3)</text>
+<text x="248" y="288" class="t t-s t-b" text-anchor="start">abrir</text>
+<text x="370" y="288" class="t t-s" text-anchor="end">120</text>
+<text x="44" y="312" class="t t-s" text-anchor="start">el estado será medio (0,5)</text>
+<text x="248" y="312" class="t t-s t-b" text-anchor="start">abrir</text>
+<text x="370" y="312" class="t t-s" text-anchor="end">40</text>
+<text x="44" y="336" class="t t-s" text-anchor="start">el estado será bajo (0,2)</text>
+<text x="248" y="336" class="t t-s t-b" text-anchor="start">no abrir</text>
+<text x="370" y="336" class="t t-s" text-anchor="end">0</text>
+<text x="30" y="392" class="t t-b" text-anchor="start">El estudio nunca vale más que 12: ese es el techo de lo que conviene pagar.</text>
+<text x="30" y="410" class="t t-s t-m" text-anchor="start">Un estudio imperfecto vale menos (gráfica) porque a veces se equivoca.</text>
+<text x="530" y="56" class="t t-b" text-anchor="start">Valor de un estudio imperfecto</text>
+<text x="530" y="72" class="t t-s t-m" text-anchor="start">según su fiabilidad r (miles de USD por año)</text>
+<line x1="530" y1="330" x2="840" y2="330" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="524" y="334" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="530" y1="250" x2="840" y2="250" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="524" y="254" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="530" y1="170" x2="840" y2="170" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="524" y="174" class="t t-s t-m" text-anchor="end">8</text>
+<line x1="530" y1="90" x2="840" y2="90" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="524" y="94" class="t t-s t-m" text-anchor="end">12</text>
+<line x1="530" y1="330" x2="840" y2="330" class="ln"/>
+<path d="M544.8 330.0 L549.8 330.0 L554.8 330.0 L559.8 330.0 L564.8 330.0 L569.8 330.0 L574.8 330.0 L579.8 330.0 L584.8 330.0 L589.8 330.0 L594.8 330.0 L599.8 330.0 L604.8 330.0 L609.8 330.0 L614.8 330.0 L619.8 330.0 L624.8 330.0 L629.8 330.0 L634.8 329.2 L639.8 324.4 L644.8 319.5 L649.8 314.6 L654.9 309.8 L659.9 304.9 L664.9 300.1 L669.9 295.2 L674.9 290.3 L679.9 285.5 L684.9 280.6 L689.9 275.8 L694.9 270.9 L699.9 266.0 L704.9 261.2 L709.9 256.3 L714.9 251.5 L719.9 246.6 L724.9 241.8 L729.9 236.9 L734.9 232.0 L739.9 227.2 L744.9 222.3 L749.9 217.5 L754.9 212.6 L759.9 207.7 L764.9 202.9 L769.9 198.0 L774.9 193.2 L780.0 188.3 L785.0 183.4 L790.0 178.6 L795.0 171.4 L800.0 162.3 L805.0 153.3 L810.0 144.2 L815.0 135.2 L820.0 126.2 L825.0 117.1 L830.0 108.1 L835.0 99.0 L840.0 90.0" class="ln s-apl" style="fill:none;stroke-width:2.8"/>
+<line x1="574.286" y1="330" x2="574.286" y2="335" class="ln"/>
+<text x="574.286" y="349" class="t t-s t-m" text-anchor="middle">0,4</text>
+<line x1="618.571" y1="330" x2="618.571" y2="335" class="ln"/>
+<text x="618.571" y="349" class="t t-s t-m" text-anchor="middle">0,5</text>
+<line x1="662.857" y1="330" x2="662.857" y2="335" class="ln"/>
+<text x="662.857" y="349" class="t t-s t-m" text-anchor="middle">0,6</text>
+<line x1="707.143" y1="330" x2="707.143" y2="335" class="ln"/>
+<text x="707.143" y="349" class="t t-s t-m" text-anchor="middle">0,7</text>
+<line x1="751.429" y1="330" x2="751.429" y2="335" class="ln"/>
+<text x="751.429" y="349" class="t t-s t-m" text-anchor="middle">0,8</text>
+<line x1="795.714" y1="330" x2="795.714" y2="335" class="ln"/>
+<text x="795.714" y="349" class="t t-s t-m" text-anchor="middle">0,9</text>
+<line x1="840" y1="330" x2="840" y2="335" class="ln"/>
+<text x="840" y="349" class="t t-s t-m" text-anchor="middle">1,0</text>
+<text x="685" y="368" class="t t-s t-m" text-anchor="middle">fiabilidad r del estudio</text>
+<circle cx="662.857" cy="302" r="4.5" class="caja" style="fill:var(--c-apl);stroke:var(--c-apl)"/>
+<text x="662.857" y="292" class="t t-s t-b" text-anchor="middle">1,4</text>
+<circle cx="751.429" cy="216" r="4.5" class="caja" style="fill:var(--c-apl);stroke:var(--c-apl)"/>
+<text x="751.429" y="206" class="t t-s t-b" text-anchor="middle">5,7</text>
+<circle cx="840" cy="90" r="4.5" class="caja" style="fill:var(--c-apl);stroke:var(--c-apl)"/>
+<text x="832" y="80" class="t t-s t-b" text-anchor="end">12,0</text>
+<text x="574.286" y="314" class="t t-s t-m" text-anchor="start">no cambia la decisión: vale 0</text>
+</svg></div><figcaption><b>Cuánto vale saber antes de decidir.</b> Arriba a la izquierda, el valor esperado sin información (44) y con información perfecta (36 + 20 + 0 = 56); la diferencia, 12, es el VEIP. Abajo a la izquierda, qué se haría con cada aviso. A la derecha, el valor de un estudio imperfecto según su fiabilidad: 0 cuando es tan malo que nunca cambia la decisión, y 12 cuando es perfecto.</figcaption></figure><div class="prose"><p>El VEIP es un <b>techo</b>: ningún estudio, por bueno que sea, vale más de 12 mil USD. Si el estudio cuesta 15, no conviene aunque nunca se equivoque. Los estudios reales se equivocan, y su valor se llama <b>valor esperado de la información de la muestra</b> (<i>expected value of sample information</i>, VEIM). Se calcula con la <b>regla de Bayes</b> (<i>Bayes' rule</i>), que corrige una probabilidad a la luz de una evidencia nueva. Supón un estudio de <b>fiabilidad</b> (<i>reliability</i>) del 80 %: acierta el estado con probabilidad 0,8, y reparte el resto en partes iguales entre los otros dos (0,1 cada uno). Para cada respuesta posible del estudio se calcula la probabilidad de cada estado y la mejor acción:</p><div class="tbl"><table><thead><tr><th>El estudio dice</th><th>Probabilidad de esa respuesta</th><th>Mejor acción y su valor esperado</th><th>Aporta (probabilidad × valor)</th></tr></thead><tbody><tr><td>«alta»</td><td>0,31</td><td>abrir, 95,5</td><td>29,6</td></tr><tr><td>«media»</td><td>0,45</td><td>abrir, 40,9</td><td>18,4</td></tr><tr><td>«baja»</td><td>0,24</td><td>ruta compartida, 7,1</td><td>1,7</td></tr></tbody></table></div><p>La probabilidad de «alta» sale de <span class="math">0{,}3 \times 0{,}8 + 0{,}5 \times 0{,}1 + 0{,}2 \times 0{,}1 = 0{,}31</span>, y con esa respuesta, la probabilidad de demanda alta sube de 0,3 a <span class="math">0{,}24/0{,}31 = 0{,}77</span>. La suma de la última columna es <b>49,7</b>, y el estudio vale <span class="math">49{,}7 - 44 = 5{,}7</span> mil USD, casi la mitad del VEIP. Lo que cambia con el estudio es que, cuando dice «baja», ya no se abre: se comparte, y se evita la pérdida. Con fiabilidad del 90 % vale 8,0; del 70 %, 3,55; del 60 %, 1,4; y con fiabilidad del 50 % o menos no cambia nunca la decisión (siempre se abriría) y no vale nada.</p></div><div class="lab" id="12-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cuánto pagarías por un estudio de mercado: el valor de la información en vivo</h3></div><p class="hint">Con fiabilidad de 100 % y precio 0, el estudio es perfecto y vale 12: el VEIP del capítulo. Baja la fiabilidad a 80 % y mira que vale 5,7; la tabla muestra qué dice el estudio y qué se haría con cada respuesta. Bájala a 50 % y mira que ya no cambia la decisión. Sube el precio a 6 con fiabilidad de 80 % y mira que ya no conviene contratarlo.</p><style>
+[id="12-lab-2"] .i12b-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="12-lab-2"] .i12b-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="12-lab-2"] .i12b-svg text.i12b-b{fill:var(--ink);font-weight:700}
+[id="12-lab-2"] .i12b-svg text.i12b-c{fill:var(--card);font-weight:700}
+</style>
+<div class="ctls">
+  <label class="ctl">Fiabilidad del estudio (acierta el estado) <output id="i12b-r-o">100 %</output><input id="i12b-r" type="range" min="33" max="100" step="1" value="100"></label>
+  <label class="ctl">Precio del estudio (miles de USD) <output id="i12b-c-o">0</output><input id="i12b-c" type="range" min="0" max="20" step="0.5" value="0"></label>
+</div>
+<div class="btns"><button type="button" class="primary" id="i12b-perf">Estudio perfecto, gratis</button><button type="button" id="i12b-med">Estudio con 80 % de fiabilidad</button></div>
+<svg class="i12b-svg" id="i12b-svg" viewBox="0 0 700 400" role="img" aria-label="Arriba, tres barras: el valor esperado sin estudio, con el estudio y con información perfecta, en miles de USD por año. En el centro, una tabla con lo que dice el estudio, su probabilidad y la acción que se elegiría. Abajo, la curva del valor del estudio según su fiabilidad, con una marca en la fiabilidad elegida"></svg>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>sin estudio</span><span><i style="background:var(--c-apl)"></i>con el estudio (antes de pagarlo)</span><span><i style="background:var(--c-fis)"></i>con información perfecta</span></div>
+<div class="readout texto" id="i12b-out" aria-live="polite"></div>
+<p class="hint">El estudio de mercado dice «alta», «media» o «baja». Con fiabilidad r, acierta el estado con probabilidad r y reparte el resto a partes iguales entre los otros dos. Por cada respuesta se calcula la probabilidad posterior (regla de Bayes) y se elige la mejor acción; el valor esperado con el estudio es la suma, sobre las tres respuestas, de la probabilidad de la respuesta por el valor de su mejor acción. El estudio vale lo que sube ese número sobre los 44 de decidir sin él.</p></div></section>
+<section><h2>Utilidad y aversión al riesgo</h2><div class="prose"><p>El valor esperado trata igual un dólar ganado y un dólar perdido, y esa es una mala descripción de cómo decide casi todo el mundo. Una moneda que gana 100.000 USD o pierde 50.000 tiene valor esperado positivo (+25.000), y pocas personas la aceptan: perder la mitad de lo que se tiene duele más de lo que alegra ganar el doble. Abrir la ruta tiene una probabilidad de 20 % de perder 60 mil.</p><p>Daniel Bernoulli lo señaló en 1738 con un juego, la <b>paradoja de San Petersburgo</b> (<i>St. Petersburg paradox</i>): se lanza una moneda hasta que sale cara, y se paga <span class="math">2^n</span> si sale en el lanzamiento <span class="math">n</span>. El valor esperado es infinito, y nadie pagaría mucho por jugar. Su explicación fue que lo que importa no es el dinero sino su <b>utilidad</b> (<i>utility</i>), y que cada dólar adicional vale menos que el anterior. John von Neumann y Oskar Morgenstern lo formalizaron en 1944: si las preferencias de una persona cumplen unos axiomas de coherencia, existe una función de utilidad <span class="math">u</span> tal que elige la acción de mayor <b>utilidad esperada</b> (<i>expected utility</i>).</p><p>Una utilidad <b>cóncava</b> (que sube cada vez más despacio) describe a quien tiene <b>aversión al riesgo</b> (<i>risk aversion</i>). Una muy usada es la <b>exponencial</b>:</p><div class="math-display">u(x) = 1 - e^{-x/R},</div><p>donde <span class="math">R</span> es la <b>tolerancia al riesgo</b> (<i>risk tolerance</i>, en las mismas unidades que el pago): mide cuánto se atreve a arriesgar quien decide. Una regla práctica atribuida a Ronald Howard: <span class="math">R</span> es la cantidad tal que se acepta justo la moneda que gana <span class="math">R</span> o pierde <span class="math">R/2</span> con igual probabilidad. Con <span class="math">R</span> muy grande la curva es casi recta y la persona es neutral al riesgo; con <span class="math">R</span> pequeña, muy aversa.</p><p>La utilidad esperada se vuelve a dinero con el <b>equivalente de certeza</b> (<i>certainty equivalent</i>): la cantidad segura que da la misma utilidad que la lotería, <span class="math">\mathrm{CE} = u^{-1}(\mathbb{E}[u])</span>. Con la utilidad exponencial, <span class="math">\mathrm{CE} = -R \ln \mathbb{E}\!\left[e^{-X/R}\right]</span>. La diferencia entre el valor esperado y el equivalente de certeza es la <b>prima de riesgo</b> (<i>risk premium</i>): lo que se pagaría para no correr el riesgo.</p><p>Con <span class="math">R = 100</span> mil USD, abrir la ruta tiene utilidad esperada <span class="math">1 - \bigl(0{,}3\,e^{-1{,}2} + 0{,}5\,e^{-0{,}4} + 0{,}2\,e^{0{,}6}\bigr) = 0{,}21</span>, que equivale a recibir <b>23,6</b> con certeza, pese a que su valor esperado es 44: la prima de riesgo es 20,4. La ruta compartida, de menor riesgo, tiene un equivalente de <b>28,0</b> (valor esperado 31). Con aversión media, <b>conviene compartir</b>. La respuesta se invierte con tolerancia mayor: con <span class="math">R = 200</span> los equivalentes son 33,9 y 29,5 (gana abrir), y con <span class="math">R = 50</span>, 4,4 y 24,8 (gana compartir con holgura). El cambio ocurre en <span class="math">R \approx 133</span>.</p></div><figure class="fig fig-esquema" id="12-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:760px" role="img" aria-label="Aversión al riesgo con una utilidad exponencial de tolerancia 100 mil USD. La curva de utilidad es cóncava. La ruta abierta tiene valor esperado 44 pero una utilidad esperada de 0,21, que equivale a recibir con certeza 23,6; la diferencia, 20,4, es la prima de riesgo. La ruta compartida equivale a 28,0 con certeza, así que a esta empresa le conviene la ruta compartida." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m124-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m124-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m124-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m124-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m124-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m124-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m124-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UTILIDAD Y AVERSIÓN AL RIESGO: u(x) = 1 − e^(−x/100)</text>
+<line x1="90" y1="370" x2="560" y2="370" class="ln"/>
+<line x1="260.909" y1="370" x2="260.909" y2="80" class="ln" style="stroke-width:.8"/>
+<line x1="90" y1="370" x2="90" y2="375" class="ln"/>
+<text x="90" y="389" class="t t-s t-m" text-anchor="middle">−80</text>
+<line x1="175.455" y1="370" x2="175.455" y2="375" class="ln"/>
+<text x="175.455" y="389" class="t t-s t-m" text-anchor="middle">−40</text>
+<line x1="260.909" y1="370" x2="260.909" y2="375" class="ln"/>
+<text x="260.909" y="389" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="346.364" y1="370" x2="346.364" y2="375" class="ln"/>
+<text x="346.364" y="389" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="431.818" y1="370" x2="431.818" y2="375" class="ln"/>
+<text x="431.818" y="389" class="t t-s t-m" text-anchor="middle">80</text>
+<line x1="517.273" y1="370" x2="517.273" y2="375" class="ln"/>
+<text x="517.273" y="389" class="t t-s t-m" text-anchor="middle">120</text>
+<text x="325" y="408" class="t t-s t-m" text-anchor="middle">pago x (miles de USD por año)</text>
+<text x="266.909" y="76" class="t t-s t-m" text-anchor="start">u(x)</text>
+<path d="M90.0 370.0 L94.7 362.8 L99.5 355.8 L104.2 349.0 L109.0 342.3 L113.7 335.7 L118.5 329.3 L123.2 323.0 L128.0 316.9 L132.7 310.9 L137.5 305.0 L142.2 299.3 L147.0 293.7 L151.7 288.2 L156.5 282.8 L161.2 277.6 L166.0 272.4 L170.7 267.4 L175.5 262.5 L180.2 257.7 L184.9 253.0 L189.7 248.4 L194.4 243.9 L199.2 239.5 L203.9 235.2 L208.7 231.0 L213.4 226.9 L218.2 222.9 L222.9 218.9 L227.7 215.1 L232.4 211.3 L237.2 207.6 L241.9 204.0 L246.7 200.5 L251.4 197.1 L256.2 193.7 L260.9 190.4 L265.7 187.2 L270.4 184.0 L275.2 181.0 L279.9 177.9 L284.6 175.0 L289.4 172.1 L294.1 169.3 L298.9 166.5 L303.6 163.8 L308.4 161.2 L313.1 158.6 L317.9 156.1 L322.6 153.6 L327.4 151.2 L332.1 148.9 L336.9 146.6 L341.6 144.3 L346.4 142.1 L351.1 139.9 L355.9 137.8 L360.6 135.8 L365.4 133.7 L370.1 131.8 L374.8 129.8 L379.6 127.9 L384.3 126.1 L389.1 124.3 L393.8 122.5 L398.6 120.8 L403.3 119.1 L408.1 117.4 L412.8 115.8 L417.6 114.2 L422.3 112.7 L427.1 111.2 L431.8 109.7 L436.6 108.3 L441.3 106.8 L446.1 105.5 L450.8 104.1 L455.6 102.8 L460.3 101.5 L465.1 100.2 L469.8 99.0 L474.5 97.8 L479.3 96.6 L484.0 95.4 L488.8 94.3 L493.5 93.2 L498.3 92.1 L503.0 91.0 L507.8 90.0 L512.5 89.0 L517.3 88.0 L522.0 87.0 L526.8 86.1 L531.5 85.2 L536.3 84.2 L541.0 83.4 L545.8 82.5 L550.5 81.6 L555.3 80.8 L560.0 80.0" class="ln" style="fill:none;stroke:var(--ink);stroke-width:2.8"/>
+<circle cx="132.727" cy="310.881" r="5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="346.364" cy="142.094" r="5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<circle cx="517.273" cy="88.0008" r="5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<text x="128.727" y="300.881" class="t t-s" text-anchor="middle">−60</text>
+<text x="360.364" y="162.094" class="t t-s" text-anchor="start">40</text>
+<text x="513.273" y="78.0008" class="t t-s" text-anchor="middle">120</text>
+<line x1="90" y1="159.623" x2="311.284" y2="159.623" class="ln ln-d" style="stroke:var(--c-apl);stroke-width:1.8"/>
+<line x1="311.284" y1="159.623" x2="311.284" y2="370" class="ln ln-d" style="stroke:var(--c-apl);stroke-width:1.8"/>
+<circle cx="311.284" cy="159.623" r="5.5" class="caja" style="fill:var(--c-apl);stroke:var(--c-apl)"/>
+<circle cx="354.909" cy="138.242" r="5.5" class="caja" style="fill:var(--c-enl);stroke:var(--c-enl)"/>
+<line x1="354.909" y1="370" x2="354.909" y2="138.242" class="ln ln-d" style="stroke:var(--c-enl);stroke-width:1.8"/>
+<text x="305.284" y="362" class="t t-s t-b" text-anchor="end" style="fill:var(--c-apl)">23,6</text>
+<text x="360.909" y="362" class="t t-s t-b" text-anchor="start" style="fill:var(--c-enl)">44</text>
+<text x="94" y="151.623" class="t t-s t-b" text-anchor="start" style="fill:var(--c-apl)">utilidad esperada de abrir = 0,21</text>
+<line x1="311.284" y1="422" x2="354.909" y2="422" class="ln" style="stroke-width:1.4" marker-end="url(#m124-g)"/>
+<line x1="354.909" y1="422" x2="311.284" y2="422" class="ln" style="stroke-width:1.4" marker-end="url(#m124-g)"/>
+<text x="333.096" y="438" class="t t-s t-b" text-anchor="middle">prima de riesgo 20,4</text>
+<rect x="595" y="70" width="245" height="250" rx="6" class="caja"/>
+<text x="609" y="94" class="t t-b" text-anchor="start">Equivalente de certeza</text>
+<text x="609" y="110" class="t t-s t-m" text-anchor="start">(R = 100)</text>
+<text x="609" y="138" class="t t-s t-m" text-anchor="start">acción</text>
+<text x="735" y="138" class="t t-s t-m" text-anchor="end">valor esp.</text>
+<text x="820" y="138" class="t t-s t-m" text-anchor="end">certeza</text>
+<text x="609" y="164" class="t t-s" text-anchor="start">Abrir la ruta</text>
+<text x="735" y="164" class="t t-s" text-anchor="end">44,0</text>
+<text x="820" y="164" class="t t-s t-b" text-anchor="end">23,6</text>
+<rect x="603" y="177" width="229" height="26" rx="5" class="c-enl"/>
+<text x="609" y="194" class="t t-s t-b" text-anchor="start">Ruta compartida</text>
+<text x="735" y="194" class="t t-s" text-anchor="end">31,0</text>
+<text x="820" y="194" class="t t-s t-b" text-anchor="end">28,0</text>
+<text x="609" y="224" class="t t-s" text-anchor="start">No abrir</text>
+<text x="735" y="224" class="t t-s" text-anchor="end">0,0</text>
+<text x="820" y="224" class="t t-s t-b" text-anchor="end">0,0</text>
+<text x="609" y="262" class="t t-s" text-anchor="start">Con R = 100 conviene la ruta</text>
+<text x="609" y="278" class="t t-s" text-anchor="start">compartida: pierde menos valor</text>
+<text x="609" y="294" class="t t-s" text-anchor="start">esperado y se evita el −60.</text>
+<text x="609" y="312" class="t t-s t-m" text-anchor="start">Con R mayor que unos 133, abrir.</text>
+</svg></div><figcaption><b>Utilidad y aversión al riesgo.</b> La curva es <span class="math">u(x) = 1 - e^{-x/100}</span>. Los puntos rojos son los tres pagos de abrir la ruta. La utilidad esperada de la lotería (0,21, la línea punteada horizontal) corresponde a 23,6 en el eje del pago, mucho menos que el valor esperado de 44: la diferencia es la prima de riesgo. A la derecha, la tabla comparada con la ruta compartida.</figcaption></figure><div class="prose"><p>Es útil recordar cuándo el valor esperado <b>sí</b> es adecuado: cuando la decisión es pequeña frente al capital de la empresa y se repite muchas veces, de modo que los buenos y malos resultados se compensan. Cuando la decisión es grande y única (una ruta nueva, una planta), la aversión al riesgo importa.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Compara los criterios, el valor de la información y la aversión al riesgo con unas pocas líneas</h3></div><p>Con el entorno virtual de la carpeta <code>operaciones</code> activo (si no lo tienes, créalo como en el capítulo <a href="01-modelar-decisiones.html">1</a> e instala <code>numpy</code> con los comandos de abajo), guarda este programa como <code>decisiones.py</code>. Solo lee la tabla de pagos que está dentro del programa y escribe en la terminal.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import math</span>
+<span class="ln">import numpy as np</span>
+<span class="ln"></span>
+<span class="ln"># La ruta nueva (miles de USD por año). Estados: demanda alta, media y baja</span>
+<span class="ln">estados = ["alta", "media", "baja"]</span>
+<span class="ln">prob = np.array([0.3, 0.5, 0.2])</span>
+<span class="ln">acciones = ["abrir", "ruta compartida", "no abrir"]</span>
+<span class="ln">pagos = np.array([[120, 40, -60],</span>
+<span class="ln">                  [60, 30, -10],</span>
+<span class="ln">                  [0, 0, 0]], dtype=float)</span>
+<span class="ln"></span>
+<span class="ln">ve = pagos @ prob</span>
+<span class="ln">print("Valor esperado:      ", dict(zip(acciones, ve.tolist())))</span>
+<span class="ln">print("Maximin (lo peor):   ", dict(zip(acciones, pagos.min(axis=1).tolist())))</span>
+<span class="ln">arrepentimiento = pagos.max(axis=0) - pagos</span>
+<span class="ln">print("Arrepentimiento máx.:", dict(zip(acciones, arrepentimiento.max(axis=1).tolist())))</span>
+<span class="ln">for alfa in (0.3, 0.5, 0.7):</span>
+<span class="ln">    h = alfa * pagos.max(axis=1) + (1 - alfa) * pagos.min(axis=1)</span>
+<span class="ln">    print(f"Hurwicz alfa = {alfa}:", dict(zip(acciones, np.round(h, 1).tolist())))</span>
+<span class="ln"></span>
+<span class="ln">con_informacion = pagos.max(axis=0) @ prob</span>
+<span class="ln">print(f"\nCon información perfecta: {con_informacion:.0f}; sin ella: {ve.max():.0f}; VEIP = {con_informacion - ve.max():.0f}")</span>
+<span class="ln"></span>
+<span class="ln"># Aversión al riesgo: utilidad exponencial u(x) = 1 - exp(-x / R); R grande es neutralidad</span>
+<span class="ln">print("\nEquivalente de certeza según la tolerancia al riesgo R:")</span>
+<span class="ln">for R in (200, 100, 50):</span>
+<span class="ln">    ce = [-R * math.log((prob * np.exp(-fila / R)).sum()) + 0.0 for fila in pagos]</span>
+<span class="ln">    print(f"R = {R:3d}:", dict(zip(acciones, np.round(ce, 1).tolist())))</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 28 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install numpy</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python decisiones.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install numpy</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 decisiones.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara los valores esperados con los de la sección 2 y los arrepentimientos con los de la tabla.</span></li><li><span>Cambia las probabilidades de <code>prob</code> a <code>[0.1, 0.4, 0.5]</code> y mira qué acción gana en valor esperado.</span></li><li><span>Agrega <code>R = 130</code> y <code>R = 140</code> a la lista del final y mira cómo cambia la decisión entre las dos.</span></li></ol><p><b>Qué observar:</b> que cada criterio elige una acción distinta (maximin, no abrir; arrepentimiento, empate; valor esperado, abrir), que el VEIP es 12 y que, al bajar la tolerancia al riesgo de 200 a 100, el equivalente de certeza de abrir cae de 33,9 a 23,6 y la ruta compartida pasa a ganar. Con <code>[0.1, 0.4, 0.5]</code> los valores esperados son −2 y 13: ya no conviene abrir.</p></div></section>
+<section><h2>Programación estocástica de dos etapas</h2><div class="prose"><p>El árbol de decisión sirve cuando las acciones son pocas. Cuando la decisión es un plan con muchas variables (cuántos camiones, cuántas horas), cada acción es un vector, y la elección se escribe como un <b>programa lineal</b> con incertidumbre. La forma más usada es la <b>programación estocástica de dos etapas</b> (<i>two-stage stochastic programming</i>), que George Dantzig y E. M. L. Beale propusieron de forma independiente en 1955. Se llama de dos etapas porque la decisión se parte en dos tiempos:</p><ol class="steps"><li><span><b>Primera etapa</b> («aquí y ahora»): se decide <b>antes</b> de conocer el azar. No puede depender del escenario, porque todavía no se sabe cuál será.</span></li><li><span><b>Segunda etapa</b> (<b>recurso</b>, <i>recourse</i>): se conoce el escenario y se <b>corrige</b> lo que haga falta, a un costo. Cada escenario tiene su propia decisión de segunda etapa.</span></li></ol></div><div class="analogia"><b>Imagínalo así</b><p>Reservar la mesa de un banquete. Hoy, sin saber cuántos invitados vendrán, se reservan 8 mesas a precio fijo (primera etapa). El día del evento se sabe cuántos llegaron, y si faltan mesas, se alquilan más por el doble de precio (recurso). Reservar muchas mesas desperdicia dinero si llegan pocos; reservar pocas obliga a alquilar caro si llegan muchos. Lo que se busca es el mínimo <b>costo esperado</b>.</p></div><div class="prose"><p>Es el caso de la ruta nueva si se abre y hay que decidir cuántos viajes diarios de flota propia contratar. Un viaje de capacidad propia cuesta 100 USD por día (se paga se use o no), y los viajes que falten se alquilan a 160 USD. La demanda de la ruta tiene tres escenarios, con las mismas probabilidades de la sección 2: <b>alta</b>, 12 viajes diarios (0,3); <b>media</b>, 8 (0,5); <b>baja</b>, 5 (0,2). Los 100, 160 y esos viajes son cifras de este ejemplo. Sea <span class="math">x</span> la flota propia (primera etapa) y <span class="math">y_s</span> los viajes alquilados en el escenario <span class="math">s</span> (segunda etapa). El modelo, en su <b>forma extensiva</b> (<i>extensive form</i>; se escriben juntos todos los escenarios), es:</p><div class="math-display">\min\; 100\,x + 0{,}3\,(160\,y_{\text{alta}}) + 0{,}5\,(160\,y_{\text{media}}) + 0{,}2\,(160\,y_{\text{baja}}) \quad \text{s.a.}\quad x + y_s \ge d_s \ \ \forall s,\quad x, y_s \ge 0</div><p>Es un programa lineal de cuatro variables, que HiGHS resuelve al instante. El óptimo es <b><span class="math">x = 8</span> viajes propios</b>, <span class="math">y_{\text{alta}} = 4</span> y los otros dos escenarios sin alquiler, con costo esperado de <b>992 USD por día</b> (<span class="math">800 + 0{,}3 \times 160 \times 4</span>).</p></div><figure class="fig fig-flujo" id="12-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 430" style="min-width:760px" role="img" aria-label="Programación estocástica de dos etapas para la flota de la ruta nueva. En la primera etapa se decide cuántos viajes diarios de flota propia se contratan, a 100 USD por viaje y día. Después se conoce la demanda: alta con 12 viajes y probabilidad 0,3, media con 8 y 0,5, baja con 5 y 0,2. En la segunda etapa se alquila lo que falta a 160 USD por viaje. El óptimo es contratar 8 viajes propios, con costo esperado 992 USD por día; usar la demanda media daría 1.023,2." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m125-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m125-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m125-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m125-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m125-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m125-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m125-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">DOS ETAPAS: PRIMERO SE COMPROMETE LA FLOTA, DESPUÉS SE CONOCE LA DEMANDA</text>
+<rect x="30" y="160" width="190" height="96" rx="6" class="c-apl"/>
+<text x="125" y="188" class="t t-b" text-anchor="middle">1ª etapa (ahora)</text>
+<text x="125" y="208" class="t t-s" text-anchor="middle">contratar x viajes</text>
+<text x="125" y="224" class="t t-s" text-anchor="middle">de flota propia</text>
+<text x="125" y="244" class="t t-s t-m" text-anchor="middle">100 USD por viaje y día</text>
+<rect x="315" y="160" width="160" height="96" rx="6" class="caja"/>
+<text x="395" y="188" class="t t-b" text-anchor="middle">Se revela la demanda</text>
+<text x="395" y="208" class="t t-s t-m" text-anchor="middle">(el azar decide)</text>
+<line x1="220" y1="208" x2="315" y2="208" class="ln" style="stroke-width:2.4" marker-end="url(#m125-g)"/>
+<text x="780" y="58" class="t t-b" text-anchor="end">2ª etapa: alquilar y_s</text>
+<text x="780" y="74" class="t t-s t-m" text-anchor="end">160 USD por viaje</text>
+<line x1="475" y1="208" x2="560" y2="80" class="ln" style="stroke-width:1.8" marker-end="url(#m125-g)"/>
+<text x="520" y="116" class="t t-s t-b" text-anchor="end">p = 0,3</text>
+<rect x="560" y="48" width="270" height="64" rx="6" class="c-red"/>
+<text x="575" y="68" class="t t-b" text-anchor="start">demanda alta: 12 viajes</text>
+<text x="575" y="86" class="t t-s" text-anchor="start">propios 8: alquila 4 × 160 = 640 USD</text>
+<text x="575" y="102" class="t t-s t-m" text-anchor="start">costo del escenario: 1.440 USD por día</text>
+<line x1="475" y1="208" x2="560" y2="208" class="ln" style="stroke-width:1.8" marker-end="url(#m125-g)"/>
+<text x="538" y="200" class="t t-s t-b" text-anchor="middle">p = 0,5</text>
+<rect x="560" y="176" width="270" height="64" rx="6" class="caja"/>
+<text x="575" y="196" class="t t-b" text-anchor="start">demanda media: 8 viajes</text>
+<text x="575" y="214" class="t t-s" text-anchor="start">propios 8: alquila 0 (nada)</text>
+<text x="575" y="230" class="t t-s t-m" text-anchor="start">costo del escenario: 800 USD por día</text>
+<line x1="475" y1="208" x2="560" y2="336" class="ln" style="stroke-width:1.8" marker-end="url(#m125-g)"/>
+<text x="524" y="316" class="t t-s t-b" text-anchor="end">p = 0,2</text>
+<rect x="560" y="304" width="270" height="64" rx="6" class="caja"/>
+<text x="575" y="324" class="t t-b" text-anchor="start">demanda baja: 5 viajes</text>
+<text x="575" y="342" class="t t-s" text-anchor="start">propios 8: alquila 0 (nada)</text>
+<text x="575" y="358" class="t t-s t-m" text-anchor="start">costo del escenario: 800 USD por día</text>
+<text x="30" y="330" class="t t-b" text-anchor="start">Costo esperado con x = 8:</text>
+<text x="30" y="350" class="t" text-anchor="start">800 + 0,3 × 640 = 992 USD por día</text>
+<text x="30" y="380" class="t t-s" text-anchor="start">Con la demanda media (8,6) como si fuera segura:</text>
+<text x="30" y="396" class="t t-s" text-anchor="start">860 + 0,3 × 160 × 3,4 = 1.023,2 USD por día</text>
+<text x="30" y="414" class="t t-s t-b" text-anchor="start">valor de la solución estocástica: 1.023,2 − 992 = 31,2</text>
+</svg></div><figcaption><b>Dos etapas.</b> Primero se compromete la flota propia (100 USD por viaje y día). Luego el azar revela la demanda, y en cada escenario se alquila lo que falte (160 USD por viaje). El costo esperado de contratar 8 viajes es 992 USD por día; tratar la demanda media (8,6) como segura da 1.023,2.</figcaption></figure><div class="prose"><p>Se aprende algo comparándolo con lo que haría quien ignora la incertidumbre y planea con la demanda media, <span class="math">0{,}3 \times 12 + 0{,}5 \times 8 + 0{,}2 \times 5 = 8{,}6</span> viajes: contrata 8,6 y cuando llega el escenario alto alquila 3,4. Su costo esperado real es <span class="math">860 + 0{,}3 \times 160 \times 3{,}4 = 1.023{,}2</span>. La diferencia, <span class="math">1.023{,}2 - 992 = 31{,}2</span> USD por día, es el <b>valor de la solución estocástica</b> (<i>value of the stochastic solution</i>): lo que se gana por modelar la incertidumbre en lugar de promediarla. Y el valor de la información perfecta sale igual que antes: quien supiera la demanda de antemano contrataría justo lo necesario cada día, a 860 USD de promedio; el VEIP de la flota es <span class="math">992 - 860 = 132</span>.</p><p>Esta forma es el vendedor de periódicos del capítulo <a href="11-inventarios.html">11</a> con otro vestido. Contratar un viaje propio de más ahorra 60 USD (160 − 100) si hace falta, y cuesta 100 si no, de modo que la razón crítica es <span class="math">60/160 = 0{,}375</span>, y la mejor flota es la menor cuya probabilidad acumulada llega a 0,375: la demanda de 8 viajes (<span class="math">F(5) = 0{,}2 &lt; 0{,}375 \le F(8) = 0{,}7</span>). Los problemas con muchas variables siguen el mismo patrón, pero el modelo crece con el número de escenarios. Para miles de ellos se usa la <b>descomposición de Benders</b> (<i>Benders decomposition</i>), que aquí se llama método en L (<i>L-shaped method</i>), o se toma una muestra de escenarios.</p></div></section>
+<section><h2>Juegos de suma cero: el teorema minimax de von Neumann resuelto con programación lineal</h2><div class="prose"><p>Hasta aquí la incertidumbre venía de la naturaleza, que no tiene intereses. Ahora el que decide se enfrenta a <b>otro que también decide</b> y cuyo interés es contrario. La <b>teoría de juegos</b> (<i>game theory</i>) estudia ese caso; el más sencillo es el <b>juego de suma cero</b> (<i>zero-sum game</i>) de dos jugadores: lo que gana uno lo pierde el otro. John von Neumann resolvió su forma básica en 1928.</p><p>Un ejemplo: dos mayoristas se disputan un mismo cliente grande y cada uno prepara su oferta del mes en secreto, entre dos posibles. La <b>fila</b> elige entre dos estrategias y la <b>columna</b> también; el pago es lo que gana la fila (en miles de USD al mes) y lo pierde la columna:</p><div class="math-display">A = \begin{pmatrix} 3 &amp; -1 \\ -2 &amp; 4 \end{pmatrix}</div><p>¿Qué debe jugar la fila? Si juega la fila 1, el peor caso es <span class="math">-1</span>; si juega la 2, es <span class="math">-2</span>: el <b>maximin</b> es <span class="math">-1</span>. ¿Y la columna? Si juega la columna 1, lo peor que le puede pasar (para ella) es perder 3; con la 2, perder 4: el <b>minimax</b> es 3. Como <span class="math">-1 \ne 3</span>, <b>no hay punto de silla</b> (<i>saddle point</i>, una pareja de estrategias puras estable), y ninguna <b>estrategia pura</b> (<i>pure strategy</i>, jugar siempre lo mismo) sirve: quien la juegue será previsible y el otro lo explotará. La solución es <b>mezclar</b>: jugar con probabilidades, una <b>estrategia mixta</b> (<i>mixed strategy</i>).</p><p>Si la fila juega la fila 1 con probabilidad <span class="math">p</span>, gana <span class="math">3p - 2(1-p) = 5p - 2</span> contra la columna 1 y <span class="math">-p + 4(1-p) = 4 - 5p</span> contra la columna 2. La columna responderá con lo que más le convenga, así que la fila <b>asegura</b> el menor de los dos, y quiere el <span class="math">p</span> que lo hace máximo. Eso ocurre donde las dos rectas se cruzan: <span class="math">5p - 2 = 4 - 5p</span>, es decir, <span class="math">p = 0{,}6</span>, con ganancia asegurada de <b>1</b>. La columna hace lo mismo con su probabilidad <span class="math">q</span> de jugar la columna 1: <span class="math">3q - (1 - q) = -2q + 4(1 - q)</span>, que da <span class="math">q = 0{,}5</span> y el mismo valor 1. El <b>valor del juego</b> es 1: la fila gana 1 por partida en promedio, y ninguno puede mejorar cambiando solo.</p></div><figure class="fig fig-esquema" id="12-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 450" style="min-width:760px" role="img" aria-label="Juego de suma cero de dos por dos con pagos 3 y menos 1 en la primera fila y menos 2 y 4 en la segunda. La gráfica muestra lo que gana la fila según la probabilidad p con que juega la primera fila: contra la primera columna gana 5p menos 2, contra la segunda gana 4 menos 5p. La fila asegura el mínimo de ambas rectas, y su máximo está en p igual a 0,6, donde las dos valen 1: ese es el valor del juego." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m126-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m126-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m126-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m126-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m126-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m126-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m126-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UN JUEGO DE SUMA CERO 2 × 2 Y SU ESTRATEGIA MIXTA</text>
+<line x1="380" y1="343.75" x2="820" y2="343.75" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="372" y="347.75" class="t t-s t-m" text-anchor="end">−2</text>
+<line x1="380" y1="271.25" x2="820" y2="271.25" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="372" y="275.25" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="380" y1="198.75" x2="820" y2="198.75" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="372" y="202.75" class="t t-s t-m" text-anchor="end">2</text>
+<line x1="380" y1="126.25" x2="820" y2="126.25" class="ln" style="stroke-width:.6;opacity:.35"/>
+<text x="372" y="130.25" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="380" y1="271.25" x2="820" y2="271.25" class="ln" style="stroke-width:1"/>
+<line x1="380" y1="380" x2="820" y2="380" class="ln"/>
+<line x1="380" y1="380" x2="380" y2="385" class="ln"/>
+<text x="380" y="399" class="t t-s t-m" text-anchor="middle">0,0</text>
+<line x1="468" y1="380" x2="468" y2="385" class="ln"/>
+<text x="468" y="399" class="t t-s t-m" text-anchor="middle">0,2</text>
+<line x1="556" y1="380" x2="556" y2="385" class="ln"/>
+<text x="556" y="399" class="t t-s t-m" text-anchor="middle">0,4</text>
+<line x1="644" y1="380" x2="644" y2="385" class="ln"/>
+<text x="644" y="399" class="t t-s t-m" text-anchor="middle">0,6</text>
+<line x1="732" y1="380" x2="732" y2="385" class="ln"/>
+<text x="732" y="399" class="t t-s t-m" text-anchor="middle">0,8</text>
+<line x1="820" y1="380" x2="820" y2="385" class="ln"/>
+<text x="820" y="399" class="t t-s t-m" text-anchor="middle">1,0</text>
+<text x="600" y="420" class="t t-s t-m" text-anchor="middle">p = probabilidad con que la fila juega su primera estrategia</text>
+<text x="380" y="76" class="t t-s t-m" text-anchor="start">lo que gana la fila</text>
+<line x1="380" y1="343.75" x2="820" y2="162.5" class="ln s-apl" style="stroke-width:2.2"/>
+<line x1="380" y1="126.25" x2="820" y2="307.5" class="ln s-enl" style="stroke-width:2.2"/>
+<text x="816" y="154.5" class="t t-s t-b" text-anchor="end" style="fill:var(--c-apl)">contra la columna 1: 5p − 2</text>
+<text x="386" y="118.25" class="t t-s t-b" text-anchor="start" style="fill:var(--c-enl)">contra la columna 2: 4 − 5p</text>
+<path d="M380.0 343.8 L384.4 341.9 L388.8 340.1 L393.2 338.3 L397.6 336.5 L402.0 334.7 L406.4 332.9 L410.8 331.1 L415.2 329.2 L419.6 327.4 L424.0 325.6 L428.4 323.8 L432.8 322.0 L437.2 320.2 L441.6 318.4 L446.0 316.6 L450.4 314.8 L454.8 312.9 L459.2 311.1 L463.6 309.3 L468.0 307.5 L472.4 305.7 L476.8 303.9 L481.2 302.1 L485.6 300.2 L490.0 298.4 L494.4 296.6 L498.8 294.8 L503.2 293.0 L507.6 291.2 L512.0 289.4 L516.4 287.6 L520.8 285.8 L525.2 283.9 L529.6 282.1 L534.0 280.3 L538.4 278.5 L542.8 276.7 L547.2 274.9 L551.6 273.1 L556.0 271.2 L560.4 269.4 L564.8 267.6 L569.2 265.8 L573.6 264.0 L578.0 262.2 L582.4 260.4 L586.8 258.6 L591.2 256.8 L595.6 254.9 L600.0 253.1 L604.4 251.3 L608.8 249.5 L613.2 247.7 L617.6 245.9 L622.0 244.1 L626.4 242.2 L630.8 240.4 L635.2 238.6 L639.6 236.8 L644.0 235.0 L648.4 236.8 L652.8 238.6 L657.2 240.4 L661.6 242.2 L666.0 244.1 L670.4 245.9 L674.8 247.7 L679.2 249.5 L683.6 251.3 L688.0 253.1 L692.4 254.9 L696.8 256.8 L701.2 258.6 L705.6 260.4 L710.0 262.2 L714.4 264.0 L718.8 265.8 L723.2 267.6 L727.6 269.4 L732.0 271.2 L736.4 273.1 L740.8 274.9 L745.2 276.7 L749.6 278.5 L754.0 280.3 L758.4 282.1 L762.8 283.9 L767.2 285.8 L771.6 287.6 L776.0 289.4 L780.4 291.2 L784.8 293.0 L789.2 294.8 L793.6 296.6 L798.0 298.4 L802.4 300.2 L806.8 302.1 L811.2 303.9 L815.6 305.7 L820.0 307.5" class="ln" style="fill:none;stroke:var(--ink);stroke-width:4;opacity:.8"/>
+<line x1="644" y1="380" x2="644" y2="235" class="ln ln-d" style="stroke:var(--warm);stroke-width:1.6"/>
+<circle cx="644" cy="235" r="6.5" class="caja" style="fill:var(--warm);stroke:var(--warm)"/>
+<text x="654" y="318.375" class="t t-b" text-anchor="start" style="fill:var(--warm)">p = 0,6: valor del juego 1</text>
+<text x="512" y="354.625" class="t t-s" text-anchor="middle">la fila asegura el mínimo (línea gruesa)</text>
+<text x="30" y="74" class="t t-b" text-anchor="start">La matriz de pagos (lo que gana la fila)</text>
+<text x="185" y="102" class="t t-s t-m" text-anchor="middle">columna 1</text>
+<text x="295" y="102" class="t t-s t-m" text-anchor="middle">columna 2</text>
+<text x="120" y="154" class="t t-s t-m" text-anchor="end">fila 1</text>
+<text x="120" y="214" class="t t-s t-m" text-anchor="end">fila 2</text>
+<rect x="130" y="120" width="110" height="60" rx="0" class="caja"/>
+<text x="185" y="156" class="t t-b" text-anchor="middle">3</text>
+<rect x="240" y="120" width="110" height="60" rx="0" class="caja"/>
+<text x="295" y="156" class="t t-b" text-anchor="middle" style="fill:var(--warm)">−1</text>
+<rect x="130" y="180" width="110" height="60" rx="0" class="caja"/>
+<text x="185" y="216" class="t t-b" text-anchor="middle" style="fill:var(--warm)">−2</text>
+<rect x="240" y="180" width="110" height="60" rx="0" class="caja"/>
+<text x="295" y="216" class="t t-b" text-anchor="middle">4</text>
+<text x="30" y="270" class="t t-b" text-anchor="start">Sin punto de silla:</text>
+<text x="30" y="290" class="t t-s" text-anchor="start">lo mejor de lo peor de las filas: máx(−1, −2) = −1</text>
+<text x="30" y="308" class="t t-s" text-anchor="start">lo peor de lo mejor de las columnas: mín(3, 4) = 3</text>
+<text x="30" y="326" class="t t-s t-m" text-anchor="start">−1 ≠ 3, así que hay que mezclar.</text>
+<text x="30" y="358" class="t t-s t-b" text-anchor="start">Fila: p = 0,6.   Columna: q = 0,5.   Valor del juego = 1</text>
+<text x="30" y="376" class="t t-s t-m" text-anchor="start">(la columna iguala lo que gana la fila: 4q − 1 = 4 − 6q)</text>
+</svg></div><figcaption><b>Un juego de suma cero 2 × 2.</b> La matriz, arriba a la izquierda. A la derecha, lo que gana la fila según su probabilidad <span class="math">p</span> de jugar la fila 1: la recta rosa es contra la columna 1 y la verde, contra la columna 2. La línea gruesa es el mínimo de las dos, lo que la fila asegura, y su punto más alto, en <span class="math">p = 0{,}6</span>, vale 1. Abajo a la izquierda, por qué no hay punto de silla.</figcaption></figure><div class="prose"><p>Que siempre exista una solución así es el <b>teorema minimax de von Neumann</b>: en todo juego de suma cero entre dos jugadores con un número finito de estrategias, lo mejor que puede asegurar la fila es igual a lo peor que puede perder la columna. Cada jugador resuelve un programa lineal, y los dos son duales (capítulo <a href="04-dualidad-y-sensibilidad.html">4</a>). Von Neumann lo vio en 1947, cuando Dantzig le describió el símplex.</p></div><div class="enunciado enunciado-teorema" id="c12-minimax"><p class="enunciado-t"><b>Teorema 12.2</b> <span class="nombre">(minimax de von Neumann)</span></p><p>Sea <span class="math">A</span> una matriz <span class="math">m \times n</span>. Existen vectores de probabilidad <span class="math">p^* \in \mathbb{R}^m</span> y <span class="math">q^* \in \mathbb{R}^n</span> y un número <span class="math">v</span> tales que</p><div class="math-display">\max_{p}\ \min_{j}\ (p^{\top}A)_j \;=\; v \;=\; \min_{q}\ \max_{i}\ (Aq)_i,</div><p>donde <span class="math">p</span> y <span class="math">q</span> recorren los vectores de probabilidad. Además, <span class="math">v</span> se obtiene resolviendo un programa lineal.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c12-minimax">Teorema 12.2</a></summary><p>Se suma a todos los pagos una constante para que <span class="math">A</span> tenga todas las entradas positivas; esto suma esa constante a todos los valores y no cambia las estrategias óptimas. Como todas las entradas son positivas, <span class="math">v &gt; 0</span>. Se plantean los dos programas:</p><ul><li>Primal: <span class="math">\min \sum_i x_i</span> sujeto a <span class="math">A^{\top}x \ge \mathbf{1}</span>, <span class="math">x \ge 0</span>.</li><li>Dual: <span class="math">\max \sum_j y_j</span> sujeto a <span class="math">A\,y \le \mathbf{1}</span>, <span class="math">y \ge 0</span>.</li></ul><p>Son un par primal-dual del capítulo <a href="04-dualidad-y-sensibilidad.html">4</a>. Ambos son factibles: en el dual, <span class="math">y = 0</span>; en el primal, <span class="math">x = t\mathbf{1}</span> con <span class="math">t</span> grande, porque las entradas de <span class="math">A</span> son positivas. Por la dualidad fuerte tienen el mismo valor óptimo <span class="math">z^* &gt; 0</span>. Sea <span class="math">x^*</span> el primal óptimo. Entonces <span class="math">p^* = x^*/z^*</span> es un vector de probabilidad y cumple <span class="math">(p^{*\top}A)_j \ge 1/z^*</span> para toda columna <span class="math">j</span>: la fila asegura <span class="math">1/z^*</span> jugando <span class="math">p^*</span>. Sea <span class="math">y^*</span> el dual óptimo. Entonces <span class="math">q^* = y^*/z^*</span> es un vector de probabilidad y <span class="math">(Aq^*)_i \le 1/z^*</span> para toda fila <span class="math">i</span>: la columna jamás pierde más de <span class="math">1/z^*</span> jugando <span class="math">q^*</span>. Como siempre máx-mín <span class="math">\le</span> mín-máx, y aquí la fila asegura al menos <span class="math">1/z^*</span> mientras la columna concede a lo sumo <span class="math">1/z^*</span>, los dos extremos son iguales: <span class="math">v = 1/z^*</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Para el juego del ejemplo, el programa de la fila escrito sin el truco de la constante es</p><div class="math-display">\max\ v \quad \text{s.a.}\quad 3p_1 - 2p_2 \ge v,\quad -p_1 + 4p_2 \ge v,\quad p_1 + p_2 = 1,\quad p \ge 0,</div><p>y su solución es <span class="math">p = (0{,}6;\ 0{,}4)</span> con <span class="math">v = 1</span>. Los precios sombra de sus dos restricciones son <span class="math">(0{,}5;\ 0{,}5)</span>: justo la estrategia mixta de la columna, <span class="math">q = (0{,}5;\ 0{,}5)</span>. Es la dualidad en acción: el dual del programa de un jugador <b>es</b> el programa del otro.</p></div><div class="lab" id="12-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un juego de suma cero de 2×2: mueve los pagos y mira la estrategia mixta óptima de cada jugador</h3></div><p class="hint">Con los pagos del capítulo (3, −1, −2, 4) salen p = 0,6, q = 0,5 y valor 1, y el símplex propio coincide con la fórmula. Mueve un pago y mira cómo se desplaza el punto donde se cruzan las rectas. Pulsa «Un juego con punto de silla»: la fila y la columna tienen una estrategia pura estable y la mezcla desaparece.</p><style>
+[id="12-lab-3"] .i12c-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="12-lab-3"] .i12c-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="12-lab-3"] .i12c-svg text.i12c-b{fill:var(--ink);font-weight:700}
+</style>
+<div class="ctls">
+  <label class="ctl">Pago fila 1, columna 1 <output id="i12c-a-o">3</output><input id="i12c-a" type="range" min="-6" max="6" step="1" value="3"></label>
+  <label class="ctl">Pago fila 1, columna 2 <output id="i12c-b-o">−1</output><input id="i12c-b" type="range" min="-6" max="6" step="1" value="-1"></label>
+  <label class="ctl">Pago fila 2, columna 1 <output id="i12c-c-o">−2</output><input id="i12c-c" type="range" min="-6" max="6" step="1" value="-2"></label>
+  <label class="ctl">Pago fila 2, columna 2 <output id="i12c-d-o">4</output><input id="i12c-d" type="range" min="-6" max="6" step="1" value="4"></label>
+</div>
+<div class="btns"><button type="button" class="primary" id="i12c-reset">Juego del capítulo [[3, −1], [−2, 4]]</button><button type="button" id="i12c-silla">Un juego con punto de silla</button></div>
+<svg class="i12c-svg" id="i12c-svg" viewBox="0 0 700 340" role="img" aria-label="A la izquierda, la matriz de pagos de un juego de suma cero de dos por dos. A la derecha, lo que gana la fila contra cada columna según la probabilidad p con que juega su primera fila, el mínimo de las dos rectas y el punto donde ese mínimo es mayor, que es el valor del juego"></svg>
+<div class="legend"><span><i style="background:var(--c-apl)"></i>contra la columna 1</span><span><i style="background:var(--c-enl)"></i>contra la columna 2</span><span><i style="background:var(--ink)"></i>lo que asegura la fila</span><span><i style="background:var(--warm)"></i>estrategia óptima</span></div>
+<div class="readout texto" id="i12c-out" aria-live="polite"></div>
+<p class="hint">Los pagos son lo que gana la fila y pierde la columna. La fila elige su probabilidad p de jugar la fila 1 para asegurar lo máximo posible contra la mejor respuesta de la columna; la columna hace lo mismo con q, para perder lo mínimo. La respuesta se calcula de dos formas: con la fórmula cerrada del 2 × 2 y con un símplex propio sobre el programa lineal del juego (se desplazan los pagos para que todos sean positivos, se maximiza la suma de las variables y el valor es el inverso de esa suma). Las dos deben coincidir.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Resuelve la flota de dos etapas con PuLP y el juego como programa lineal con SciPy</h3></div><p>Con el entorno virtual de la carpeta <code>operaciones</code> activo (si no lo tienes, créalo como en el capítulo <a href="01-modelar-decisiones.html">1</a> e instala los paquetes con los comandos de abajo), guarda este programa como <code>dos_etapas_y_juego.py</code>. Está escrito para PuLP 4, que ya no trae el solucionador CBC (el que traía hasta la versión 3) y usa HiGHS por omisión: las variables se crean con <code>add_variable</code>. Solo calcula y escribe en la terminal.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import numpy as np</span>
+<span class="ln">import pulp</span>
+<span class="ln">from scipy.optimize import linprog</span>
+<span class="ln"></span>
+<span class="ln"># ---- Programación estocástica de dos etapas: viajes diarios de flota propia para la ruta nueva</span>
+<span class="ln">prob = {"alta": 0.3, "media": 0.5, "baja": 0.2}</span>
+<span class="ln">demanda = {"alta": 12, "media": 8, "baja": 5}      # viajes por día que pide cada escenario</span>
+<span class="ln">propio, alquilado = 100, 160                        # USD por viaje de capacidad y día</span>
+<span class="ln"></span>
+<span class="ln">m = pulp.LpProblem("flota_ruta_nueva", pulp.LpMinimize)</span>
+<span class="ln">x = m.add_variable("propios", lowBound=0)                                        # primera etapa</span>
+<span class="ln">y = {e: m.add_variable(f"alquilados_{e}", lowBound=0) for e in prob}            # segunda etapa, por escenario</span>
+<span class="ln">m.setObjective(propio * x + pulp.lpSum(prob[e] * alquilado * y[e] for e in prob))</span>
+<span class="ln">for e in prob:</span>
+<span class="ln">    m.addConstraint(x + y[e] &gt;= demanda[e], f"cubrir_{e}")</span>
+<span class="ln">m.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print(f"Flota propia óptima: {x.value():.1f} viajes por día; costo esperado {m.objective.value():.1f} USD por día")</span>
+<span class="ln">for e in prob:</span>
+<span class="ln">    print(f"  si la demanda es {e}: alquila {y[e].value():.1f} viajes")</span>
+<span class="ln"></span>
+<span class="ln">media = sum(prob[e] * demanda[e] for e in prob)</span>
+<span class="ln">costo_media = propio * media + sum(prob[e] * alquilado * max(demanda[e] - media, 0) for e in prob)</span>
+<span class="ln">print(f"Con la demanda media ({media:.1f}) como si fuera segura: {costo_media:.1f} USD; el valor de la solución estocástica es {costo_media - m.objective.value():.1f}")</span>
+<span class="ln"></span>
+<span class="ln"># ---- Juego de suma cero 2 x 2: max v tal que (M^T p)_j &gt;= v, p suma 1</span>
+<span class="ln">M = np.array([[3, -1], [-2, 4]], dtype=float)</span>
+<span class="ln">r = linprog(c=[0, 0, -1],                                # variables: p1, p2, v</span>
+<span class="ln">            A_ub=[[-M[0, j], -M[1, j], 1] for j in range(2)], b_ub=[0, 0],</span>
+<span class="ln">            A_eq=[[1, 1, 0]], b_eq=[1],</span>
+<span class="ln">            bounds=[(0, None), (0, None), (None, None)], method="highs")</span>
+<span class="ln">print(f"\nFila: juega la primera con p = {r.x[0]:.2f}, valor del juego = {r.x[2]:.2f}")</span>
+<span class="ln"># Los multiplicadores de las dos restricciones son la estrategia de la columna</span>
+<span class="ln">print("Columna: juega la primera con q =", round(-r.ineqlin.marginals[0], 2))</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 33 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy scipy numpy</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python dos_etapas_y_juego.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy scipy numpy</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 dos_etapas_y_juego.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Cambia el alquiler <code>alquilado = 160</code> por <code>alquilado = 120</code> y mira cuánto baja la flota propia óptima.</span></li><li><span>Cambia <code>M</code> por <code>[[3, 2], [-1, 1]]</code>: ¿qué valor y qué estrategia da el programa?</span></li></ol><p><b>Qué observar:</b> que la flota óptima es 8 viajes propios, que el único escenario con alquiler es el de demanda alta (4 viajes), que el costo esperado es 992 y que el valor de la solución estocástica es 31,2, como en el capítulo. En el juego, <span class="math">p = 0{,}60</span>, el valor es 1,00 y <span class="math">q = 0{,}5</span> sale de los multiplicadores del mismo programa, que es la dualidad del teorema. Con alquiler 120 la razón crítica es <span class="math">20/120 = 0{,}167</span> y la flota baja a 5; con <code>[[3, 2], [-1, 1]]</code> hay punto de silla y la solución es <span class="math">p = 1</span>, valor 2.</p></div></section>
+<section><h2>Juegos no cooperativos y el equilibrio de Nash</h2><div class="prose"><p>En un juego de suma cero lo que gana uno lo pierde el otro, y no hay nada que negociar. La mayoría de las situaciones reales no son así: dos distribuidoras que compiten por los mismos clientes pueden ganar o perder las dos. Son <b>juegos no cooperativos</b> (<i>non-cooperative games</i>): cada jugador decide por su cuenta, buscando su propio pago, sin acuerdos que obliguen. Ya no basta un número; cada celda de la matriz lleva <b>un pago por jugador</b>.</p><p>El ejemplo clásico es el <b>dilema del prisionero</b> (<i>prisoner's dilemma</i>), que se formuló en RAND (un centro de investigación de Estados Unidos) en 1950. Con la distribuidora: dos mayoristas atienden a las mismas tiendas y cada una decide su política de precios, <b>mantener</b> el precio o <b>bajarlo</b>. Los pagos, en miles de USD al mes, son (lo que gana la distribuidora, lo que gana la otra):</p><div class="tbl"><table><thead><tr><th></th><th>La otra mantiene</th><th>La otra baja</th></tr></thead><tbody><tr><td><b>Mantengo</b></td><td>(3, 3)</td><td>(0, 5)</td></tr><tr><td><b>Bajo</b></td><td>(5, 0)</td><td>(1, 1)</td></tr></tbody></table></div><p>Si las dos mantienen, ambas ganan 3. Pero si la otra mantiene, bajar da 5 en vez de 3; y si la otra baja, bajar da 1 en vez de 0. <b>Bajar es mejor sea lo que sea que haga la otra</b>: se llama <b>estrategia dominante</b> (<i>dominant strategy</i>). Las dos razonan igual, bajan, y terminan en (1, 1), peor que el (3, 3) que tenían a la vista. Cada decisión es racional, pero el resultado conjunto no lo es.</p><p>La idea general es el <b>equilibrio de Nash</b> (<i>Nash equilibrium</i>), de John Nash (1950): una combinación de estrategias, una por jugador, tal que <b>ningún jugador gana cambiando su estrategia por sí solo</b> mientras los demás mantienen la suya. En el dilema, (bajar, bajar) es el único equilibrio: si la otra baja, mantener da 0 y bajar da 1. En cambio (mantener, mantener) no lo es, porque cualquiera gana al desviarse (de 3 a 5). Para encontrar los equilibrios de dos jugadores se subraya, en cada columna, el mejor pago de la fila, y en cada fila, el mejor de la columna: las celdas con los dos números subrayados son los equilibrios.</p></div><figure class="fig fig-esquema" id="12-diagrama-7"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:760px" role="img" aria-label="Dilema de los precios entre dos distribuidoras, un juego no cooperativo. Cada una puede mantener su precio o bajarlo. Si ambas mantienen, cada una gana 3. Si una baja y la otra mantiene, la que baja gana 5 y la otra 0. Si ambas bajan, cada una gana 1. Bajar es la mejor respuesta sea lo que sea que haga la otra, así que bajar-bajar es el equilibrio de Nash, aunque ambas ganarían más manteniendo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m127-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m127-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m127-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m127-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m127-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m127-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m127-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UN JUEGO NO COOPERATIVO: EL DILEMA DE LOS PRECIOS</text>
+<text x="440" y="80" class="t t-b" text-anchor="middle">la otra distribuidora</text>
+<text x="345" y="106" class="t t-s t-m" text-anchor="middle">mantiene el precio</text>
+<text x="535" y="106" class="t t-s t-m" text-anchor="middle">baja el precio</text>
+<text x="30" y="208" class="t t-b" text-anchor="start">la distribuidora</text>
+<text x="238" y="174" class="t t-s t-m" text-anchor="end">mantiene</text>
+<text x="238" y="274" class="t t-s t-m" text-anchor="end">baja</text>
+<rect x="250" y="120" width="190" height="100" rx="0" class="caja"/>
+<text x="305" y="178" class="t t-b" text-anchor="middle" style="font-size:22px">3</text>
+<text x="385" y="178" class="t t-b" text-anchor="middle" style="font-size:22px">3</text>
+<text x="345" y="176" class="t" text-anchor="middle">,</text>
+<rect x="440" y="120" width="190" height="100" rx="0" class="caja"/>
+<text x="495" y="178" class="t t-b" text-anchor="middle" style="font-size:22px">0</text>
+<text x="575" y="178" class="t t-b" text-anchor="middle" style="font-size:22px">5</text>
+<text x="535" y="176" class="t" text-anchor="middle">,</text>
+<line x1="563" y1="186" x2="587" y2="186" class="ln" style="stroke:var(--warm);stroke-width:3"/>
+<rect x="250" y="220" width="190" height="100" rx="0" class="caja"/>
+<text x="305" y="278" class="t t-b" text-anchor="middle" style="font-size:22px">5</text>
+<text x="385" y="278" class="t t-b" text-anchor="middle" style="font-size:22px">0</text>
+<text x="345" y="276" class="t" text-anchor="middle">,</text>
+<line x1="293" y1="286" x2="317" y2="286" class="ln" style="stroke:var(--warm);stroke-width:3"/>
+<rect x="440" y="220" width="190" height="100" rx="0" class="c-enl"/>
+<text x="495" y="278" class="t t-b" text-anchor="middle" style="font-size:22px">1</text>
+<text x="575" y="278" class="t t-b" text-anchor="middle" style="font-size:22px">1</text>
+<text x="535" y="276" class="t" text-anchor="middle">,</text>
+<line x1="483" y1="286" x2="507" y2="286" class="ln" style="stroke:var(--warm);stroke-width:3"/>
+<line x1="563" y1="286" x2="587" y2="286" class="ln" style="stroke:var(--warm);stroke-width:3"/>
+<text x="440" y="342" class="t t-s t-m" text-anchor="middle">(lo que gana ella, lo que gana la otra) en miles de USD por mes</text>
+<rect x="660" y="110" width="180" height="200" rx="6" class="caja"/>
+<text x="672" y="132" class="t t-b" text-anchor="start">Cómo piensa cada una</text>
+<text x="672" y="154" class="t t-s" text-anchor="start">Si la otra mantiene:</text>
+<text x="672" y="169" class="t t-s" text-anchor="start">mantener da 3, bajar da 5.</text>
+<text x="672" y="184" class="t t-s t-b" text-anchor="start">→ conviene bajar.</text>
+<text x="672" y="199" class="t t-s" text-anchor="start"></text>
+<text x="672" y="214" class="t t-s" text-anchor="start">Si la otra baja:</text>
+<text x="672" y="229" class="t t-s" text-anchor="start">mantener da 0, bajar da 1.</text>
+<text x="672" y="244" class="t t-s t-b" text-anchor="start">→ conviene bajar.</text>
+<text x="672" y="259" class="t t-s" text-anchor="start"></text>
+<text x="672" y="274" class="t t-s t-b" text-anchor="start">Bajar gana siempre:</text>
+<text x="672" y="289" class="t t-s" text-anchor="start">es estrategia dominante.</text>
+<line x1="660" y1="140" x2="660" y2="300" class="ln" style="stroke-width:0"/>
+<text x="30" y="392" class="t t-s" text-anchor="start">Subrayado en rojo: la mejor respuesta de cada una a lo que hace la otra.</text>
+<text x="30" y="412" class="t t-s" text-anchor="start">Una celda con los dos números subrayados es un equilibrio de Nash: nadie gana cambiando solo.</text>
+<text x="30" y="440" class="t t-s t-b" text-anchor="start">Equilibrio: (baja, baja) = (1, 1). Las dos ganarían más con (mantiene, mantiene) = (3, 3).</text>
+</svg></div><figcaption><b>El dilema de los precios.</b> Cada celda tiene el pago de cada una. El subrayado rojo marca la mejor respuesta de cada jugadora a lo que hace la otra. La celda con los dos pagos subrayados, (bajar, bajar), es el equilibrio de Nash, que no es lo que más conviene a las dos: (3, 3) sería mejor para ambas. A la derecha, el razonamiento de cada una.</figcaption></figure><div class="prose"><p>No todos los juegos tienen un equilibrio en estrategias puras. El teorema de Nash (1950) dice que <b>todo juego finito tiene al menos un equilibrio</b>, si se permiten estrategias mixtas; los juegos de suma cero son el caso particular donde el equilibrio coincide con la solución minimax. Hay juegos con varios equilibrios. Por ejemplo, si dos distribuidoras pueden abrir una ruta al mismo barrio, y el barrio solo da para una, los pagos pueden ser (−2, −2) si abren las dos, (4, 0) si abre solo una y (0, 0) si ninguna. Hay dos equilibrios puros (abre una y la otra no) y uno mixto, en que cada una abre con probabilidad 2/3 (que es la que hace indiferente a la otra: <span class="math">-2q + 4(1-q) = 0</span>), con pago esperado 0. Quién se queda con la ruta depende de quién se comprometa primero.</p><p>Calcular un equilibrio de Nash en juegos grandes es difícil: la clase de complejidad que lo describe se llama PPAD (<i>polynomial parity arguments on directed graphs</i>), y se demostró en 2006 que es completo en ella: Daskalakis, Goldberg y Papadimitriou lo probaron para tres y cuatro jugadores, y Chen y Deng, para dos.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Los árboles de decisión se usan en exploración de petróleo y evaluación de proyectos. La programación estocástica de dos etapas es corriente en planeación de energía (cuántas centrales mantener ante demanda y precios inciertos), en logística y en finanzas; los modelos se escriben en lenguajes de modelado como PuLP y Pyomo (bibliotecas de Python) o JuMP (del lenguaje Julia) y se resuelven con HiGHS (<i>High-performance Software for linear optimization</i>) u otros solucionadores. La teoría de juegos sostiene el diseño de subastas: el espectro de radio se vende con subastas diseñadas con ella (Paul Milgrom y Robert Wilson recibieron el Nobel de Economía de 2020 por su teoría de subastas). En Python, la biblioteca <code>nashpy</code> (por Nash y Python) calcula equilibrios de juegos de dos jugadores.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Decidir con incertidumbre es comparar <b>distribuciones de resultados</b>, no un solo número. Sin probabilidades, los criterios (maximin, arrepentimiento, Hurwicz) discrepan porque expresan actitudes distintas. Con probabilidades, el árbol de decisión elige el mayor valor esperado (44 para abrir la ruta), el VEIP (12) pone un techo a lo que vale saber antes de decidir, y la utilidad cambia la respuesta cuando el riesgo importa (con <span class="math">R = 100</span> gana la ruta compartida). La programación estocástica de dos etapas separa lo que se decide ahora de lo que se corrige después, y el vendedor de periódicos es su caso más sencillo. Y cuando la incertidumbre es otra persona que decide, el teorema minimax dice que los juegos de suma cero se resuelven con un programa lineal y su dual, y el equilibrio de Nash generaliza la idea a los juegos en que los intereses no son opuestos.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>La tabla de pagos es [[10, 2], [6, 5]] (filas: acciones; columnas: estados). ¿Qué elige maximin y qué elige el minimax de arrepentimiento?</summary><p>Maximin: los peores pagos son 2 y 5, así que elige la fila 2. Arrepentimientos: [[0, 3], [4, 0]]; el máximo de cada fila es 3 y 4, así que el minimax de arrepentimiento elige la fila 1. Los criterios discrepan.</p></details><details><summary>Con probabilidades 0,1 / 0,4 / 0,5 para demanda alta, media y baja, ¿qué acción gana por valor esperado en la ruta nueva?</summary><p>Abrir vale <span class="math">12 + 16 - 30 = -2</span>, la ruta compartida <span class="math">6 + 12 - 5 = 13</span> y no abrir 0: gana compartir.</p></details><details><summary>¿Por qué el VEIP nunca es negativo?</summary><p>Porque con información se puede elegir al menos la misma acción que sin ella, y en cada estado se escoge la mejor; el promedio de los mejores pagos no puede quedar por debajo del mejor promedio.</p></details><details><summary>Un estudio de mercado de fiabilidad 80 % vale 5,7 mil USD. ¿Conviene contratarlo si cobra 4? ¿Y si cobra 6?</summary><p>A 4 conviene (queda una ganancia neta de 1,7); a 6 no (se pierden 0,3). Tampoco valdría más de 12 ni con fiabilidad perfecta.</p></details><details><summary>En el juego [[3, −1], [−2, 4]], si la fila juega la fila 1 con probabilidad 0,5, ¿cuánto asegura?</summary><p>Contra la columna 1 gana <span class="math">5 \times 0{,}5 - 2 = 0{,}5</span> y contra la columna 2, <span class="math">4 - 2{,}5 = 1{,}5</span>. La columna elegirá la 1, así que la fila asegura 0,5: menos que el valor 1 que logra con <span class="math">p = 0{,}6</span>.</p></details><details><summary>¿Por qué (mantener, mantener) no es un equilibrio de Nash en el dilema de los precios?</summary><p>Porque cada una gana desviándose: si la otra mantiene, bajar da 5 en vez de 3.</p></details><details><summary>¿Por qué la decisión de primera etapa no puede depender del escenario?</summary><p>Porque se toma antes de conocer el azar; solo la segunda etapa, el recurso, sabe cuál escenario ocurrió.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué dice la teoría de la prospectiva (<i>prospect theory</i>) de Kahneman y Tversky sobre cómo deciden las personas, y en qué se aparta de la utilidad esperada?<small>Pista: busca «prospect theory loss aversion Kahneman Tversky 1979».</small></li><li>¿Qué es la paradoja de Allais y qué muestra sobre los axiomas de von Neumann y Morgenstern?<small>Pista: busca «Allais paradox independence axiom».</small></li><li>¿En qué se diferencian la optimización robusta y la programación estocástica, y cuándo se prefiere cada una?<small>Pista: busca «robust optimization versus stochastic programming uncertainty set».</small></li><li>¿Qué fue el torneo de Axelrod del dilema del prisionero repetido y por qué ganó la estrategia «ojo por ojo»?<small>Pista: busca «Axelrod tournament tit for tat 1980».</small></li><li>¿Qué es un equilibrio perfecto en subjuegos y por qué importa en juegos que se juegan por turnos?<small>Pista: busca «subgame perfect equilibrium Selten backward induction».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Minimax_theorem" target="_blank" rel="noopener">Wikipedia, «Minimax theorem» <small>el teorema de von Neumann y su relación con la programación lineal, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Nash_equilibrium" target="_blank" rel="noopener">Wikipedia, «Nash equilibrium» <small>la definición, los ejemplos y la existencia, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Expected_utility_hypothesis" target="_blank" rel="noopener">Wikipedia, «Expected utility hypothesis» <small>la utilidad esperada y la paradoja de San Petersburgo, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Stochastic_programming" target="_blank" rel="noopener">Wikipedia, «Stochastic programming» <small>la forma de dos etapas, el recurso y los métodos de solución, en inglés</small></a><a class="vid" href="https://nashpy.readthedocs.io" target="_blank" rel="noopener">Documentación de <code>nashpy</code> <small>cómo calcular equilibrios de juegos de dos jugadores en Python, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-1"]');
+  const $=id=>raiz.querySelector('#i12a-'+id);
+  const nf=(x,d)=>{d=d||0;const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0&&Number(Math.abs(x).toFixed(d))!==0?'−':'')+s.join(',');};
+  const ACC=[{n:'Abrir la ruta',p:[120,40,-60],c:'--c-enl'},{n:'Ruta compartida',p:[60,30,-10],c:'--c-tra'},{n:'No abrir',p:[0,0,0],c:'--muted'}];
+  function valor(p,probs,R){
+    if(!R)return p.reduce((s,x,i)=>s+probs[i]*x,0);
+    return -R*Math.log(p.reduce((s,x,i)=>s+probs[i]*Math.exp(-x/R),0));
+  }
+  function dibujar(){
+    let a=+$('a').value,b=+$('b').value;
+    if(a+b>100){b=100-a;$('b').value=b;}
+    const R=+$('r').value;
+    $('a-o').textContent=a+' %';$('b-o').textContent=b+' %';
+    const pr=[a/100,(100-a-b)/100,b/100];
+    const v=ACC.map(x=>valor(x.p,pr,R));
+    const mejor=Math.max(...v),ganan=v.map((x,i)=>Math.abs(x-mejor)<1e-9?i:-1).filter(i=>i>=0);
+    let s='';
+    // probabilidades
+    const PX0=48,PX1=690;let x=PX0;
+    s+='<text x="'+PX0+'" y="16" class="i12a-b">probabilidad de cada estado de la demanda</text>';
+    [['alta','--c-enl'],['media','--c-tra'],['baja','--c-red']].forEach(([n,c],i)=>{
+      const w=pr[i]*(PX1-PX0);if(w<=0)return;
+      s+='<rect x="'+x+'" y="24" width="'+w+'" height="22" style="fill:var('+c+')"/>';
+      if(w>70)s+='<text x="'+(x+w/2)+'" y="39" text-anchor="middle" class="i12a-c">'+n+' '+nf(pr[i]*100)+' %</text>';
+      x+=w;});
+    // barras de valor
+    const lo=Math.min(-70,...v)-5,hi=Math.max(130,...v)+5;
+    const BX0=190,BX1=640,BX=t=>BX0+(t-lo)/(hi-lo)*(BX1-BX0);
+    s+='<text x="'+PX0+'" y="76" class="i12a-b">'+(R?'equivalente de certeza (R = '+R+')':'valor esperado')+' de cada acción, miles de USD por año</text>';
+    ACC.forEach((ac,i)=>{
+      const y=88+i*40,w=Math.abs(BX(v[i])-BX(0));
+      s+='<text x="'+(PX0)+'" y="'+(y+19)+'" '+(ganan.includes(i)?'class="i12a-b"':'')+'>'+ac.n+'</text>';
+      s+='<rect x="'+Math.min(BX(0),BX(v[i]))+'" y="'+y+'" width="'+Math.max(w,1)+'" height="26" style="fill:var('+ac.c+');'+(ganan.includes(i)?'':'opacity:.55')+'"/>';
+      s+='<text x="'+(v[i]>=0?BX(v[i])+6:BX(v[i])-6)+'" y="'+(y+18)+'" text-anchor="'+(v[i]>=0?'start':'end')+'" class="i12a-b">'+nf(v[i],1)+(ganan.includes(i)?'  ← gana':'')+'</text>';
+    });
+    s+='<line x1="'+BX(0)+'" y1="84" x2="'+BX(0)+'" y2="208" stroke="var(--muted)"/>';
+    // sensibilidad a P(baja)
+    const rr=(a+(100-a-b))>0?a/(a+(100-a-b)):0.5;
+    const CX0=60,CX1=640,CT=260,CB=410;
+    const ymin=-65,ymax=125,CY=t=>CB-(t-ymin)/(ymax-ymin)*(CB-CT),CXx=q=>CX0+q*(CX1-CX0);
+    s+='<text x="'+PX0+'" y="236" class="i12a-b">qué pasa si cambia la probabilidad de demanda baja (alta : media = '+nf(rr*100)+' : '+nf((1-rr)*100)+')</text>';
+    [0,50,100].forEach(t=>{s+='<line x1="'+CX0+'" y1="'+CY(t)+'" x2="'+CX1+'" y2="'+CY(t)+'" stroke="var(--line)" stroke-width=".7"/><text x="'+(CX0-6)+'" y="'+(CY(t)+4)+'" text-anchor="end">'+t+'</text>';});
+    [0,0.25,0.5,0.75,1].forEach(q=>{s+='<text x="'+CXx(q)+'" y="'+(CB+16)+'" text-anchor="middle">'+nf(q*100)+' %</text>';});
+    s+='<text x="'+CX1+'" y="'+(CB+31)+'" text-anchor="end">probabilidad de demanda baja</text>';
+    const curvas=ACC.map(ac=>{const pts=[];for(let q=0;q<=1.0001;q+=0.02)pts.push([q,valor(ac.p,[(1-q)*rr,(1-q)*(1-rr),q],R)]);return pts;});
+    curvas.forEach((pts,i)=>{s+='<path d="'+pts.map((t,k)=>(k?'L':'M')+CXx(t[0]).toFixed(1)+' '+CY(Math.max(ymin,t[1])).toFixed(1)).join(' ')+'" fill="none" stroke="var('+ACC[i].c+')" stroke-width="'+(i===2?1.8:2.4)+'"/>';});
+    s+='<line x1="'+CXx(b/100)+'" y1="'+CT+'" x2="'+CXx(b/100)+'" y2="'+CB+'" stroke="var(--warm)" stroke-width="1.6" stroke-dasharray="4 3"/>';
+    s+='<line x1="'+CX0+'" y1="'+CB+'" x2="'+CX1+'" y2="'+CB+'" stroke="var(--muted)"/>';
+    $('svg').innerHTML=s;
+    // cruces: abrir contra compartida, hallado por búsqueda
+    function cruce(i,j){let prev=null;for(let q=0;q<=1.0001;q+=0.0001){const d=valor(ACC[i].p,[(1-q)*rr,(1-q)*(1-rr),q],R)-valor(ACC[j].p,[(1-q)*rr,(1-q)*(1-rr),q],R);if(prev!==null&&prev>0&&d<=0)return q;prev=d;}return null;}
+    const c01=cruce(0,1);
+    let msg='Con probabilidades '+nf(pr[0]*100)+' % / '+nf(pr[1]*100)+' % / '+nf(pr[2]*100)+' % gana '+(ganan.length>1?'un empate entre ':'')+ganan.map(i=>ACC[i].n.toLowerCase()).join(' y ')+' con '+nf(mejor,1)+' mil USD por año. ';
+    if(R===0&&a===30&&b===20)msg+='Son las cifras del capítulo: 44, 31 y 0. ';
+    if(c01!==null&&rr>0)msg+='Manteniendo la proporción alta : media, abrir deja de ser mejor que la ruta compartida cuando la probabilidad de demanda baja pasa de '+nf(c01*100,1)+' %. ';
+    if(v[0]<0&&v[1]<0)msg+='Las dos rutas pierden en promedio: lo mejor es no abrir.';
+    $('out').innerHTML='<span>'+msg+'</span>';
+  }
+  ['a','b'].forEach(k=>$(k).addEventListener('input',dibujar));
+  $('r').addEventListener('change',dibujar);
+  $('reset').addEventListener('click',()=>{$('a').value=30;$('b').value=20;$('r').value=0;dibujar();});
+  dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-2"]');
+  const $=id=>raiz.querySelector('#i12b-'+id);
+  const nf=(x,d)=>{d=d||0;const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0&&Number(Math.abs(x).toFixed(d))!==0?'−':'')+s.join(',');};
+  const P=[0.3,0.5,0.2],A=[[120,40,-60],[60,30,-10],[0,0,0]],N=['abrir','ruta compartida','no abrir'],E=['alta','media','baja'];
+  const sinInfo=Math.max(...A.map(f=>f.reduce((s,x,i)=>s+P[i]*x,0)));
+  const perfecta=[0,1,2].reduce((s,i)=>s+P[i]*Math.max(...A.map(f=>f[i])),0);
+  function evsi(r){
+    let total=0;const det=[];
+    for(let j=0;j<3;j++){
+      const conj=[0,1,2].map(i=>P[i]*(i===j?r:(1-r)/2));
+      const val=A.map(f=>f.reduce((s,x,i)=>s+conj[i]*x,0));
+      const m=Math.max(...val);total+=m;
+      det.push({pj:conj.reduce((a,b)=>a+b,0),acc:val.indexOf(m),cond:m});
+    }
+    return {total,det};
+  }
+  function dibujar(){
+    const r=+$('r').value/100,c=+$('c').value;
+    $('r-o').textContent=nf(r*100)+' %';$('c-o').textContent=nf(c,1);
+    const e=evsi(r),valor=e.total-sinInfo,neto=valor-c;
+    let s='';
+    const X0=190,X1=640,t=v=>X0+v/62*(X1-X0);
+    s+='<text x="48" y="16" class="i12b-b">valor esperado de la decisión (miles de USD por año)</text>';
+    [['sin estudio',sinInfo,'--c-enl'],['con el estudio',e.total,'--c-apl'],['con información perfecta',perfecta,'--c-fis']].forEach(([n,v,col],i)=>{
+      const y=26+i*34;
+      s+='<text x="48" y="'+(y+19)+'">'+n+'</text><rect x="'+X0+'" y="'+y+'" width="'+(t(v)-X0)+'" height="26" style="fill:var('+col+')"/><text x="'+(t(v)+6)+'" y="'+(y+18)+'" class="i12b-b">'+nf(v,1)+'</text>';
+    });
+    s+='<line x1="'+t(sinInfo)+'" y1="24" x2="'+t(sinInfo)+'" y2="128" stroke="var(--ink)" stroke-dasharray="4 3"/>';
+    // tabla de respuestas
+    s+='<text x="48" y="156" class="i12b-b">qué dice el estudio y qué se haría</text>';
+    s+='<text x="48" y="174">el estudio dice</text><text x="190" y="174">probabilidad</text><text x="300" y="174">se elige</text><text x="470" y="174">valor esperado si lo dice</text>';
+    e.det.forEach((d,j)=>{
+      const y=194+j*22;
+      s+='<text x="48" y="'+y+'" class="i12b-b">«'+E[j]+'»</text><text x="190" y="'+y+'">'+nf(d.pj*100,1)+' %</text><text x="300" y="'+y+'">'+N[d.acc]+'</text><text x="470" y="'+y+'">'+nf(d.cond/d.pj,1)+'</text>';
+    });
+    // curva de valor
+    const CX0=60,CX1=640,CT=290,CB=370,CXx=q=>CX0+(q-1/3)/(2/3)*(CX1-CX0),CY=v=>CB-v/12*(CB-CT);
+    s+='<text x="48" y="276" class="i12b-b">valor del estudio según su fiabilidad (miles de USD)</text>';
+    [0,4,8,12].forEach(v=>{s+='<line x1="'+CX0+'" y1="'+CY(v)+'" x2="'+CX1+'" y2="'+CY(v)+'" stroke="var(--line)" stroke-width=".7"/><text x="'+(CX0-6)+'" y="'+(CY(v)+4)+'" text-anchor="end">'+v+'</text>';});
+    [0.4,0.5,0.6,0.7,0.8,0.9,1].forEach(q=>{s+='<text x="'+CXx(q)+'" y="'+(CB+15)+'" text-anchor="middle">'+nf(q*100)+' %</text>';});
+    let pts='';for(let q=1/3;q<=1.0001;q+=0.01)pts+=(pts?'L':'M')+CXx(q).toFixed(1)+' '+CY(evsi(q).total-sinInfo).toFixed(1)+' ';
+    s+='<path d="'+pts+'" fill="none" stroke="var(--c-apl)" stroke-width="2.6"/>';
+    s+='<line x1="'+CX0+'" y1="'+CY(c)+'" x2="'+CX1+'" y2="'+CY(c)+'" stroke="var(--warm)" stroke-dasharray="5 4" stroke-width="1.4"/><text x="'+CX1+'" y="'+(CY(c)-5)+'" text-anchor="end" style="fill:var(--warm);font-weight:600">precio '+nf(c,1)+'</text>';
+    s+='<circle cx="'+CXx(r)+'" cy="'+CY(valor)+'" r="5.5" style="fill:var(--ink)"/>';
+    s+='<line x1="'+CX0+'" y1="'+CB+'" x2="'+CX1+'" y2="'+CB+'" stroke="var(--muted)"/>';
+    $('svg').innerHTML=s;
+    let m='Con fiabilidad '+nf(r*100)+' %, el estudio sube el valor esperado de '+nf(sinInfo,1)+' a '+nf(e.total,1)+': vale '+nf(valor,2)+' mil USD, el '+nf(100*valor/(perfecta-sinInfo))+' % del valor de la información perfecta ('+nf(perfecta-sinInfo,1)+'). ';
+    if(r>=0.995&&c===0)m+='Es el VEIP del capítulo: 56 − 44 = 12, lo máximo que se puede pagar por saber. ';
+    if(valor<0.005)m+='Con esta fiabilidad el estudio no cambia la decisión (siempre se elige abrir), así que no vale nada: no pagues por él. ';
+    else m+=(c<valor?'A '+nf(c,1)+' mil USD conviene contratarlo: queda una ganancia neta de '+nf(neto,2)+'.':(c===0?'':'A '+nf(c,1)+' mil USD no conviene: cuesta más de lo que aporta ('+nf(neto,2)+').'));
+    $('out').innerHTML='<span>'+m+'</span>';
+  }
+  ['r','c'].forEach(k=>$(k).addEventListener('input',dibujar));
+  $('perf').addEventListener('click',()=>{$('r').value=100;$('c').value=0;dibujar();});
+  $('med').addEventListener('click',()=>{$('r').value=80;dibujar();});
+  dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-3"]');
+  const $=id=>raiz.querySelector('#i12c-'+id);
+  const nf=(x,d)=>{d=d||0;const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0&&Number(Math.abs(x).toFixed(d))!==0?'−':'')+s.join(',');};
+  // juego por programa lineal: max suma(y) s.a. (A+k) y <= 1, y >= 0; v' = 1/suma(y); v = v' - k
+  function porLP(A){
+    const m=A.length,n=A[0].length;let mn=Infinity;A.forEach(f=>f.forEach(x=>{mn=Math.min(mn,x);}));
+    const k=mn<=0?1-mn:0,W=n+m+1;
+    const T=[];
+    for(let i=0;i<m;i++){const f=new Array(W).fill(0);for(let j=0;j<n;j++)f[j]=A[i][j]+k;f[n+i]=1;f[W-1]=1;T.push(f);}
+    const z=new Array(W).fill(0);for(let j=0;j<n;j++)z[j]=-1;T.push(z);
+    const base=[];for(let i=0;i<m;i++)base.push(n+i);
+    for(let it=0;it<50;it++){
+      let col=-1;for(let j=0;j<W-1;j++)if(T[m][j]<-1e-9){col=j;break;}
+      if(col<0)break;
+      let fila=-1,mejor=Infinity;for(let i=0;i<m;i++)if(T[i][col]>1e-9){const q=T[i][W-1]/T[i][col];if(q<mejor-1e-12){mejor=q;fila=i;}}
+      if(fila<0)return null;
+      const pv=T[fila][col];for(let j=0;j<W;j++)T[fila][j]/=pv;
+      for(let i=0;i<=m;i++)if(i!==fila){const f=T[i][col];if(Math.abs(f)>0)for(let j=0;j<W;j++)T[i][j]-=f*T[fila][j];}
+      base[fila]=col;
+    }
+    const suma=T[m][W-1],vp=1/suma;
+    const y=new Array(n).fill(0);base.forEach((b,i)=>{if(b<n)y[b]=T[i][W-1];});
+    return {v:vp-k,q:y.map(t=>t*vp),p:Array.from({length:m},(_,i)=>T[m][n+i]*vp)};
+  }
+  function dibujar(){
+    const a=+$('a').value,b=+$('b').value,c=+$('c').value,d=+$('d').value;
+    $('a-o').textContent=nf(a);$('b-o').textContent=nf(b);$('c-o').textContent=nf(c);$('d-o').textContent=nf(d);
+    const M=[[a,b],[c,d]];
+    const maximin=Math.max(Math.min(a,b),Math.min(c,d)),minimax=Math.min(Math.max(a,c),Math.max(b,d));
+    const silla=Math.abs(maximin-minimax)<1e-9;
+    const den=a-b-c+d;
+    let p,q,v;
+    if(silla){
+      const fi=Math.min(a,b)>=Math.min(c,d)?0:1;const co=(fi===0?(a<=b?0:1):(c<=d?0:1));
+      p=fi===0?1:0;q=co===0?1:0;v=maximin;
+    }else{p=(d-c)/den;q=(d-b)/den;v=(a*d-b*c)/den;}
+    const lp=porLP(M);
+    // dibujo
+    let s='';
+    const mx=40,my=70,cw=64,ch=54;
+    s+='<text x="'+mx+'" y="28" class="i12c-b">lo que gana la fila</text>';
+    s+='<text x="'+(mx+cw+cw/2)+'" y="'+(my-8)+'" text-anchor="middle">col. 1</text><text x="'+(mx+2*cw+cw/2)+'" y="'+(my-8)+'" text-anchor="middle">col. 2</text>';
+    M.forEach((f,i)=>{s+='<text x="'+(mx+cw-8)+'" y="'+(my+i*ch+ch/2+4)+'" text-anchor="end">fila '+(i+1)+'</text>';f.forEach((x,j)=>{s+='<rect x="'+(mx+cw+j*cw)+'" y="'+(my+i*ch)+'" width="'+cw+'" height="'+ch+'" style="fill:var(--paper);stroke:var(--line)"/><text x="'+(mx+cw+j*cw+cw/2)+'" y="'+(my+i*ch+ch/2+6)+'" text-anchor="middle" class="i12c-b" style="font-size:16px;'+(x<0?'fill:var(--warm)':'')+'">'+nf(x)+'</text>';});});
+    s+='<text x="'+mx+'" y="'+(my+2*ch+34)+'" class="i12c-b">'+(silla?'Hay punto de silla':'Sin punto de silla')+'</text>';
+    s+='<text x="'+mx+'" y="'+(my+2*ch+52)+'">mejor de lo peor de las filas: '+nf(maximin)+'</text>';
+    s+='<text x="'+mx+'" y="'+(my+2*ch+68)+'">peor de lo mejor de las columnas: '+nf(minimax)+'</text>';
+    s+='<text x="'+mx+'" y="'+(my+2*ch+92)+'" class="i12c-b">p = '+nf(p,3)+'   q = '+nf(q,3)+'   valor = '+nf(v,3)+'</text>';
+    const X0=340,X1=680,YT=36,YB=290;
+    const vals=[a,b,c,d],lo=Math.min(...vals,0)-0.5,hi=Math.max(...vals,0)+0.5;
+    const X=t=>X0+t*(X1-X0),Y=t=>YB-(t-lo)/(hi-lo)*(YB-YT);
+    for(let t=Math.ceil(lo);t<=hi;t++)s+='<line x1="'+X0+'" y1="'+Y(t)+'" x2="'+X1+'" y2="'+Y(t)+'" stroke="var(--line)" stroke-width="'+(t===0?1.2:.6)+'"/><text x="'+(X0-6)+'" y="'+(Y(t)+4)+'" text-anchor="end">'+t+'</text>';
+    [0,0.2,0.4,0.6,0.8,1].forEach(t=>{s+='<text x="'+X(t)+'" y="'+(YB+15)+'" text-anchor="middle">'+nf(t,1)+'</text>';});
+    s+='<text x="'+X1+'" y="'+(YB+30)+'" text-anchor="end">p = probabilidad de jugar la fila 1</text>';
+    s+='<line x1="'+X(0)+'" y1="'+Y(c)+'" x2="'+X(1)+'" y2="'+Y(a)+'" stroke="var(--c-apl)" stroke-width="2.2"/>';
+    s+='<line x1="'+X(0)+'" y1="'+Y(d)+'" x2="'+X(1)+'" y2="'+Y(b)+'" stroke="var(--c-enl)" stroke-width="2.2"/>';
+    let env='';for(let t=0;t<=1.0001;t+=0.01){const g=Math.min(t*a+(1-t)*c,t*b+(1-t)*d);env+=(env?'L':'M')+X(t).toFixed(1)+' '+Y(g).toFixed(1)+' ';}
+    s+='<path d="'+env+'" fill="none" stroke="var(--ink)" stroke-width="4" opacity=".8"/>';
+    s+='<line x1="'+X(p)+'" y1="'+YB+'" x2="'+X(p)+'" y2="'+Y(v)+'" stroke="var(--warm)" stroke-dasharray="4 3" stroke-width="1.6"/><circle cx="'+X(p)+'" cy="'+Y(v)+'" r="6" style="fill:var(--warm)"/>';
+    s+='<line x1="'+X0+'" y1="'+YB+'" x2="'+X1+'" y2="'+YB+'" stroke="var(--muted)"/>';
+    $('svg').innerHTML=s;
+    let m='';
+    if(silla)m+='Hay punto de silla: lo mejor de lo peor de las filas ('+nf(maximin)+') es igual a lo peor de lo mejor de las columnas ('+nf(minimax)+'), así que no hace falta mezclar. La fila juega la fila '+(p===1?1:2)+' y la columna la columna '+(q===1?1:2)+'; el valor del juego es '+nf(v)+'. ';
+    else m+='No hay punto de silla ('+nf(maximin)+' ≠ '+nf(minimax)+'), así que las dos mezclan. La fila juega la fila 1 con probabilidad p = '+nf(p,3)+', y así asegura '+nf(v,3)+' contra cualquier columna; la columna juega la columna 1 con q = '+nf(q,3)+'. ';
+    if(lp){const ok=Math.abs(lp.v-v)<1e-6;m+='El símplex sobre el programa lineal da valor '+nf(lp.v,3)+', p = '+nf(lp.p[0],3)+' y q = '+nf(lp.q[0],3)+(ok?': coincide con la fórmula.':': difiere de la fórmula (con punto de silla puede elegir otra estrategia pura igual de buena).');}
+    if(a===3&&b===-1&&c===-2&&d===4)m+=' Son las cifras del capítulo: p = 0,6, q = 0,5 y valor 1.';
+    $('out').innerHTML='<span>'+m+'</span>';
+  }
+  ['a','b','c','d'].forEach(k=>$(k).addEventListener('input',dibujar));
+  $('reset').addEventListener('click',()=>{$('a').value=3;$('b').value=-1;$('c').value=-2;$('d').value=4;dibujar();});
+  $('silla').addEventListener('click',()=>{$('a').value=3;$('b').value=2;$('c').value=-1;$('d').value=1;dibujar();});
+  dibujar();
+})();
+</script>
+</body>
+</html>

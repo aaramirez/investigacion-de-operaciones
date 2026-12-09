@@ -39,7 +39,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <section>
   <h2>Cómo usar este curso</h2>
   <div class="prose">
-    <p><b>Estado.</b> El curso está en preparación. La <a href="temario.html">tabla de contenido</a> ya tiene los 14 capítulos con sus secciones y sus laboratorios, y está en revisión.</p>
+    <p><b>Estado.</b> Curso completo: los 14 capítulos tienen sus laboratorios, diagramas y prácticas. Empieza por la <a href="temario.html">tabla de contenido</a> o por el primer capítulo.</p>
     <p><b>Para quién es.</b> Para estudiantes de computación, ingeniería o administración y para quien toma decisiones con datos. Conviene manejar el álgebra lineal básica (sistemas de ecuaciones y matrices, que están en Álgebra lineal) y la probabilidad elemental (en Probabilidad y estadística). Los algoritmos de grafos que se usan aquí como herramienta se explican a fondo en Algoritmos; la simulación de eventos discretos, en Simulación. Python ayuda para el último capítulo.</p>
     <p><b>Cómo está hecho.</b> Una empresa de distribución recorre el curso: tres almacenes, una flota de camiones, veinte tiendas y un muelle de carga. Cada capítulo resuelve una de sus decisiones (qué producir, qué ruta, cuántos turnos, cuánto inventario) y termina con un plan completo armado en un solucionador. Los laboratorios mueven la matemática: el polígono de soluciones que cambia al arrastrar una restricción, el símplex que salta de vértice en vértice, el árbol de ramificación y acotamiento que crece y se poda, y una cola que se llena o se vacía según cuántos servidores pones.</p>
   </div>
@@ -53,35 +53,35 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <details class="stage" id="parte-1" open><summary><h2><span class="pn">Parte 1</span> Programación lineal</h2><span class="cuenta" data-etapa-cuenta="1"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="modelar-decisiones"><span class="n">01</span><b>Modelar decisiones: variables, objetivo y restricciones</b><p>Cómo se pasa de un problema de negocio a un modelo matemático, y la distribuidora que acompaña todo el curso.</p></div>
-    <div class="mod soon" data-id="programacion-lineal"><span class="n">02</span><b>Programación lineal: la geometría de la región factible</b><p>Por qué el óptimo de un problema lineal está siempre en un vértice del poliedro.</p></div>
-    <div class="mod soon" data-id="metodo-simplex"><span class="n">03</span><b>El método símplex</b><p>El algoritmo de Dantzig (1947): saltar de vértice en vértice mejorando el objetivo en cada paso.</p></div>
-    <div class="mod soon" data-id="dualidad-y-sensibilidad"><span class="n">04</span><b>Dualidad y análisis de sensibilidad</b><p>Cada problema lineal tiene un gemelo que pone precio a los recursos, y ese precio dice qué pasa si cambian los datos.</p></div>
+    <a class="mod" data-id="modelar-decisiones" href="01-modelar-decisiones.html"><span class="n">01</span><b>Modelar decisiones: variables, objetivo y restricciones</b><p>Cómo se pasa de un problema de negocio a un modelo matemático, y la distribuidora que acompaña todo el curso.</p></a>
+    <a class="mod" data-id="programacion-lineal" href="02-programacion-lineal.html"><span class="n">02</span><b>Programación lineal: la geometría de la región factible</b><p>Por qué el óptimo de un problema lineal está siempre en un vértice del poliedro.</p></a>
+    <a class="mod" data-id="metodo-simplex" href="03-metodo-simplex.html"><span class="n">03</span><b>El método símplex</b><p>El símplex de Dantzig: la tabla, los costos reducidos, el pivoteo, los dos métodos de arranque, los ciclos y el cubo de Klee-Minty.</p></a>
+    <a class="mod" data-id="dualidad-y-sensibilidad" href="04-dualidad-y-sensibilidad.html"><span class="n">04</span><b>Dualidad y análisis de sensibilidad</b><p>El dual y su significado económico, la dualidad débil y fuerte con demostración, la holgura complementaria, los precios sombra, los rangos y el símplex dual.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-2" open><summary><h2><span class="pn">Parte 2</span> Enteros y redes</h2><span class="cuenta" data-etapa-cuenta="2"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="programacion-entera"><span class="n">05</span><b>Programación entera: modelar con variables binarias</b><p>Abrir o no un almacén, comprar o no un camión: decisiones indivisibles y los trucos para modelarlas.</p></div>
-    <div class="mod soon" data-id="ramificacion-y-acotamiento"><span class="n">06</span><b>Ramificación y acotamiento y planos de corte</b><p>Cómo se resuelve de verdad un problema entero: dividir, acotar y podar.</p></div>
-    <div class="mod soon" data-id="transporte-y-asignacion"><span class="n">07</span><b>Problemas en redes: transporte, transbordo y asignación</b><p>Llevar mercancía de los almacenes a las tiendas al menor costo, y asignar choferes a rutas.</p></div>
-    <div class="mod soon" data-id="flujos-y-rutas"><span class="n">08</span><b>Flujo máximo, ruta más corta y costo mínimo</b><p>Los problemas de redes como modelos lineales: cuánto cabe por la red, cuál es el camino más barato y cómo combinar los dos.</p></div>
+    <a class="mod" data-id="programacion-entera" href="05-programacion-entera.html"><span class="n">05</span><b>Programación entera: modelar con variables binarias</b><p>Abrir o no un almacén, comprar o no un camión: decisiones indivisibles y los trucos para modelarlas.</p></a>
+    <a class="mod" data-id="ramificacion-y-acotamiento" href="06-ramificacion-y-acotamiento.html"><span class="n">06</span><b>Ramificación y acotamiento y planos de corte</b><p>Cómo se resuelve de verdad un problema entero: dividir, acotar y podar.</p></a>
+    <a class="mod" data-id="transporte-y-asignacion" href="07-transporte-y-asignacion.html"><span class="n">07</span><b>Problemas en redes: transporte, transbordo y asignación</b><p>Llevar mercancía de los almacenes a las tiendas al menor costo, y asignar choferes a rutas.</p></a>
+    <a class="mod" data-id="flujos-y-rutas" href="08-flujos-y-rutas.html"><span class="n">08</span><b>Flujo máximo, ruta más corta y costo mínimo</b><p>Los problemas de redes como modelos lineales: cuánto cabe por la red, cuál es el camino más barato y cómo combinar los dos.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-3" open><summary><h2><span class="pn">Parte 3</span> Tiempo e incertidumbre</h2><span class="cuenta" data-etapa-cuenta="3"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="programacion-dinamica"><span class="n">09</span><b>Programación dinámica: decidir por etapas</b><p>El principio de optimalidad de Bellman aplicado a decisiones que se toman una tras otra.</p></div>
-    <div class="mod soon" data-id="teoria-de-colas"><span class="n">10</span><b>Teoría de colas: esperas, servidores y turnos</b><p>Cuánto esperan los camiones en el muelle y cuántas personas hacen falta para que la cola no crezca sin fin.</p></div>
-    <div class="mod soon" data-id="inventarios"><span class="n">11</span><b>Modelos de inventario</b><p>Cuánto pedir y cuándo pedir, con demanda conocida y con demanda incierta.</p></div>
-    <div class="mod soon" data-id="decisiones-bajo-incertidumbre"><span class="n">12</span><b>Decisiones bajo incertidumbre y teoría de juegos</b><p>Elegir cuando el resultado depende del azar o de lo que haga otro.</p></div>
+    <a class="mod" data-id="programacion-dinamica" href="09-programacion-dinamica.html"><span class="n">09</span><b>Programación dinámica: decidir por etapas</b><p>El principio de optimalidad de Bellman aplicado a decisiones que se toman una tras otra.</p></a>
+    <a class="mod" data-id="teoria-de-colas" href="10-teoria-de-colas.html"><span class="n">10</span><b>Teoría de colas: esperas, servidores y turnos</b><p>Cuánto esperan los camiones en el muelle y cuántas personas hacen falta para que la cola no crezca sin fin.</p></a>
+    <a class="mod" data-id="inventarios" href="11-inventarios.html"><span class="n">11</span><b>Modelos de inventario</b><p>Cuánto pedir y cuándo pedir, con demanda conocida y con demanda incierta.</p></a>
+    <a class="mod" data-id="decisiones-bajo-incertidumbre" href="12-decisiones-bajo-incertidumbre.html"><span class="n">12</span><b>Decisiones bajo incertidumbre y teoría de juegos</b><p>Elegir cuando el resultado depende del azar o de lo que haga otro.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-4" open><summary><h2><span class="pn">Parte 4</span> Problemas grandes y solucionadores</h2><span class="cuenta" data-etapa-cuenta="4"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="heuristicas-y-metaheuristicas"><span class="n">13</span><b>Heurísticas y metaheurísticas</b><p>Rutas de reparto con cientos de tiendas: búsqueda local, recocido simulado, búsqueda tabú y algoritmos genéticos.</p></div>
-    <div class="mod soon" data-id="solucionadores-en-la-practica"><span class="n">14</span><b>Solucionadores en la práctica y el plan completo de la distribuidora</b><p>Lenguajes de modelado, solucionadores libres y comerciales, programación con restricciones y el proyecto final.</p></div>
+    <a class="mod" data-id="heuristicas-y-metaheuristicas" href="13-heuristicas-y-metaheuristicas.html"><span class="n">13</span><b>Heurísticas y metaheurísticas</b><p>Rutas de reparto con muchas tiendas: construir una ruta, mejorarla con búsqueda local y escapar de los óptimos locales con recocido, tabú y algoritmos genéticos.</p></a>
+    <a class="mod" data-id="solucionadores-en-la-practica" href="14-solucionadores-en-la-practica.html"><span class="n">14</span><b>Solucionadores en la práctica y el plan completo de la distribuidora</b><p>Lenguajes de modelado, solucionadores libres y comerciales, el registro de HiGHS, CP-SAT, generación de columnas y el plan completo de la distribuidora.</p></a>
   </div>
 </details>
 

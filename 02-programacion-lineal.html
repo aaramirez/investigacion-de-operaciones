@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Programación lineal · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="programacion-lineal">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 14</span><h1>Programación lineal: la geometría de la región factible</h1><p class="lede">Entre todos los planes de armado posibles de la semana hay infinitos, y sin embargo el mejor siempre está en una esquina. Este capítulo dibuja el plan de la distribuidora en el plano, lo resuelve con una regla y una recta que se desliza, y demuestra por qué funciona: la región de planes factibles es un poliedro convexo y, si el objetivo tiene un máximo, ese máximo se alcanza en uno de sus vértices. Es el teorema que justifica el método símplex, y se demuestra completo, con una caminata de vértice en vértice que no pierde nunca el óptimo.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Forma general, forma canónica y forma estándar; variables de holgura y de exceso</h2><div class="analogia"><b>Imagínalo así</b><p>Los enchufes de distintos países tienen formas distintas, pero un adaptador los vuelve compatibles con el mismo aparato. Un problema lineal puede escribirse de muchas maneras (maximizar o minimizar, con <span class="math">\le</span>, <span class="math">\ge</span> o <span class="math">=</span>), y los algoritmos son como el aparato: esperan una sola forma. Las formas <b>canónica</b> y <b>estándar</b> son los adaptadores.</p></div><div class="prose"><p>Una <b>programación lineal</b> (<i>linear programming</i>) o problema lineal pide maximizar o minimizar una función lineal de las variables <span class="math">x_1, \ldots, x_n</span> sujeta a restricciones lineales. En la <b>forma general</b> (<i>general form</i>) cada restricción puede ser <span class="math">\le</span>, <span class="math">\ge</span> o <span class="math">=</span> y cada variable puede ser no negativa, no positiva o <b>libre</b> (<i>free</i>, de cualquier signo). Para trabajar con una sola manera de escribirlo se usan dos formas fijas, la <b>canónica</b> (<i>canonical form</i>) y la <b>estándar</b> (<i>standard form</i>), en notación de matrices con <span class="math">c \in \mathbb{R}^n</span>, <span class="math">A \in \mathbb{R}^{m \times n}</span> y <span class="math">b \in \mathbb{R}^m</span>:</p><div class="math-display">\textbf{Canónica (máximo):}\quad \max\ c^{\top}x \quad \text{s.a.}\quad Ax \le b,\ \ x \ge 0 \qquad\qquad \textbf{Estándar:}\quad \max\ c^{\top}x \quad \text{s.a.}\quad Ax = b,\ \ x \ge 0,\ b \ge 0.</div><p>El plan semanal de la distribuidora, el modelo del <a href="01-modelar-decisiones.html">capítulo 1</a>, ya está en forma canónica: <span class="math">c = (40, 30)</span> y</p><div class="math-display">A = \begin{pmatrix} 2 &amp; 1 \\ 1 &amp; 1 \\ 1 &amp; 0 \end{pmatrix}, \qquad b = \begin{pmatrix} 100 \\ 80 \\ 40 \end{pmatrix}.</div><p>La forma estándar se obtiene con cuatro reglas, que muestra la figura:</p><ul><li><b>Minimizar</b> <span class="math">f</span> equivale a <b>maximizar</b> <span class="math">-f</span>: el óptimo es el mismo y el valor cambia de signo.</li><li>Una restricción <span class="math">a^{\top}x \ge b</span> se multiplica por <span class="math">-1</span> y queda <span class="math">(-a)^{\top}x \le -b</span>; una igualdad <span class="math">a^{\top}x = b</span> son dos desigualdades, <span class="math">\le</span> y <span class="math">\ge</span>.</li><li>Una variable <b>libre</b> se escribe como una diferencia de dos no negativas, <span class="math">x = x^{+} - x^{-}</span> con <span class="math">x^{+}, x^{-} \ge 0</span>. Útil, por ejemplo, para el inventario neto, que puede ser positivo (hay mercancía) o negativo (faltan pedidos por entregar).</li><li>Una desigualdad <span class="math">\le</span> se vuelve igualdad sumando una <b>variable de holgura</b> (<i>slack variable</i>) <span class="math">s \ge 0</span>, lo que sobra del recurso; una desigualdad <span class="math">\ge</span> se vuelve igualdad restando una <b>variable de exceso</b> (<i>surplus variable</i>) <span class="math">e \ge 0</span>, lo que se pasa del mínimo.</li></ul></div><figure class="fig fig-flujo" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 880 420" style="min-width:760px" role="img" aria-label="Cómo se pasa de la forma general a la forma estándar. Tres cajas: forma general (cualquier mezcla de menor o igual, mayor o igual e igual, con variables libres), forma canónica (maximizar con restricciones menor o igual y variables no negativas) y forma estándar (maximizar con igualdades y variables no negativas). Abajo, las reglas de conversión: minimizar f es maximizar menos f; una restricción menor o igual recibe una variable de holgura que se suma; una mayor o igual, una variable de exceso que se resta; una variable libre se escribe como diferencia de dos no negativas. Ejemplo con el plan de armado: 2 x₁ + x₂ + s₁ = 100, x₁ + x₂ + s₂ = 80, x₁ + s₃ = 40." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="c2d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">TRES FORMAS DEL MISMO MODELO Y LAS REGLAS PARA PASAR DE UNA A OTRA</text>
+<rect x="20" y="40" width="260" height="100" rx="12" class="c-tra"/>
+<text x="150" y="64" class="t t-b k-tra" text-anchor="middle">General</text>
+<text x="150" y="88" class="t t-s t-mono" text-anchor="middle">max o min c·x</text>
+<text x="150" y="106" class="t t-s t-mono" text-anchor="middle">restricciones ≤, ≥ o =</text>
+<text x="150" y="124" class="t t-s t-mono" text-anchor="middle">variables ≥ 0, ≤ 0 o libres</text>
+<rect x="310" y="40" width="260" height="100" rx="12" class="c-red"/>
+<text x="440" y="64" class="t t-b k-red" text-anchor="middle">Canónica</text>
+<text x="440" y="88" class="t t-s t-mono" text-anchor="middle">max c·x</text>
+<text x="440" y="106" class="t t-s t-mono" text-anchor="middle">A x ≤ b</text>
+<text x="440" y="124" class="t t-s t-mono" text-anchor="middle">x ≥ 0</text>
+<rect x="600" y="40" width="260" height="100" rx="12" class="c-enl"/>
+<text x="730" y="64" class="t t-b k-enl" text-anchor="middle">Estándar</text>
+<text x="730" y="88" class="t t-s t-mono" text-anchor="middle">max c·x</text>
+<text x="730" y="106" class="t t-s t-mono" text-anchor="middle">A x = b, b ≥ 0</text>
+<text x="730" y="124" class="t t-s t-mono" text-anchor="middle">x ≥ 0</text>
+<line x1="282" y1="90" x2="308" y2="90" class="ln" style="stroke-width:2" marker-end="url(#c2d1-m)"/>
+<line x1="572" y1="90" x2="598" y2="90" class="ln" style="stroke-width:2" marker-end="url(#c2d1-m)"/>
+<circle cx="295" cy="70" r="9" class="caja"/>
+<text x="295" y="74" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="585" cy="70" r="9" class="caja"/>
+<text x="585" y="74" class="t t-s t-b" text-anchor="middle">2</text>
+<text x="20" y="170" class="t t-xs t-b t-m" text-anchor="start">REGLAS</text>
+<text x="20" y="196" class="t t-s t-b" text-anchor="start">1)</text>
+<text x="44" y="196" class="t t-s t-mono" text-anchor="start">min f</text>
+<text x="180" y="196" class="t t-s t-m" text-anchor="start">→</text>
+<text x="205" y="196" class="t t-s t-mono" text-anchor="start">max (−f)</text>
+<text x="480" y="196" class="t t-s t-m" text-anchor="start">el óptimo es el mismo; el valor cambia de signo</text>
+<text x="20" y="222" class="t t-s t-b" text-anchor="start">1)</text>
+<text x="44" y="222" class="t t-s t-mono" text-anchor="start">a·x ≥ b</text>
+<text x="180" y="222" class="t t-s t-m" text-anchor="start">→</text>
+<text x="205" y="222" class="t t-s t-mono" text-anchor="start">(−a)·x ≤ −b</text>
+<text x="480" y="222" class="t t-s t-m" text-anchor="start">se multiplica por −1</text>
+<text x="20" y="248" class="t t-s t-b" text-anchor="start">1)</text>
+<text x="44" y="248" class="t t-s t-mono" text-anchor="start">a·x = b</text>
+<text x="180" y="248" class="t t-s t-m" text-anchor="start">→</text>
+<text x="205" y="248" class="t t-s t-mono" text-anchor="start">a·x ≤ b  y  −a·x ≤ −b</text>
+<text x="480" y="248" class="t t-s t-m" text-anchor="start">una igualdad son dos desigualdades</text>
+<text x="20" y="274" class="t t-s t-b" text-anchor="start">1)</text>
+<text x="44" y="274" class="t t-s t-mono" text-anchor="start">x libre</text>
+<text x="180" y="274" class="t t-s t-m" text-anchor="start">→</text>
+<text x="205" y="274" class="t t-s t-mono" text-anchor="start">x = x⁺ − x⁻,  x⁺, x⁻ ≥ 0</text>
+<text x="480" y="274" class="t t-s t-m" text-anchor="start">dos variables no negativas</text>
+<text x="20" y="300" class="t t-s t-b" text-anchor="start">2)</text>
+<text x="44" y="300" class="t t-s t-mono" text-anchor="start">a·x ≤ b</text>
+<text x="180" y="300" class="t t-s t-m" text-anchor="start">→</text>
+<text x="205" y="300" class="t t-s t-mono" text-anchor="start">a·x + s = b,  s ≥ 0</text>
+<text x="480" y="300" class="t t-s t-m" text-anchor="start">holgura (slack): lo que sobra del recurso</text>
+<text x="20" y="326" class="t t-s t-b" text-anchor="start">2)</text>
+<text x="44" y="326" class="t t-s t-mono" text-anchor="start">a·x ≥ b</text>
+<text x="180" y="326" class="t t-s t-m" text-anchor="start">→</text>
+<text x="205" y="326" class="t t-s t-mono" text-anchor="start">a·x − e = b,  e ≥ 0</text>
+<text x="480" y="326" class="t t-s t-m" text-anchor="start">exceso (surplus): lo que se pasa del mínimo</text>
+<rect x="20" y="354" width="840" height="48" rx="10" class="caja"/>
+<text x="36" y="374" class="t t-s t-mono" text-anchor="start">El plan de armado: 2 x₁ + x₂ + s₁ = 100;   x₁ + x₂ + s₂ = 80;   x₁ + s₃ = 40;   x₁, x₂, s₁, s₂, s₃ ≥ 0</text>
+<text x="36" y="392" class="t t-s t-m" text-anchor="start">Tres ecuaciones y cinco variables: la forma estándar es la que usa el símplex (capítulo 3).</text>
+</svg></div><figcaption><b>De la forma general a la estándar.</b> Tres cajas de izquierda a derecha: la forma general, la canónica y la estándar. El paso ① convierte la general en canónica (minimizar se vuelve maximizar el negativo, un ≥ se multiplica por −1, una igualdad son dos desigualdades y una variable libre se parte en dos no negativas). El paso ② añade holguras y excesos para tener igualdades. Abajo, el plan de armado en forma estándar: tres ecuaciones y cinco variables.</figcaption></figure><div class="prose"><p>Para el plan, se agrega una holgura a cada restricción:</p><div class="math-display">\begin{aligned}
+2x_1 + x_2 + s_1 &amp;= 100 &amp;&amp; (s_1 = \text{horas de armado sin usar})\\
+x_1 + x_2 + s_2 &amp;= 80 &amp;&amp; (s_2 = \text{horas de muelle sin usar})\\
+x_1 + s_3 &amp;= 40 &amp;&amp; (s_3 = \text{palés de Caja Hogar de demanda sin atender})
+\end{aligned}</div><p>con <span class="math">x_1, x_2, s_1, s_2, s_3 \ge 0</span>. El modelo ahora tiene 5 variables y 3 ecuaciones, y las holguras no son un truco de álgebra: dicen cuánto sobra de cada recurso. En el plan óptimo (que se verá en la sección 3) valen <span class="math">(0, 0, 20)</span>: el armado y el muelle se agotan, y sobran 20 palés de demanda. Un pedido mínimo de 60 palés, <span class="math">x_1 + x_2 \ge 60</span>, se escribiría <span class="math">x_1 + x_2 - e = 60</span>, con <span class="math">e</span> los palés que se arman por encima del pedido.</p></div></section>
+<section><h2>La región factible como poliedro convexo</h2><div class="analogia"><b>Imagínalo así</b><p>Un terreno cercado con varias vallas rectas es una región limitada por semiplanos: cada valla deja un lado permitido y el otro prohibido. El terreno es lo que queda permitido por todas a la vez. Si caminas en línea recta entre dos puntos del terreno, nunca sales de él: por eso se llama convexo.</p></div><div class="prose"><p>Cada restricción <span class="math">a^{\top}x \le b</span> divide el espacio en dos mitades y deja una: un <b>semiespacio</b> (<i>half-space</i>), que en el plano es un semiplano. La <b>región factible</b> (<i>feasible region</i>, los planes que cumplen todas las restricciones) es la intersección de todos los semiespacios, incluidos los de <span class="math">x_j \ge 0</span>.</p></div><div class="enunciado enunciado-definicion" id="c02-def-conv"><p class="enunciado-t"><b>Definición 2.1</b> <span class="nombre">(conjunto convexo)</span></p><p>Un conjunto <span class="math">C \subseteq \mathbb{R}^n</span> es <b>convexo</b> (<i>convex</i>) si para todo par de puntos <span class="math">x, y \in C</span> y todo <span class="math">\lambda \in [0, 1]</span>, el punto <span class="math">\lambda x + (1 - \lambda)y</span> también está en <span class="math">C</span>: el segmento entre dos puntos del conjunto queda dentro.</p></div><div class="enunciado enunciado-teorema" id="c02-conv"><p class="enunciado-t"><b>Teorema 2.2</b> <span class="nombre">(la región factible es convexa)</span></p><p>Todo semiespacio es convexo y toda intersección de conjuntos convexos es convexa. En consecuencia, la región factible <span class="math">P = \{x : Ax \le b,\ x \ge 0\}</span> es un conjunto convexo.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c02-conv">Teorema 2.2</a></summary><p>Sea <span class="math">H = \{x : a^{\top}x \le \beta\}</span> y sean <span class="math">x, y \in H</span>, <span class="math">\lambda \in [0, 1]</span>. Entonces <span class="math">a^{\top}(\lambda x + (1-\lambda)y) = \lambda\, a^{\top}x + (1-\lambda)\, a^{\top}y \le \lambda\beta + (1-\lambda)\beta = \beta</span>, así que el punto está en <span class="math">H</span>. Si <span class="math">x</span> e <span class="math">y</span> están en cada <span class="math">C_k</span> de una familia de convexos, el segmento que los une está en cada <span class="math">C_k</span>, y por tanto en su intersección. <span class="math">P</span> es la intersección de los <span class="math">m + n</span> semiespacios de <span class="math">Ax \le b</span> y <span class="math">-x_j \le 0</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Un conjunto que es la intersección de un número finito de semiespacios se llama <b>poliedro</b> (<i>polyhedron</i>); si además es acotado, <b>politopo</b> (<i>polytope</i>). En dos variables es un polígono; en tres, un sólido con caras planas. Sus partes tienen nombre:</p></div><div class="enunciado enunciado-definicion" id="c02-def-vertice"><p class="enunciado-t"><b>Definición 2.3</b> <span class="nombre">(vértice)</span></p><p>Un punto <span class="math">x \in P</span> es un <b>vértice</b> (<i>vertex</i>, o <b>punto extremo</b>, <i>extreme point</i>) si no se puede escribir como <span class="math">x = \lambda y + (1-\lambda)z</span> con <span class="math">y, z \in P</span>, <span class="math">y \ne z</span> y <span class="math">0 &lt; \lambda &lt; 1</span>: no está en el interior de ningún segmento contenido en <span class="math">P</span>.</p></div><div class="prose"><p>En el plano, los vértices son las esquinas del polígono y las <b>aristas</b> (<i>edges</i>) son los lados que los unen. La figura dibuja la región del plan de armado y la compara con dos conjuntos: uno convexo y uno que no lo es.</p></div><figure class="fig fig-esquema" id="02-diagrama-2"><div class="lienzo"><svg viewBox="0 0 880 390" style="min-width:760px" role="img" aria-label="Convexidad y poliedros. A la izquierda, un conjunto convexo: el segmento entre dos puntos cualesquiera queda dentro. En el centro, un conjunto no convexo, una media luna: un segmento entre dos de sus puntos sale del conjunto. A la derecha, la región factible del plan de armado, la intersección de cinco semiplanos, con sus cinco vértices, sus cinco aristas y las rectas que la limitan: armado, muelle, demanda de Caja Hogar y los dos ejes." xmlns="http://www.w3.org/2000/svg">
+<defs></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">CONVEXO: EL SEGMENTO ENTRE DOS PUNTOS NUNCA SALE. LA REGIÓN FACTIBLE ES UNA INTERSECCIÓN DE SEMIPLANOS</text>
+<rect x="16" y="40" width="250" height="290" rx="12" class="caja"/>
+<text x="141" y="64" class="t t-b k-enl" text-anchor="middle">Convexo</text>
+<polygon points="60.0,250.0 200.0,270.0 240.0,160.0 150.0,100.0 70.0,150.0" class="c-enl" style="stroke-width:2"/>
+<circle cx="90" cy="200" r="5" class="c-red"/>
+<circle cx="210" cy="190" r="5" class="c-red"/>
+<line x1="90" y1="200" x2="210" y2="190" class="ln s-red" style="stroke-width:2.5"/>
+<text x="141" y="304" class="t t-s" text-anchor="middle">todo segmento queda dentro</text>
+<rect x="286" y="40" width="250" height="290" rx="12" class="caja"/>
+<text x="411" y="64" class="t t-b k-apl" text-anchor="middle">No convexo</text>
+<path d="M330 140 Q430 60 500 150 Q470 210 500 260 Q400 280 340 230 Q400 200 330 140 Z" class="c-apl" style="stroke-width:2"/>
+<circle cx="345" cy="150" r="5" class="c-red"/>
+<circle cx="485" cy="250" r="5" class="c-red"/>
+<line x1="345" y1="150" x2="485" y2="250" class="ln s-red ln-d" style="stroke-width:2.5"/>
+<text x="411" y="304" class="t t-s" text-anchor="middle">este segmento sale del conjunto</text>
+<rect x="556" y="40" width="308" height="310" rx="12" class="caja"/>
+<text x="710" y="64" class="t t-b k-red" text-anchor="middle">Intersección de semiplanos</text>
+<polygon points="610.0,300.0 710.0,300.0 710.0,250.0 660.0,150.0 610.0,100.0" class="c-red" style="stroke-width:2.5;fill-opacity:.5"/>
+<line x1="628.75" y1="87.5" x2="735" y2="300" class="ln ln-d" style="stroke-width:1.3"/>
+<line x1="610" y1="100" x2="760" y2="250" class="ln ln-d" style="stroke-width:1.3"/>
+<line x1="710" y1="300" x2="710" y2="87.5" class="ln ln-d" style="stroke-width:1.3"/>
+<line x1="610" y1="300" x2="760" y2="300" class="ln" style="stroke-width:1.6"/>
+<line x1="610" y1="300" x2="610" y2="87.5" class="ln" style="stroke-width:1.6"/>
+<circle cx="610" cy="300" r="4.5" class="c-apl" style="stroke-width:1.5"/>
+<circle cx="710" cy="300" r="4.5" class="c-apl" style="stroke-width:1.5"/>
+<circle cx="710" cy="250" r="4.5" class="c-apl" style="stroke-width:1.5"/>
+<circle cx="660" cy="150" r="4.5" class="c-apl" style="stroke-width:1.5"/>
+<circle cx="610" cy="100" r="4.5" class="c-apl" style="stroke-width:1.5"/>
+<text x="715" y="92.5" class="t t-xs t-m" text-anchor="start">demanda</text>
+<text x="766" y="253" class="t t-xs t-m" text-anchor="start">muelle</text>
+<text x="760" y="286" class="t t-xs t-m" text-anchor="end">armado</text>
+<text x="710" y="324" class="t t-s t-b" text-anchor="middle">región factible: 5 vértices (puntos rosa)</text>
+<text x="710" y="340" class="t t-s t-m" text-anchor="middle">y 5 aristas, los lados que los unen</text>
+<text x="16" y="372" class="t t-s t-m" text-anchor="start">Un semiplano es convexo; la intersección de conjuntos convexos es convexa; por eso la región factible de un modelo lineal lo es.</text>
+</svg></div><figcaption><b>Convexo y no convexo.</b> A la izquierda, un conjunto convexo: el segmento rojo entre dos de sus puntos queda dentro. En el centro, una media luna: el segmento entre dos de sus puntos sale. A la derecha, la región factible del plan de armado, la intersección de cinco semiplanos (armado, muelle, demanda de Caja Hogar y los dos ejes), con sus cinco vértices marcados y sus cinco aristas. Las rectas punteadas son las fronteras de las restricciones.</figcaption></figure><div class="prose"><p>Esa convexidad tiene una consecuencia práctica: el conjunto de planes óptimos de un problema lineal también es convexo (ejercicio 3), de modo que si dos planes distintos son óptimos, todos los planes intermedios lo son. Y nunca hay un óptimo «local» que no sea global, trampa que sí existe en problemas no convexos.</p></div></section>
+<section><h2>Solución gráfica en dos variables: curvas de nivel del objetivo</h2><div class="prose"><p>Con dos variables se puede resolver un problema a mano, con regla y lápiz. El procedimiento es el mismo que sigue un mapa topográfico.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un mapa de montaña dibuja <b>curvas de nivel</b>: líneas que unen los puntos de la misma altura. Para llegar lo más alto posible sin salir de un parque, caminas cuesta arriba hasta que la siguiente curva ya cae fuera del parque. La función objetivo es la altura; la región factible, el parque; y como el objetivo es lineal, las curvas de nivel son rectas paralelas.</p></div><div class="prose"><p>Los pasos para el plan de armado:</p><ol class="steps"><li><span><b>Dibujar la región factible.</b> Cada restricción es una recta: <span class="math">2x_1 + x_2 = 100</span> pasa por <span class="math">(50, 0)</span> y <span class="math">(0, 100)</span>; <span class="math">x_1 + x_2 = 80</span>, por <span class="math">(80, 0)</span> y <span class="math">(0, 80)</span>; <span class="math">x_1 = 40</span> es una vertical. Se queda el lado que cumple la desigualdad, y el resultado es el polígono de 5 vértices de la figura siguiente.</span></li><li><span><b>Calcular los vértices.</b> Cada vértice es la intersección de dos rectas: <span class="math">(0, 0)</span>; <span class="math">(40, 0)</span> (demanda con el eje <span class="math">x_1</span>); <span class="math">(40, 20)</span> (demanda con armado: <span class="math">2\cdot 40 + x_2 = 100</span>); <span class="math">(20, 60)</span> (armado con muelle: restando, <span class="math">x_1 = 20</span>, y <span class="math">x_2 = 60</span>); <span class="math">(0, 80)</span> (muelle con el eje <span class="math">x_2</span>).</span></li><li><span><b>Dibujar una curva de nivel</b> del objetivo, <span class="math">40x_1 + 30x_2 = z</span>. Es una recta de pendiente <span class="math">-40/30 = -4/3</span>; para <span class="math">z = 1.200</span> pasa por <span class="math">(30, 0)</span> y <span class="math">(0, 40)</span>.</span></li><li><span><b>Deslizarla</b> en la dirección en que <span class="math">z</span> crece, la del vector <span class="math">c = (40, 30)</span>, que es perpendicular a las rectas y se llama <b>gradiente</b> (<i>gradient</i>) del objetivo. Cuando la recta ya no toca la región, el último punto que tocó es el óptimo.</span></li></ol></div><figure class="fig fig-esquema" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 530" style="min-width:760px" role="img" aria-label="Solución gráfica del plan de armado en el plano de x₁ (palés de Caja Hogar) y x₂ (palés de Caja Negocio). La región factible tiene cinco vértices: (0, 0) con z igual a 0; (40, 0) con 1.600; (40, 20) con 2.200; (20, 60) con 2.600 y (0, 80) con 2.400. Tres rectas de nivel de la ganancia z igual a 40 x₁ más 30 x₂, con z igual a 1.200, 2.000 y 2.600, son paralelas y se desplazan en la dirección del gradiente (40, 30). La última que toca la región pasa por el vértice (20, 60): el óptimo, con 2.600 dólares." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="c2d3-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">CURVAS DE NIVEL: SE DESLIZA LA RECTA DE LA GANANCIA HASTA LA ÚLTIMA VEZ QUE TOCA LA REGIÓN</text>
+<line x1="70" y1="470" x2="70" y2="50" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="70" y="485" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="154" y1="470" x2="154" y2="50" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="154" y="485" class="t t-xs t-m" text-anchor="middle">20</text>
+<line x1="238" y1="470" x2="238" y2="50" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="238" y="485" class="t t-xs t-m" text-anchor="middle">40</text>
+<line x1="322" y1="470" x2="322" y2="50" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="322" y="485" class="t t-xs t-m" text-anchor="middle">60</text>
+<line x1="406" y1="470" x2="406" y2="50" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="406" y="485" class="t t-xs t-m" text-anchor="middle">80</text>
+<line x1="490" y1="470" x2="490" y2="50" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="490" y="485" class="t t-xs t-m" text-anchor="middle">100</text>
+<line x1="70" y1="470" x2="490" y2="470" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="64" y="474" class="t t-xs t-m" text-anchor="end">0</text>
+<line x1="70" y1="386" x2="490" y2="386" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="64" y="390" class="t t-xs t-m" text-anchor="end">20</text>
+<line x1="70" y1="302" x2="490" y2="302" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="64" y="306" class="t t-xs t-m" text-anchor="end">40</text>
+<line x1="70" y1="218" x2="490" y2="218" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="64" y="222" class="t t-xs t-m" text-anchor="end">60</text>
+<line x1="70" y1="134" x2="490" y2="134" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="64" y="138" class="t t-xs t-m" text-anchor="end">80</text>
+<line x1="70" y1="50" x2="490" y2="50" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="64" y="54" class="t t-xs t-m" text-anchor="end">100</text>
+<line x1="70" y1="470" x2="490" y2="470" class="ln" style="stroke-width:1.6"/>
+<line x1="70" y1="470" x2="70" y2="50" class="ln" style="stroke-width:1.6"/>
+<text x="490" y="514" class="t t-s t-m" text-anchor="end">x₁ (Caja Hogar, palés/semana)</text>
+<text x="36" y="42" class="t t-s t-m" text-anchor="start">x₂ (Caja Negocio)</text>
+<polygon points="70.0,470.0 238.0,470.0 238.0,386.0 154.0,218.0 70.0,134.0" class="c-red" style="stroke-width:2.5;fill-opacity:.45"/>
+<line x1="70" y1="302" x2="196" y2="470" class="ln s-apl ln-d" style="stroke-width:1.8"/>
+<text x="97" y="322" class="t t-xs t-b k-apl" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">1.200</text>
+<line x1="70" y1="190" x2="280" y2="470" class="ln s-apl ln-d" style="stroke-width:1.8"/>
+<text x="109.6" y="226.8" class="t t-xs t-b k-apl" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">2.000</text>
+<line x1="70" y1="106" x2="343" y2="470" class="ln s-apl " style="stroke-width:3"/>
+<text x="118" y="154" class="t t-xs t-b k-apl" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">2.600</text>
+<line x1="364" y1="344" x2="428" y2="296" class="ln s-apl" style="stroke-width:2.5" marker-end="url(#c2d3-c)"/>
+<text x="347.2" y="377.6" class="t t-xs t-b k-apl" text-anchor="start">dirección de c = (40, 30)</text>
+<text x="347.2" y="391.6" class="t t-xs t-m" text-anchor="start">rectas de nivel, con su z en USD</text>
+<circle cx="70" cy="470" r="5" class="c-red" style="stroke-width:2"/>
+<text x="80" y="462" class="t t-s" text-anchor="start">(0, 0): 0</text>
+<circle cx="238" cy="470" r="5" class="c-red" style="stroke-width:2"/>
+<text x="246" y="500" class="t t-s" text-anchor="start">(40, 0): 1.600</text>
+<circle cx="238" cy="386" r="5" class="c-red" style="stroke-width:2"/>
+<text x="248" y="390" class="t t-s" text-anchor="start">(40, 20): 2.200</text>
+<circle cx="154" cy="218" r="7" class="c-apl" style="stroke-width:2"/>
+<text x="166" y="210" class="t t-s t-b" text-anchor="start">(20, 60): 2.600</text>
+<circle cx="70" cy="134" r="5" class="c-red" style="stroke-width:2"/>
+<text x="80" y="108" class="t t-s" text-anchor="start">(0, 80): 2.400</text>
+<text x="284" y="464" class="t t-xs t-m" text-anchor="start">armado</text>
+<text x="410" y="464" class="t t-xs t-m" text-anchor="start">muelle</text>
+<text x="244" y="58.4" class="t t-xs t-m" text-anchor="start">demanda de Hogar</text>
+<rect x="560" y="60" width="320" height="214" rx="12" class="caja"/>
+<text x="576" y="86" class="t t-b" text-anchor="start">Los cinco vértices y su ganancia</text>
+<text x="576" y="106" class="t t-xs t-m" text-anchor="start">vértice</text>
+<text x="676" y="106" class="t t-xs t-m" text-anchor="start">cuentas</text>
+<text x="850" y="106" class="t t-xs t-m" text-anchor="end">z (USD)</text>
+<text x="576" y="130" class="t t-s t-mono" text-anchor="start">(0, 0)</text>
+<text x="676" y="130" class="t t-s t-mono" text-anchor="start">0 + 0</text>
+<text x="850" y="130" class="t t-s t-mono" text-anchor="end">0</text>
+<text x="576" y="154" class="t t-s t-mono" text-anchor="start">(40, 0)</text>
+<text x="676" y="154" class="t t-s t-mono" text-anchor="start">40·40</text>
+<text x="850" y="154" class="t t-s t-mono" text-anchor="end">1.600</text>
+<text x="576" y="178" class="t t-s t-mono" text-anchor="start">(40, 20)</text>
+<text x="676" y="178" class="t t-s t-mono" text-anchor="start">40·40 + 30·20</text>
+<text x="850" y="178" class="t t-s t-mono" text-anchor="end">2.200</text>
+<text x="576" y="202" class="t t-s t-mono t-b" text-anchor="start">(20, 60)</text>
+<text x="676" y="202" class="t t-s t-mono" text-anchor="start">40·20 + 30·60</text>
+<text x="850" y="202" class="t t-s t-mono t-b" text-anchor="end">2.600</text>
+<text x="576" y="226" class="t t-s t-mono" text-anchor="start">(0, 80)</text>
+<text x="676" y="226" class="t t-s t-mono" text-anchor="start">30·80</text>
+<text x="850" y="226" class="t t-s t-mono" text-anchor="end">2.400</text>
+<text x="576" y="258" class="t t-s t-b k-apl" text-anchor="start">El mayor: (20, 60), 2.600 USD por semana.</text>
+<rect x="560" y="296" width="320" height="150" rx="12" class="caja"/>
+<text x="576" y="322" class="t t-b" text-anchor="start">Cómo se lee</text>
+<text x="576" y="344" class="t t-s" text-anchor="start">La recta 40 x₁ + 30 x₂ = z reúne los planes con la</text>
+<text x="576" y="361" class="t t-s" text-anchor="start">misma ganancia. Al subir z, la recta se desplaza</text>
+<text x="576" y="378" class="t t-s" text-anchor="start">paralela a sí misma hacia donde apunta c.</text>
+<text x="576" y="395" class="t t-s" text-anchor="start">Se detiene en el último punto de la región que toca:</text>
+<text x="576" y="412" class="t t-s" text-anchor="start">un vértice (o, si la recta es paralela a un lado,</text>
+<text x="576" y="429" class="t t-s" text-anchor="start">ese lado entero).</text>
+</svg></div><figcaption><b>Solución gráfica del plan de armado.</b> La región factible con sus cinco vértices y la ganancia en cada uno: (0, 0) da 0; (40, 0), 1.600; (40, 20), 2.200; (20, 60), 2.600 y (0, 80), 2.400. Tres rectas de nivel (z = 1.200, 2.000 y 2.600) son paralelas y se desplazan en la dirección de c = (40, 30). La de 2.600 es la última que toca la región, en el vértice (20, 60): el óptimo. A la derecha, la tabla de los vértices con sus cuentas.</figcaption></figure><div class="prose"><p>El máximo es <span class="math">(x_1, x_2) = (20, 60)</span> con <span class="math">z = 40 \cdot 20 + 30 \cdot 60 = 2.600</span> USD por semana: 20 palés de Caja Hogar y 60 de Caja Negocio. Las holguras de ese plan son <span class="math">s_1 = 100 - (2\cdot20 + 60) = 0</span>, <span class="math">s_2 = 80 - (20 + 60) = 0</span> y <span class="math">s_3 = 40 - 20 = 20</span>. El armado y el muelle son las restricciones <b>activas</b> (<i>binding</i>) del óptimo: son las que limitan la ganancia. Cualquier otra recta de nivel con <span class="math">z &gt; 2.600</span> queda fuera de la región.</p><p>Una observación que será ley: el óptimo cayó en un vértice, y no en un punto cualquiera del interior ni de un lado. El laboratorio permite mover las restricciones y mirar qué le pasa al polígono y al óptimo.</p></div><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Arrastra las restricciones de un problema de dos variables y mira cómo cambia el polígono factible y el vértice óptimo</h3></div><p class="hint">Arrastra los círculos de las rectas, o usa las barras. Con los valores por omisión el óptimo es (20, 60) con 2.600 USD, y las holguras son 0, 0 y 20. Sube el muelle a 100 y mira cuándo el óptimo cambia de vértice; baja la demanda a 20 y mira cómo el óptimo se pega a esa recta; sube el armado hasta que la restricción de armado deje de ser activa.</p><style>
+[id="02-lab-1"] .l21-svg{width:100%;max-width:600px;height:auto;display:block;margin:0 auto;background:var(--paper);border-radius:8px;touch-action:none}
+[id="02-lab-1"] .l21-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="02-lab-1"] .l21-svg .m{fill:var(--muted)}
+[id="02-lab-1"] .l21-asa{cursor:grab}
+[id="02-lab-1"] .l21-tb{width:100%;border-collapse:collapse;font:500 .84rem var(--f-display)}
+[id="02-lab-1"] .l21-tb th,[id="02-lab-1"] .l21-tb td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+[id="02-lab-1"] .l21-tb th:nth-child(n+2){text-align:right}
+[id="02-lab-1"] .l21-tb td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+[id="02-lab-1"] .l21-tb tr.max td{color:var(--accent);font-weight:700}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="l21-b1">Armado: horas-persona disponibles (b₁)</label><output id="l21-b1-o"></output><input type="range" id="l21-b1" min="20" max="160" step="1" value="100"></div>
+  <div class="ctl"><label for="l21-b2">Muelle: horas disponibles (b₂)</label><output id="l21-b2-o"></output><input type="range" id="l21-b2" min="20" max="160" step="1" value="80"></div>
+  <div class="ctl"><label for="l21-b3">Demanda de Caja Hogar: palés (b₃)</label><output id="l21-b3-o"></output><input type="range" id="l21-b3" min="5" max="100" step="1" value="40"></div>
+</div>
+<svg class="l21-svg" id="l21-svg" viewBox="0 0 560 450" role="img" aria-label="Plano de x₁ contra x₂ con el polígono factible del plan de armado, sus vértices, el vértice óptimo marcado con un rombo y la recta de nivel de la ganancia que pasa por él. Las tres rectas de restricción tienen un asa circular que se puede arrastrar para cambiar su lado derecho."></svg>
+<div class="tbl"><table class="l21-tb" id="l21-tb" aria-label="Vértices de la región factible"></table></div>
+<div class="readout texto" id="l21-out" aria-live="polite"></div>
+<p class="hint">Arrastra los círculos de las rectas (o usa las barras con el teclado). Con los valores por omisión, el óptimo es (20, 60) con 2.600 USD; las holguras son 0 de armado, 0 de muelle y 20 palés de demanda. Cuando una recta se aleja de la región sin tocarla, esa restricción sobra: no está activa en ningún vértice.</p></div></section>
+<section><h2>Teorema fundamental: si hay óptimo, hay un vértice óptimo (con demostración)</h2><div class="prose"><p>La solución gráfica sugiere que basta mirar los vértices. Esa sospecha es un teorema. Antes de enunciarlo hace falta una forma algebraica de reconocer un vértice. Escribe <span class="math">P = \{x \in \mathbb{R}^n : a_i^{\top}x \le b_i,\ i = 1, \ldots, m+n\}</span>, donde las últimas <span class="math">n</span> filas son <span class="math">-x_j \le 0</span>. Una restricción es <b>activa</b> en <span class="math">x</span> si se cumple con igualdad, <span class="math">a_i^{\top}x = b_i</span>.</p></div><div class="enunciado enunciado-lema" id="c02-lema-vertice"><p class="enunciado-t"><b>Lema 2.4</b> <span class="nombre">(un vértice es un punto con n restricciones activas independientes)</span></p><p>Sea <span class="math">x \in P</span>. Entonces <span class="math">x</span> es un vértice de <span class="math">P</span> si y solo si las filas <span class="math">a_i</span> de las restricciones activas en <span class="math">x</span> tienen rango <span class="math">n</span> (es decir, contienen <span class="math">n</span> filas linealmente independientes).</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c02-lema-vertice">Lema 2.4</a></summary><p>(<span class="math">\Leftarrow</span>) Sea <span class="math">x = \lambda y + (1-\lambda)z</span> con <span class="math">y, z \in P</span> y <span class="math">0 &lt; \lambda &lt; 1</span>. Para cada <span class="math">i</span> activa en <span class="math">x</span>: <span class="math">a_i^{\top}y \le b_i</span>, <span class="math">a_i^{\top}z \le b_i</span> y <span class="math">\lambda\, a_i^{\top}y + (1-\lambda)\, a_i^{\top}z = b_i</span>. Una combinación con pesos positivos de dos números <span class="math">\le b_i</span> solo da <span class="math">b_i</span> si ambos valen <span class="math">b_i</span>: así <span class="math">a_i^{\top}y = a_i^{\top}z = b_i</span>. Tanto <span class="math">y</span> como <span class="math">z</span> resuelven el sistema de las ecuaciones activas, que tiene rango <span class="math">n</span> y por tanto una única solución, <span class="math">x</span>. Entonces <span class="math">y = z = x</span>, y <span class="math">x</span> es un vértice.</p><p>(<span class="math">\Rightarrow</span>) Si el rango es menor que <span class="math">n</span>, existe <span class="math">d \ne 0</span> con <span class="math">a_i^{\top}d = 0</span> para toda <span class="math">i</span> activa. Para las <span class="math">i</span> no activas, <span class="math">a_i^{\top}x &lt; b_i</span>, y para <span class="math">\varepsilon &gt; 0</span> suficientemente pequeño <span class="math">a_i^{\top}(x \pm \varepsilon d) \le b_i</span>. Las activas se cumplen con igualdad. Entonces <span class="math">x \pm \varepsilon d \in P</span>, y <span class="math">x = \tfrac12(x + \varepsilon d) + \tfrac12(x - \varepsilon d)</span> está en el interior de un segmento: no es un vértice. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>En el plan, <span class="math">(20, 60)</span> tiene dos restricciones activas independientes (armado y muelle: rango 2 = <span class="math">n</span>), y <span class="math">(30, 30)</span> no tiene ninguna: está en el interior de segmentos de <span class="math">P</span>. Ahora, el <b>teorema fundamental</b> (<i>fundamental theorem of linear programming</i>).</p></div><div class="enunciado enunciado-teorema" id="c02-fundamental"><p class="enunciado-t"><b>Teorema 2.5</b> <span class="nombre">(teorema fundamental de la programación lineal)</span></p><p>Sea <span class="math">P = \{x \in \mathbb{R}^n : Ax \le b,\ x \ge 0\}</span> no vacío. Si el problema <span class="math">\max\ c^{\top}x</span> sobre <span class="math">P</span> tiene un valor óptimo finito, entonces alguno de los vértices de <span class="math">P</span> es una solución óptima.</p></div><div class="prose"><p>La idea es caminar. Se parte de un óptimo cualquiera. Si no es un vértice, hay una dirección en la que se puede mover sin tocar las restricciones que ya estaban activas; se camina por ella, sin que el objetivo cambie, hasta que una restricción nueva se activa. Cada paso suma una restricción activa independiente, y después de a lo más <span class="math">n</span> pasos se llega a un vértice, todavía óptimo.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c02-fundamental">Teorema 2.5</a></summary><p>Sea <span class="math">x</span> un óptimo y sea <span class="math">r</span> el rango de sus restricciones activas. Se prueba que si <span class="math">r &lt; n</span> existe otro óptimo <span class="math">x'</span> con rango mayor que <span class="math">r</span>. Repitiendo a lo más <span class="math">n</span> veces se llega a un óptimo con rango <span class="math">n</span>, que por el lema <a class="ref" href="#c02-lema-vertice">Lema 2.4</a> es un vértice.</p><p>Sea <span class="math">r &lt; n</span>. Existe <span class="math">d \ne 0</span> con <span class="math">a_i^{\top}d = 0</span> para toda restricción activa <span class="math">i</span>. Se estudia el segmento <span class="math">x + td</span>, <span class="math">t \ge 0</span>. Las restricciones activas se mantienen con igualdad. Una inactiva <span class="math">i</span> solo se puede violar si <span class="math">a_i^{\top}d &gt; 0</span>, y lo hace cuando <span class="math">t &gt; (b_i - a_i^{\top}x)/(a_i^{\top}d)</span>. Sea <span class="math">t^{*}</span> el menor de esos cocientes (con <span class="math">t^{*} = \infty</span> si no hay ninguno). Como las inactivas tienen holgura positiva en <span class="math">x</span>, <span class="math">t^{*} &gt; 0</span>, y <span class="math">x + td \in P</span> para <span class="math">0 \le t \le t^{*}</span>.</p><p><i>Primero: <span class="math">c^{\top}d = 0</span>.</i> Si <span class="math">c^{\top}d \ne 0</span>, cambia <span class="math">d</span> por <span class="math">-d</span> si hace falta para que <span class="math">c^{\top}d &gt; 0</span> (el <span class="math">-d</span> también cumple <span class="math">a_i^{\top}(-d) = 0</span>). Si <span class="math">t^{*} = \infty</span>, el objetivo en <span class="math">x + td</span> crece sin límite con <span class="math">t</span>, lo que contradice que el valor óptimo sea finito. Si <span class="math">t^{*} &lt; \infty</span>, el punto <span class="math">x + t^{*}d</span> está en <span class="math">P</span> y vale <span class="math">c^{\top}x + t^{*}c^{\top}d &gt; c^{\top}x</span>, lo que contradice que <span class="math">x</span> sea óptimo. Entonces <span class="math">c^{\top}d = 0</span> para toda dirección <span class="math">d</span> de ese tipo.</p><p><i>Segundo: se llega a una restricción nueva.</i> Como <span class="math">d \ne 0</span>, tiene alguna componente <span class="math">d_j \ne 0</span>; escoge el signo de <span class="math">d</span> para que <span class="math">d_j &lt; 0</span> (con ese signo se recalcula <span class="math">t^{*}</span>). La restricción <span class="math">-x_j \le 0</span> no es activa en <span class="math">x</span> (si lo fuera, <span class="math">-d_j = 0</span>), y <span class="math">a_i = -e_j</span> cumple <span class="math">a_i^{\top}d = -d_j &gt; 0</span>: así que hay una restricción inactiva que se viola para <span class="math">t</span> grande, y <span class="math">t^{*}</span> es finito y positivo. Sea <span class="math">x' = x + t^{*}d \in P</span>. Su valor es <span class="math">c^{\top}x' = c^{\top}x</span>, así que <span class="math">x'</span> también es óptimo.</p><p><i>Tercero: el rango sube.</i> En <span class="math">x'</span> siguen activas todas las que lo eran en <span class="math">x</span>, y además la restricción <span class="math">k</span> que alcanzó el mínimo <span class="math">t^{*}</span>, que cumple <span class="math">a_k^{\top}d \ne 0</span>. Pero toda fila activa en <span class="math">x</span> es ortogonal a <span class="math">d</span>, y por tanto también toda combinación lineal de ellas; luego <span class="math">a_k</span> no es combinación de las filas activas en <span class="math">x</span>. El rango en <span class="math">x'</span> es al menos <span class="math">r + 1</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>La figura ejecuta la demostración sobre una versión del plan en la que la ganancia es 30 por palé de cualquier caja. Entonces la recta de nivel <span class="math">30x_1 + 30x_2 = 2.400</span> coincide con el muelle y todos los puntos del lado entre <span class="math">(20, 60)</span> y <span class="math">(0, 80)</span> son óptimos. Se parte del punto <span class="math">(10, 70)</span>, que es óptimo y no es vértice (solo una restricción activa, el muelle). La dirección <span class="math">d = (-1, 1)</span> corre a lo largo del muelle, con <span class="math">c^{\top}d = 0</span>. Se camina hasta <span class="math">t^{*} = 10</span>, donde <span class="math">x_1 \ge 0</span> se activa, y se llega a <span class="math">(0, 80)</span>, un vértice con 2.400.</p></div><figure class="fig fig-flujo" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 480" style="min-width:760px" role="img" aria-label="Idea de la demostración del teorema fundamental. Con la ganancia cambiada a 30 y 30, todos los puntos del lado entre (20, 60) y (0, 80) son óptimos con z igual a 2.400. Se parte de un óptimo que no es vértice, el punto (10, 70) a mitad del lado. Se elige una dirección d que mantiene activas las restricciones que ya lo estaban, aquí d igual a (−1, 1) a lo largo del muelle. Se camina por x más t d hasta que otra restricción se vuelve activa, en t igual a 10, y se llega al vértice (0, 80), que sigue siendo óptimo con 2.400. En cada tramo el número de restricciones independientes activas sube al menos en uno." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="c2d4-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">CAMINAR SIN PERDER EL ÓPTIMO HASTA TOCAR UN VÉRTICE</text>
+<line x1="60" y1="430" x2="60" y2="115" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="60" y="445" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="130" y1="430" x2="130" y2="115" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="130" y="445" class="t t-xs t-m" text-anchor="middle">20</text>
+<line x1="200" y1="430" x2="200" y2="115" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="200" y="445" class="t t-xs t-m" text-anchor="middle">40</text>
+<line x1="270" y1="430" x2="270" y2="115" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="270" y="445" class="t t-xs t-m" text-anchor="middle">60</text>
+<line x1="60" y1="430" x2="270" y2="430" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="434" class="t t-xs t-m" text-anchor="end">0</text>
+<line x1="60" y1="360" x2="270" y2="360" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="364" class="t t-xs t-m" text-anchor="end">20</text>
+<line x1="60" y1="290" x2="270" y2="290" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="294" class="t t-xs t-m" text-anchor="end">40</text>
+<line x1="60" y1="220" x2="270" y2="220" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="224" class="t t-xs t-m" text-anchor="end">60</text>
+<line x1="60" y1="150" x2="270" y2="150" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="154" class="t t-xs t-m" text-anchor="end">80</text>
+<line x1="60" y1="430" x2="270" y2="430" class="ln" style="stroke-width:1.6"/>
+<line x1="60" y1="430" x2="60" y2="115" class="ln" style="stroke-width:1.6"/>
+<text x="270" y="474" class="t t-s t-m" text-anchor="end">x₁ (Caja Hogar, palés/semana)</text>
+<text x="26" y="107" class="t t-s t-m" text-anchor="start">x₂ (Caja Negocio)</text>
+<polygon points="60.0,430.0 200.0,430.0 200.0,360.0 130.0,220.0 60.0,150.0" class="c-red" style="stroke-width:2.5;fill-opacity:.4"/>
+<line x1="130" y1="220" x2="60" y2="150" class="ln s-apl" style="stroke-width:5"/>
+<line x1="60" y1="150" x2="270" y2="360" class="ln s-apl ln-d" style="stroke-width:1.4"/>
+<line x1="92" y1="188" x2="67" y2="157" class="ln s-fis" style="stroke-width:2.5" marker-end="url(#c2d4-d)"/>
+<circle cx="95" cy="185" r="7" class="c-fis" style="stroke-width:2.5"/>
+<line x1="104" y1="185" x2="147.5" y2="185" class="ln ln-d" style="stroke-width:1"/>
+<text x="151" y="189" class="t t-s t-b" text-anchor="start">x = (10, 70): óptimo, no vértice</text>
+<circle cx="60" cy="150" r="7" class="c-apl" style="stroke-width:2.5"/>
+<text x="72" y="138" class="t t-s t-b k-apl" text-anchor="start">x′ = (0, 80): vértice</text>
+<circle cx="130" cy="220" r="6" class="c-apl" style="stroke-width:2"/>
+<text x="140" y="212" class="t t-s" text-anchor="start">(20, 60)</text>
+<text x="151" y="154" class="t t-xs t-b k-apl" text-anchor="start">z = 2.400 en todo el lado grueso</text>
+<rect x="430" y="60" width="450" height="350" rx="12" class="caja"/>
+<text x="446" y="86" class="t t-b" text-anchor="start">Los pasos de la demostración</text>
+<circle cx="456" cy="114" r="9" class="caja"/>
+<text x="456" y="118" class="t t-s t-b k-apl" text-anchor="middle">1</text>
+<text x="474" y="118" class="t t-s t-b" text-anchor="start">Hay un óptimo x que no es vértice:</text>
+<text x="474" y="135" class="t t-s" text-anchor="start">las restricciones activas en x no bastan para fijarlo.</text>
+<circle cx="456" cy="170" r="9" class="caja"/>
+<text x="456" y="174" class="t t-s t-b k-apl" text-anchor="middle">2</text>
+<text x="474" y="174" class="t t-s t-b" text-anchor="start">Existe una dirección d ≠ 0 que no toca las activas:</text>
+<text x="474" y="191" class="t t-s" text-anchor="start">aquí, la del muelle, d = (−1, 1).</text>
+<circle cx="456" cy="226" r="9" class="caja"/>
+<text x="456" y="230" class="t t-s t-b k-apl" text-anchor="middle">3</text>
+<text x="474" y="230" class="t t-s t-b" text-anchor="start">Si c·d &gt; 0 se podría mejorar sin tope o chocar con otra</text>
+<text x="474" y="247" class="t t-s" text-anchor="start">restricción y superar el óptimo: absurdo. Entonces c·d = 0.</text>
+<circle cx="456" cy="282" r="9" class="caja"/>
+<text x="456" y="286" class="t t-s t-b k-apl" text-anchor="middle">4</text>
+<text x="474" y="286" class="t t-s t-b" text-anchor="start">Se camina x + t d hasta que algo se vuelve activo:</text>
+<text x="474" y="303" class="t t-s" text-anchor="start">en t = 10, la restricción x₁ ≥ 0. El valor sigue en 2.400.</text>
+<circle cx="456" cy="338" r="9" class="caja"/>
+<text x="456" y="342" class="t t-s t-b k-apl" text-anchor="middle">5</text>
+<text x="474" y="342" class="t t-s t-b" text-anchor="start">El nuevo punto tiene una restricción activa más y</text>
+<text x="474" y="359" class="t t-s" text-anchor="start">independiente. Se repite: a lo más n veces, y es un vértice.</text>
+</svg></div><figcaption><b>La demostración en acción.</b> A la izquierda, la región del plan con la ganancia cambiada a 30 y 30: el lado grueso entre (20, 60) y (0, 80) es todo óptimo, con z = 2.400. Un punto naranja, (10, 70), no es vértice; una flecha lo lleva a lo largo del muelle hasta el vértice (0, 80). A la derecha, los cinco pasos: hay un óptimo que no es vértice; existe una dirección d que no toca las activas; c·d debe ser cero porque si no se mejoraría el óptimo; se camina hasta que una restricción nueva se activa; el rango sube y se repite.</figcaption></figure><div class="prose"><p><b>Qué dice y qué no dice el teorema.</b> Dice que basta buscar entre los vértices: el óptimo, si existe, está en uno (aunque puede haber óptimos que no son vértices, siempre hay un vértice entre ellos). No dice que exista el óptimo: el problema puede ser infactible o no acotado (sección 6). Cuando la región es un politopo no vacío, el óptimo existe siempre, porque una función lineal alcanza su máximo en un conjunto cerrado y acotado.</p><p><b>La consecuencia algorítmica.</b> Un vértice queda fijado por <span class="math">n</span> restricciones independientes entre las <span class="math">m + n</span> que hay, así que hay a lo sumo <span class="math">\binom{m+n}{n}</span> vértices: un número finito. Un algoritmo ingenuo evalúa todos y se queda con el mejor. En el plan son <span class="math">\binom{5}{2} = 10</span> pares de rectas, de los que 9 se cortan (un par, la demanda y <span class="math">x_1 \ge 0</span>, es paralelo) y 5 dan vértices. Pero con 50 variables y 50 restricciones el límite es <span class="math">\binom{100}{50} \approx 1{,}0 \times 10^{29}</span>: aunque se revisara mil millones por segundo, tomaría unos tres billones de años, más de 200 veces la edad del universo. El método símplex del <a href="03-metodo-simplex.html">capítulo 3</a> evita la enumeración: salta de un vértice a un vecino que mejora el objetivo, y rara vez visita más que una fracción minúscula.</p></div></section>
+<section><h2>Soluciones básicas factibles y vértices: la misma cosa vista desde el álgebra</h2><div class="prose"><p>El lema anterior es geométrico. En la forma estándar, con ecuaciones, la misma idea se dice con columnas de la matriz, que es como la usa el símplex. Sea <span class="math">A \in \mathbb{R}^{m \times n}</span> con <span class="math">n &gt; m</span> y de rango <span class="math">m</span> (columnas <span class="math">A_1, \ldots, A_n</span>), y <span class="math">P' = \{x : Ax = b,\ x \ge 0\}</span>.</p></div><div class="enunciado enunciado-definicion" id="c02-def-basica"><p class="enunciado-t"><b>Definición 2.6</b> <span class="nombre">(solución básica factible)</span></p><p>Una <b>base</b> (<i>basis</i>) es un conjunto <span class="math">B</span> de <span class="math">m</span> columnas linealmente independientes de <span class="math">A</span>. La <b>solución básica</b> (<i>basic solution</i>) correspondiente pone en cero las <span class="math">n - m</span> variables <b>no básicas</b> y resuelve <span class="math">B x_B = b</span> para las <span class="math">m</span> <b>básicas</b>: <span class="math">x_B = B^{-1}b</span>. Si además <span class="math">x_B \ge 0</span>, es una <b>solución básica factible</b> (<i>basic feasible solution</i>, BFS).</p></div><div class="enunciado enunciado-teorema" id="c02-bfs"><p class="enunciado-t"><b>Teorema 2.7</b> <span class="nombre">(vértice y solución básica factible son lo mismo)</span></p><p>Un punto <span class="math">x \in P'</span> es un vértice de <span class="math">P'</span> si y solo si es una solución básica factible.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c02-bfs">Teorema 2.7</a></summary><p>Sea <span class="math">S = \{j : x_j &gt; 0\}</span> el <b>soporte</b> (<i>support</i>, las posiciones donde <span class="math">x</span> no vale cero) de <span class="math">x \in P'</span>. Primero: <i><span class="math">x</span> es vértice si y solo si las columnas <span class="math">A_j</span>, <span class="math">j \in S</span>, son linealmente independientes.</i></p><p>(<span class="math">\Rightarrow</span>) Si fueran dependientes, existe <span class="math">d \ne 0</span> con <span class="math">d_j = 0</span> fuera de <span class="math">S</span> y <span class="math">Ad = 0</span>. Para <span class="math">\varepsilon</span> pequeño, <span class="math">x \pm \varepsilon d \ge 0</span> (las componentes positivas siguen positivas y las nulas siguen en cero) y <span class="math">A(x \pm \varepsilon d) = b</span>. Entonces <span class="math">x</span> es el punto medio de dos puntos distintos de <span class="math">P'</span>: no es vértice.</p><p>(<span class="math">\Leftarrow</span>) Sea <span class="math">x = \lambda y + (1-\lambda)z</span>, con <span class="math">y, z \in P'</span> y <span class="math">0 &lt; \lambda &lt; 1</span>. Si <span class="math">x_j = 0</span>, como <span class="math">y_j, z_j \ge 0</span>, forzosamente <span class="math">y_j = z_j = 0</span>. Entonces <span class="math">y - z</span> tiene soporte dentro de <span class="math">S</span> y <span class="math">A(y - z) = b - b = 0</span>; por la independencia de las columnas de <span class="math">S</span>, <span class="math">y - z = 0</span>. Luego <span class="math">x</span> es vértice.</p><p>Segundo: <i>esa condición equivale a ser BFS.</i> Si <span class="math">x</span> es una BFS con base <span class="math">B</span>, su soporte está dentro de <span class="math">B</span> y sus columnas son independientes. Al revés, si las columnas del soporte son independientes, como <span class="math">A</span> tiene rango <span class="math">m</span> se completan a una base <span class="math">B</span> de <span class="math">m</span> columnas; <span class="math">x</span> tiene en cero todo lo que no está en <span class="math">B</span> y resuelve <span class="math">Ax = b</span>, es decir, <span class="math">x_B = B^{-1}b</span> y <span class="math">x</span> es la solución básica de <span class="math">B</span>, factible porque <span class="math">x \ge 0</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Para un problema <span class="math">Ax \le b</span>, <span class="math">x \ge 0</span>, las holguras lo llevan a esta forma: <span class="math">x \mapsto (x, b - Ax)</span> es una biyección afín entre ambos poliedros que conserva las combinaciones convexas, así que los vértices de uno corresponden uno a uno a los del otro. Para el plan, con tres ecuaciones y cinco variables, hay a lo sumo <span class="math">\binom{5}{3} = 10</span> bases. De ellas, la décima combinación <span class="math">\{x_2, s_1, s_2\}</span> tiene columnas dependientes y no es base; de las otras nueve, cinco dan <span class="math">x \ge 0</span> y son los cinco vértices, y cuatro dan alguna variable negativa: son puntos de intersección de rectas que están fuera de la región.</p></div><figure class="fig fig-esquema" id="02-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:760px" role="img" aria-label="Las diez intersecciones de las cinco rectas del plan de armado en el plano, y su correspondencia con las diez soluciones básicas de la forma estándar. Cinco son vértices de la región factible, con todas las variables no negativas: (0, 0), (40, 0), (40, 20), (20, 60) y (0, 80). Las otras cinco caen fuera de la región, y en cada una alguna variable básica es negativa: (50, 0) con s₃ igual a −10; (80, 0) con s₁ igual a −60; (0, 100) con s₂ igual a −20; (40, 40) con s₁ igual a −20; y la décima combinación, x₁ igual a cero con x₁ igual a 40, son paralelas y no tienen solución básica." xmlns="http://www.w3.org/2000/svg">
+<defs></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">UN VÉRTICE ES UNA SOLUCIÓN BÁSICA FACTIBLE: CADA PUNTO ES EL CORTE DE DOS RECTAS</text>
+<line x1="60" y1="450" x2="60" y2="72" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="60" y="465" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="132" y1="450" x2="132" y2="72" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="132" y="465" class="t t-xs t-m" text-anchor="middle">20</text>
+<line x1="204" y1="450" x2="204" y2="72" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="204" y="465" class="t t-xs t-m" text-anchor="middle">40</text>
+<line x1="276" y1="450" x2="276" y2="72" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="276" y="465" class="t t-xs t-m" text-anchor="middle">60</text>
+<line x1="348" y1="450" x2="348" y2="72" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="348" y="465" class="t t-xs t-m" text-anchor="middle">80</text>
+<line x1="60" y1="450" x2="384" y2="450" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="454" class="t t-xs t-m" text-anchor="end">0</text>
+<line x1="60" y1="378" x2="384" y2="378" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="382" class="t t-xs t-m" text-anchor="end">20</text>
+<line x1="60" y1="306" x2="384" y2="306" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="310" class="t t-xs t-m" text-anchor="end">40</text>
+<line x1="60" y1="234" x2="384" y2="234" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="238" class="t t-xs t-m" text-anchor="end">60</text>
+<line x1="60" y1="162" x2="384" y2="162" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="166" class="t t-xs t-m" text-anchor="end">80</text>
+<line x1="60" y1="90" x2="384" y2="90" class="ln" style="stroke:var(--grid);stroke-width:1"/>
+<text x="54" y="94" class="t t-xs t-m" text-anchor="end">100</text>
+<line x1="60" y1="450" x2="384" y2="450" class="ln" style="stroke-width:1.6"/>
+<line x1="60" y1="450" x2="60" y2="72" class="ln" style="stroke-width:1.6"/>
+<text x="384" y="494" class="t t-s t-m" text-anchor="end">x₁ (Caja Hogar, palés/semana)</text>
+<text x="26" y="64" class="t t-s t-m" text-anchor="start">x₂ (Caja Negocio)</text>
+<polygon points="60.0,450.0 204.0,450.0 204.0,378.0 132.0,234.0 60.0,162.0" class="c-red" style="stroke-width:2;fill-opacity:.35"/>
+<line x1="60" y1="90" x2="240" y2="450" class="ln ln-d" style="stroke-width:1.3"/>
+<line x1="60" y1="162" x2="348" y2="450" class="ln ln-d" style="stroke-width:1.3"/>
+<line x1="204" y1="450" x2="204" y2="72" class="ln ln-d" style="stroke-width:1.3"/>
+<circle cx="60" cy="450" r="6" class="c-enl" style="stroke-width:2"/>
+<circle cx="204" cy="450" r="6" class="c-enl" style="stroke-width:2"/>
+<circle cx="204" cy="378" r="6" class="c-enl" style="stroke-width:2"/>
+<circle cx="132" cy="234" r="6" class="c-enl" style="stroke-width:2"/>
+<circle cx="60" cy="162" r="6" class="c-enl" style="stroke-width:2"/>
+<circle cx="240" cy="450" r="6" class="caja" style="stroke:var(--c-apl);stroke-width:2.2;fill:var(--card)"/>
+<text x="250" y="428" class="t t-xs t-b k-apl" text-anchor="start">(50, 0)</text>
+<text x="250" y="440" class="t t-xs k-apl" text-anchor="start">s₃ = −10</text>
+<circle cx="348" cy="450" r="6" class="caja" style="stroke:var(--c-apl);stroke-width:2.2;fill:var(--card)"/>
+<text x="358" y="428" class="t t-xs t-b k-apl" text-anchor="start">(80, 0)</text>
+<text x="358" y="440" class="t t-xs k-apl" text-anchor="start">s₁ = −60</text>
+<circle cx="60" cy="90" r="6" class="caja" style="stroke:var(--c-apl);stroke-width:2.2;fill:var(--card)"/>
+<text x="70" y="82" class="t t-xs k-apl" text-anchor="start">(0, 100)  s₂ = −20</text>
+<circle cx="204" cy="306" r="6" class="caja" style="stroke:var(--c-apl);stroke-width:2.2;fill:var(--card)"/>
+<text x="214" y="298" class="t t-xs k-apl" text-anchor="start">(40, 40)  s₁ = −20</text>
+<text x="70" y="442" class="t t-xs t-b k-enl" text-anchor="start">(0, 0)</text>
+<text x="212" y="468" class="t t-xs t-b k-enl" text-anchor="start">(40, 0)</text>
+<text x="214" y="392" class="t t-xs t-b k-enl" text-anchor="start">(40, 20)</text>
+<text x="144" y="238" class="t t-xs t-b k-enl" text-anchor="start">(20, 60)</text>
+<text x="70" y="154" class="t t-xs t-b k-enl" text-anchor="start">(0, 80)</text>
+<rect x="500" y="44" width="384" height="410" rx="12" class="caja"/>
+<text x="516" y="70" class="t t-b" text-anchor="start">Las 10 soluciones básicas (3 ecuaciones, 5 variables)</text>
+<text x="516" y="90" class="t t-xs t-m" text-anchor="start">variables básicas</text>
+<text x="680" y="90" class="t t-xs t-m" text-anchor="start">punto</text>
+<text x="866" y="90" class="t t-xs t-m" text-anchor="end">resultado</text>
+<text x="516" y="114" class="t t-s t-mono" text-anchor="start">x₁, x₂, s₃</text>
+<text x="680" y="114" class="t t-s t-mono" text-anchor="start">(20, 60)</text>
+<text x="866" y="114" class="t t-s t-b k-enl" text-anchor="end">factible</text>
+<text x="516" y="144" class="t t-s t-mono" text-anchor="start">x₁, x₂, s₂</text>
+<text x="680" y="144" class="t t-s t-mono" text-anchor="start">(40, 20)</text>
+<text x="866" y="144" class="t t-s t-b k-enl" text-anchor="end">factible</text>
+<text x="516" y="174" class="t t-s t-mono" text-anchor="start">x₂, s₁, s₃</text>
+<text x="680" y="174" class="t t-s t-mono" text-anchor="start">(0, 80)</text>
+<text x="866" y="174" class="t t-s t-b k-enl" text-anchor="end">factible</text>
+<text x="516" y="204" class="t t-s t-mono" text-anchor="start">x₁, s₁, s₂</text>
+<text x="680" y="204" class="t t-s t-mono" text-anchor="start">(40, 0)</text>
+<text x="866" y="204" class="t t-s t-b k-enl" text-anchor="end">factible</text>
+<text x="516" y="234" class="t t-s t-mono" text-anchor="start">s₁, s₂, s₃</text>
+<text x="680" y="234" class="t t-s t-mono" text-anchor="start">(0, 0)</text>
+<text x="866" y="234" class="t t-s t-b k-enl" text-anchor="end">factible</text>
+<text x="516" y="264" class="t t-s t-mono" text-anchor="start">x₁, x₂, s₁</text>
+<text x="680" y="264" class="t t-s t-mono" text-anchor="start">(40, 40)</text>
+<text x="866" y="264" class="t t-s t-b k-apl" text-anchor="end">s₁ = −20</text>
+<text x="516" y="294" class="t t-s t-mono" text-anchor="start">x₁, s₂, s₃</text>
+<text x="680" y="294" class="t t-s t-mono" text-anchor="start">(50, 0)</text>
+<text x="866" y="294" class="t t-s t-b k-apl" text-anchor="end">s₃ = −10</text>
+<text x="516" y="324" class="t t-s t-mono" text-anchor="start">x₁, s₁, s₃</text>
+<text x="680" y="324" class="t t-s t-mono" text-anchor="start">(80, 0)</text>
+<text x="866" y="324" class="t t-s t-b k-apl" text-anchor="end">s₁ = −60</text>
+<text x="516" y="354" class="t t-s t-mono" text-anchor="start">x₂, s₂, s₃</text>
+<text x="680" y="354" class="t t-s t-mono" text-anchor="start">(0, 100)</text>
+<text x="866" y="354" class="t t-s t-b k-apl" text-anchor="end">s₂ = −20</text>
+<text x="516" y="384" class="t t-s t-mono" text-anchor="start">x₂, s₁, s₂</text>
+<text x="680" y="384" class="t t-s t-mono" text-anchor="start">no existe</text>
+<text x="866" y="384" class="t t-s t-b k-apl" text-anchor="end">dependientes</text>
+<text x="516" y="434" class="t t-xs t-m" text-anchor="start">5 de 10 son factibles: los 5 vértices. La décima no es base:</text>
+<text x="516" y="448" class="t t-xs t-m" text-anchor="start">x₂, s₁, s₂ dan columnas dependientes (x₁ = 0 y x₁ = 40 son paralelas).</text>
+</svg></div><figcaption><b>Cada vértice es una solución básica factible.</b> A la izquierda, el plano con las cinco rectas del plan y los puntos donde se cortan de a dos. Los cinco puntos verdes, (0, 0), (40, 0), (40, 20), (20, 60) y (0, 80), son vértices; los cuatro puntos rosa vacíos, (50, 0), (80, 0), (0, 100) y (40, 40), están fuera de la región y en cada uno una variable básica es negativa (por ejemplo s₁ = −20 en (40, 40)). A la derecha, la tabla de las diez combinaciones de variables básicas.</figcaption></figure><div class="prose"><p>Vértice y BFS son dos nombres de lo mismo: el vértice es el nombre del dibujo, y la solución básica, el del cálculo. Una BFS con una variable básica igual a cero se llama <b>degenerada</b> (<i>degenerate</i>): varias bases distintas describen el mismo vértice (sección 6). El laboratorio muestra la correspondencia en un poliedro de tres variables, el «cubo deformado» de Klee y Minty que reaparece en el <a href="03-metodo-simplex.html">capítulo 3</a>: la tabla lista las 14 soluciones básicas con solución, y 8 resultan ser vértices.</p></div><div class="lab" id="02-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un poliedro en 3D: recorre sus vértices y compara cada uno con su solución básica en la tabla</h3></div><p class="hint">Gira el poliedro con las barras. Pulsa un vértice (o una fila de la tabla, o «Vértice siguiente») y mira sus coordenadas, sus tres variables en cero y sus tres vecinos. Activa las soluciones básicas infactibles y compara: tienen una variable negativa y no están en el poliedro. Recorre los 8 vértices en orden: el objetivo va de 0 a 125.</p><style>
+[id="02-lab-3"] .l23-svg{width:100%;max-width:560px;height:auto;display:block;margin:0 auto;background:var(--paper);border-radius:8px}
+[id="02-lab-3"] .l23-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="02-lab-3"] .l23-svg .m{fill:var(--muted)}
+[id="02-lab-3"] .l23-v{cursor:pointer}
+[id="02-lab-3"] .l23-tw{overflow-x:auto}
+[id="02-lab-3"] .l23-tb{width:100%;border-collapse:collapse;font:500 .82rem var(--f-display);min-width:520px}
+[id="02-lab-3"] .l23-tb th,[id="02-lab-3"] .l23-tb td{padding:4px 7px;border-bottom:1px solid var(--line);text-align:right}
+[id="02-lab-3"] .l23-tb th:first-child,[id="02-lab-3"] .l23-tb td:first-child{text-align:left}
+[id="02-lab-3"] .l23-tb td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+[id="02-lab-3"] .l23-tb tr.sel td{background:var(--accent-soft);font-weight:700}
+[id="02-lab-3"] .l23-tb tr.inf td{color:var(--warm)}
+[id="02-lab-3"] .l23-tb tr[data-k]{cursor:pointer}
+[id="02-lab-3"] .l23-tb td.cero{color:var(--muted)}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="l23-az">Giro del cubo (acimut)</label><output id="l23-az-o"></output><input type="range" id="l23-az" min="0" max="360" step="1" value="35"></div>
+  <div class="ctl"><label for="l23-el">Inclinación (elevación)</label><output id="l23-el-o"></output><input type="range" id="l23-el" min="-20" max="80" step="1" value="25"></div>
+</div>
+<div class="btns" role="group" aria-label="Recorrido de los vértices">
+  <button type="button" id="l23-ant">← Vértice anterior</button>
+  <button type="button" id="l23-sig" class="primary">Vértice siguiente →</button>
+  <button type="button" id="l23-inf" aria-pressed="false">Mostrar también las soluciones básicas infactibles</button>
+</div>
+<svg class="l23-svg" id="l23-svg" viewBox="0 0 560 420" role="img" aria-label="Poliedro de tres variables de un cubo deformado, con sus ocho vértices numerados de v1 a v8 por valor creciente del objetivo 4 x₁ más 2 x₂ más x₃ y sus doce aristas, vistos en perspectiva paralela con un giro y una inclinación que se pueden cambiar. El vértice elegido se resalta. Cada eje está dibujado a su escala: x₁ de 0 a 5, x₂ de 0 a 25 y x₃ de 0 a 125."></svg>
+<div class="l23-tw"><table class="l23-tb" id="l23-tb" aria-label="Soluciones básicas del poliedro"></table></div>
+<div class="readout texto" id="l23-out" aria-live="polite"></div>
+<p class="hint">El poliedro es max 4 x₁ + 2 x₂ + x₃ con x₁ ≤ 5, 4 x₁ + x₂ ≤ 25 y 8 x₁ + 4 x₂ + x₃ ≤ 125; con las holguras s₁, s₂ y s₃ son 3 ecuaciones y 6 variables. Cada solución básica pone 3 variables en cero: hay 20 maneras de elegirlas; 6 no tienen solución y de las 14 restantes, 8 son vértices. Los vértices se numeran por valor del objetivo (de 0 a 125); recorrerlos en ese orden es el camino del capítulo 3.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Enumera los vértices del plan de armado y compara con el óptimo de SciPy</h3></div><p>Con el entorno de la carpeta <code>operaciones</code> activado (el del <a href="01-modelar-decisiones.html">capítulo 1</a>), guarda este programa como <code>vertices.py</code>. Escribe las cinco restricciones como <span class="math">Ax \le b</span> (incluidas <span class="math">x \ge 0</span>), corta cada par de rectas, comprueba cuáles puntos cumplen todas las restricciones y evalúa la ganancia; al final llama a <code>linprog</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import itertools</span>
+<span class="ln"></span>
+<span class="ln">import numpy as np</span>
+<span class="ln">from scipy.optimize import linprog</span>
+<span class="ln"></span>
+<span class="ln"># las cinco restricciones como A x &lt;= b: armado, muelle, demanda, x1 &gt;= 0 y x2 &gt;= 0</span>
+<span class="ln">A = np.array([[2, 1], [1, 1], [1, 0], [-1, 0], [0, -1]], float)</span>
+<span class="ln">b = np.array([100, 80, 40, 0, 0], float)</span>
+<span class="ln">c = np.array([40, 30], float)</span>
+<span class="ln"></span>
+<span class="ln">print("Intersección de cada par de rectas:")</span>
+<span class="ln">for i, j in itertools.combinations(range(5), 2):</span>
+<span class="ln">    try:</span>
+<span class="ln">        p = np.linalg.solve(A[[i, j]], b[[i, j]]) + 0.0</span>
+<span class="ln">    except np.linalg.LinAlgError:</span>
+<span class="ln">        print(f"  rectas {i + 1} y {j + 1}: paralelas, no se cortan")</span>
+<span class="ln">        continue</span>
+<span class="ln">    cabe = bool(np.all(A @ p &lt;= b + 1e-9))</span>
+<span class="ln">    print(f"  rectas {i + 1} y {j + 1}: ({p[0]:.0f}, {p[1]:.0f})  z = {c @ p:.0f}  {'vértice' if cabe else 'fuera de la región'}")</span>
+<span class="ln"></span>
+<span class="ln">r = linprog(-c, A_ub=A[:3], b_ub=b[:3], method="highs")</span>
+<span class="ln">print(f"linprog: x = ({r.x[0]:.0f}, {r.x[1]:.0f}), z = {-r.fun:.0f}, holguras = {r.slack}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 22 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python vertices.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Cuenta cuántas de las diez combinaciones son vértices.</span></li><li><span>Cambia el 100 del armado por 120 (<code>b = [120, 80, 40, 0, 0]</code>) y vuelve a correr. ¿Cambian los vértices? ¿Y el óptimo?</span></li><li><span>Cambia <code>c</code> a <code>[30, 30]</code> y compara lo que devuelve <code>linprog</code> con los vértices de mayor <code>z</code>.</span></li></ol><p><b>Qué observar:</b> de las 10 combinaciones, 5 son vértices: (20, 60), (40, 20), (0, 80), (40, 0) y (0, 0); las rectas 3 y 4 (demanda y <span class="math">x_1 \ge 0</span>) son paralelas y no se cortan, y las otras 4 intersecciones, (0, 100), (50, 0), (40, 40) y (80, 0), caen fuera de la región. <code>linprog</code> devuelve (20, 60), 2.600 USD y las holguras (0, 0, 20), y coincide con el mayor <code>z</code> entre los vértices. Con <code>c = [30, 30]</code> los vértices (20, 60) y (0, 80) empatan en 2.400, y <code>linprog</code> devuelve uno de los dos: un solucionador entrega un vértice aunque haya infinitos óptimos.</p></div></section>
+<section><h2>Casos especiales: infactible, no acotado, óptimos múltiples y degenerado</h2><div class="prose"><p>No todo problema lineal tiene un único óptimo en un vértice. Hay cuatro situaciones especiales, todas con variantes del plan de armado.</p></div><figure class="fig fig-comparacion" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 560" style="min-width:760px" role="img" aria-label="Cuatro casos especiales con el plan de armado. Infactible: si un contrato exige al menos 50 palés de Caja Hogar y la demanda deja a lo más 40, no hay punto que cumpla todo. No acotado: si solo se escribe la demanda de Caja Hogar, x₁ menor o igual que 40, el objetivo crece sin límite al subir x₂. Óptimos múltiples: si la ganancia de cada caja es 30, la recta del objetivo es paralela al muelle y todo el lado de (0, 80) a (20, 60) vale 2.400. Degenerado: si se agrega x₁ más 2 x₂ menor o igual que 140, tres rectas se cortan en el vértice (20, 60)." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="c2d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">CUATRO CASOS ESPECIALES: CÓMO SE VE CADA UNO EN EL PLANO</text>
+<rect x="16" y="40" width="430" height="250" rx="12" class="caja"/>
+<text x="231" y="64" class="t t-b k-apl" text-anchor="middle">Infactible</text>
+<text x="231" y="278" class="t t-s t-m" text-anchor="middle">el contrato (x₁ ≥ 50) choca con la demanda (x₁ ≤ 40)</text>
+<rect x="454" y="40" width="430" height="250" rx="12" class="caja"/>
+<text x="669" y="64" class="t t-b k-fis" text-anchor="middle">No acotado</text>
+<text x="669" y="278" class="t t-s t-m" text-anchor="middle">sin armado ni muelle, x₂ sube sin tope y z con él</text>
+<rect x="16" y="300" width="430" height="250" rx="12" class="caja"/>
+<text x="231" y="324" class="t t-b k-enl" text-anchor="middle">Óptimos múltiples</text>
+<text x="231" y="538" class="t t-s t-m" text-anchor="middle">c = (30, 30): la recta de nivel coincide con el muelle</text>
+<rect x="454" y="300" width="430" height="250" rx="12" class="caja"/>
+<text x="669" y="324" class="t t-b k-tra" text-anchor="middle">Degenerado</text>
+<text x="669" y="538" class="t t-s t-m" text-anchor="middle">tres rectas por (20, 60): armado, muelle y x₁ + 2 x₂ ≤ 140</text>
+<line x1="141" y1="245" x2="301" y2="245" class="ln"/>
+<line x1="141" y1="245" x2="141" y2="85" class="ln"/>
+<rect x="141" y="85" width="80" height="160" rx="0" class="c-red" style="fill-opacity:.35;stroke:none"/>
+<rect x="241" y="85" width="60" height="160" rx="0" class="c-apl" style="fill-opacity:.35;stroke:none"/>
+<line x1="221" y1="245" x2="221" y2="85" class="ln s-red" style="stroke-width:2.2"/>
+<line x1="241" y1="245" x2="241" y2="85" class="ln s-apl" style="stroke-width:2.2"/>
+<text x="181" y="165" class="t t-s" text-anchor="middle">x₁ ≤ 40</text>
+<text x="271" y="165" class="t t-s" text-anchor="middle">x₁ ≥ 50</text>
+<text x="231" y="260" class="t t-xs t-b k-apl" text-anchor="middle">ninguna zona cumple las dos</text>
+<rect x="604" y="85" width="80" height="160" rx="0" class="c-fis" style="fill-opacity:.35;stroke:none"/>
+<line x1="604" y1="245" x2="724" y2="245" class="ln"/>
+<line x1="604" y1="245" x2="604" y2="85" class="ln"/>
+<line x1="684" y1="245" x2="684" y2="85" class="ln s-fis" style="stroke-width:2.2"/>
+<line x1="644" y1="185" x2="644" y2="95" class="ln s-apl" style="stroke-width:2.5" marker-end="url(#c2d5-m)"/>
+<text x="636" y="135" class="t t-xs t-b k-apl" text-anchor="end">z crece</text>
+<text x="690" y="185" class="t t-s" text-anchor="start">x₁ ≤ 40</text>
+<text x="644" y="225" class="t t-xs t-m" text-anchor="middle">se abre</text>
+<text x="644" y="238" class="t t-xs t-m" text-anchor="middle">hacia arriba</text>
+<polygon points="66.0,512.0 146.0,512.0 146.0,472.0 106.0,392.0 66.0,352.0" class="c-enl" style="stroke-width:2;fill-opacity:.4"/>
+<line x1="106" y1="392" x2="66" y2="352" class="ln s-apl" style="stroke-width:5"/>
+<circle cx="66" cy="512" r="4.5" class="c-red"/>
+<circle cx="146" cy="512" r="4.5" class="c-red"/>
+<circle cx="146" cy="472" r="4.5" class="c-red"/>
+<circle cx="106" cy="392" r="4.5" class="c-red"/>
+<circle cx="66" cy="352" r="4.5" class="c-red"/>
+<text x="110" y="352" class="t t-s t-b k-apl" text-anchor="start">todo este lado: z = 2.400</text>
+<text x="110" y="366" class="t t-xs t-m" text-anchor="start">(0, 80) y (20, 60) son vértices</text>
+<text x="154" y="452" class="t t-s" text-anchor="start">región factible</text>
+<polygon points="504.0,512.0 584.0,512.0 584.0,472.0 544.0,392.0 504.0,372.0" class="c-tra" style="stroke-width:2;fill-opacity:.4"/>
+<line x1="514" y1="332" x2="604" y2="512" class="ln ln-d" style="stroke-width:1.3"/>
+<line x1="504" y1="352" x2="624" y2="472" class="ln ln-d" style="stroke-width:1.3"/>
+<line x1="504" y1="372" x2="624" y2="432" class="ln ln-d" style="stroke-width:1.3"/>
+<circle cx="544" cy="392" r="7" class="c-apl" style="stroke-width:2.5"/>
+<text x="556" y="386" class="t t-s t-b k-apl" text-anchor="start">(20, 60): 3 rectas</text>
+<text x="632" y="422" class="t t-s" text-anchor="start">4 restricciones</text>
+<text x="632" y="435" class="t t-s" text-anchor="start">y 5 vértices</text>
+</svg></div><figcaption><b>Cuatro casos especiales.</b> Cuatro recuadros con el plano de (x₁, x₂). Infactible: un contrato de al menos 50 palés de Caja Hogar choca con una demanda máxima de 40, y las dos franjas no se tocan. No acotado: con solo la demanda, la región se abre hacia arriba y la flecha de <span class="math">z</span> no tiene fin. Óptimos múltiples: con ganancia 30 y 30 la recta de nivel coincide con el muelle y todo el lado entre (0, 80) y (20, 60) es óptimo. Degenerado: con la restricción x₁ + 2x₂ ≤ 140, tres rectas se cortan en (20, 60).</figcaption></figure><div class="prose"><p><b>Infactible</b> (<i>infeasible</i>). La región factible está vacía: ningún plan cumple todas las restricciones. Si un cliente firma un contrato por al menos 50 palés de Caja Hogar por semana, <span class="math">x_1 \ge 50</span>, y la demanda máxima es <span class="math">x_1 \le 40</span>, no hay plan posible. No es un fallo del algoritmo: es el modelo, o la realidad, diciendo que hay un conflicto. La respuesta útil es encontrar qué restricciones chocan (el <a href="04-dualidad-y-sensibilidad.html">capítulo 4</a> da una herramienta).</p><p><b>No acotado</b> (<i>unbounded</i>). La región se extiende sin fin en una dirección en la que el objetivo mejora: el valor óptimo es <span class="math">+\infty</span>. Si en el modelo solo queda la demanda, <span class="math">x_1 \le 40</span>, la ganancia <span class="math">40x_1 + 30x_2</span> crece sin límite al subir <span class="math">x_2</span>. En una empresa real, un modelo no acotado casi siempre quiere decir que falta una restricción (aquí, el armado y el muelle). Recuerda lo que dice el teorema fundamental: <i>si hay óptimo finito, hay un vértice óptimo</i>; un problema no acotado no tiene óptimo y el teorema no se aplica.</p><p><b>Óptimos múltiples</b> (<i>alternative optima</i>). Varios planes distintos, a veces infinitos, dan el mismo valor óptimo. Ocurre cuando la recta de nivel del objetivo es paralela a un lado de la región, y entonces ese lado entero es óptimo. Con ganancia de 30 USD por palé de cualquier caja, <span class="math">z = 30(x_1 + x_2)</span> es paralela al muelle: todo el lado de <span class="math">(0, 80)</span> a <span class="math">(20, 60)</span> da 2.400, y también <span class="math">(10, 70)</span>. Para la gerencia es una buena noticia: puede escoger entre planes igual de rentables el que prefiera por otras razones. El rango de la ganancia de Caja Hogar en que <span class="math">(20, 60)</span> sigue siendo el único óptimo, con 30 para Negocio, es de 30 a 60 USD; en el 30 exacto aparece el lado de óptimos, y por debajo el óptimo salta a <span class="math">(0, 80)</span>.</p><p><b>Degenerado</b> (<i>degenerate</i>). Un vértice con más de <span class="math">n</span> restricciones activas, o en la forma estándar, con una variable básica igual a cero. Si el área de despacho agrega la restricción <span class="math">x_1 + 2x_2 \le 140</span> (horas de despacho), la recta pasa exactamente por <span class="math">(20, 60)</span>: ahora en ese vértice hay tres restricciones activas en el plano, una de más. El óptimo sigue siendo <span class="math">(20, 60)</span> con 2.600, pero hay una holgura que vale cero sin que la restricción cambie el plan, y varias bases describen el mismo punto. La degeneración no cambia la respuesta; sí puede hacer que el símplex dé vueltas sin avanzar, un riesgo que el <a href="03-metodo-simplex.html">capítulo 3</a> resuelve con la regla de Bland.</p></div><div class="lab" id="02-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Gira la recta del objetivo y mira en qué momento el óptimo salta a otro vértice o se vuelve un segmento entero</h3></div><p class="hint">Gira la dirección del objetivo con la barra de grados. Con 36,87° el vector es (40, 30) y el óptimo es (20, 60). Pulsa «paralela al armado» (26,57°) y «paralela al muelle» (45°): en esos dos ángulos el óptimo es un lado entero; entre ellos es (20, 60), y fuera, otro vértice. Recorre los 360° y anota el rango de cada vértice. Con «minimizar» mira cómo el óptimo es el origen.</p><style>
+[id="02-lab-2"] .l22-svg{width:100%;max-width:600px;height:auto;display:block;margin:0 auto;background:var(--paper);border-radius:8px}
+[id="02-lab-2"] .l22-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="02-lab-2"] .l22-svg .m{fill:var(--muted)}
+[id="02-lab-2"] .l22-tb{width:100%;border-collapse:collapse;font:500 .84rem var(--f-display)}
+[id="02-lab-2"] .l22-tb th,[id="02-lab-2"] .l22-tb td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+[id="02-lab-2"] .l22-tb th:nth-child(2){text-align:right}
+[id="02-lab-2"] .l22-tb td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+[id="02-lab-2"] .l22-tb tr.max td{color:var(--accent);font-weight:700}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="l22-ang">Dirección del objetivo c = 50·(cos θ, sen θ), en grados</label><output id="l22-ang-o"></output><input type="range" id="l22-ang" min="0" max="360" step="0.01" value="36.87"></div>
+</div>
+<div class="btns" role="group" aria-label="Direcciones notables">
+  <button type="button" data-a="36.86989764584402">c = (40, 30): el plan</button>
+  <button type="button" data-a="0">paralela a la demanda (0°)</button>
+  <button type="button" data-a="26.56505117707799">paralela al armado (26,57°)</button>
+  <button type="button" data-a="45">paralela al muelle (45°)</button>
+  <button type="button" data-a="225">minimizar: c = −(1, 1)</button>
+</div>
+<svg class="l22-svg" id="l22-svg" viewBox="0 0 560 450" role="img" aria-label="Plano de x₁ contra x₂ con el polígono factible del plan de armado, una flecha con la dirección c del objetivo, la recta de nivel que pasa por el vértice óptimo y ese vértice marcado con un rombo. Cuando la recta es paralela a un lado, todo el lado se marca como óptimo."></svg>
+<div class="tbl"><table class="l22-tb" id="l22-tb" aria-label="Valor del objetivo en cada vértice y rango de ángulos en que cada uno es óptimo"></table></div>
+<div class="readout texto" id="l22-out" aria-live="polite"></div>
+<p class="hint">Se maximiza c·x. El vector c es el gradiente: la recta de nivel es perpendicular a él y se desplaza hacia donde apunta. Cada vértice es óptimo en un rango de ángulos (su «cono normal»); en los ángulos que separan dos rangos hay un lado entero de óptimos. Con 36,87° el vector es (40; 30), la ganancia del plan.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Provoca los casos especiales y mira qué responde HiGHS</h3></div><p>Con el mismo entorno, guarda este programa como <code>casos.py</code>. Resuelve el plan con distintas variantes y muestra el estado que informa PuLP 4 (<code>Optimal</code>, <code>Infeasible</code>, <code>Unbounded</code>). Las restricciones se pasan como funciones para escribirlas en una sola línea.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def resolver(nombre, c1, c2, restricciones):</span>
+<span class="ln">    prob = pulp.LpProblem("modelo", pulp.LpMaximize)</span>
+<span class="ln">    x1 = prob.add_variable("x1", lowBound=0)</span>
+<span class="ln">    x2 = prob.add_variable("x2", lowBound=0)</span>
+<span class="ln">    prob += c1 * x1 + c2 * x2</span>
+<span class="ln">    for r in restricciones:</span>
+<span class="ln">        prob += r(x1, x2)</span>
+<span class="ln">    res = prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">    if res.status.name == "Optimal":</span>
+<span class="ln">        print(f"{nombre}: {res.status.name}, x1 = {x1.value():.0f}, x2 = {x2.value():.0f}, z = {pulp.value(prob.objective):.0f}")</span>
+<span class="ln">    else:</span>
+<span class="ln">        print(f"{nombre}: {res.status.name}")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">base = [lambda a, b: 2 * a + b &lt;= 100, lambda a, b: a + b &lt;= 80, lambda a, b: a &lt;= 40]</span>
+<span class="ln">resolver("plan", 40, 30, base)</span>
+<span class="ln">resolver("contrato de 50 palés de Hogar", 40, 30, base + [lambda a, b: a &gt;= 50])</span>
+<span class="ln">resolver("solo la demanda", 40, 30, [lambda a, b: a &lt;= 40])</span>
+<span class="ln">resolver("ganancia 30 y 30", 30, 30, base)</span>
+<span class="ln">resolver("ganancia 30 y 31", 30, 31, base)</span>
+<span class="ln">resolver("ganancia 31 y 30", 31, 30, base)</span>
+<span class="ln">resolver("con x1 + 2 x2 &lt;= 140", 40, 30, base + [lambda a, b: a + 2 * b &lt;= 140])</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 25 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python casos.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre el programa y compara los estados con la figura de los cuatro casos.</span></li><li><span>En «ganancia 30 y 30», anota el plan que devuelve. Es uno de los vértices del lado de óptimos.</span></li><li><span>Agrega una línea con <code>resolver("muelle de 100 horas", 40, 30, [lambda a, b: 2 * a + b &lt;= 100, lambda a, b: a + b &lt;= 100, lambda a, b: a &lt;= 40])</code> y mira el vértice que da: es (0, 100) con 3.000 USD, porque con 100 horas de muelle esa restricción deja de limitar.</span></li></ol><p><b>Qué observar:</b> el plan devuelve <code>Optimal</code> con (20, 60) y 2.600; el contrato da <code>Infeasible</code>; solo la demanda da <code>Unbounded</code>. Con ganancia 30 y 30 el estado es <code>Optimal</code> y z = 2.400 en un vértice del lado (el solucionador no avisa que hay más óptimos); con 30 y 31 el óptimo salta a (0, 80), y con 31 y 30 se queda en (20, 60): el rango de 30 a 60 del texto. Con la restricción de despacho el óptimo sigue siendo (20, 60), aunque el vértice sea degenerado.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>En programación lineal basta mirar los vértices: el óptimo, si existe, está en uno de ellos. Un problema lineal se escribe en forma canónica o estándar, con <b>holguras</b> que miden lo que sobra de cada recurso. Su región factible es un <b>poliedro convexo</b>, intersección de semiplanos, cuyos vértices son los puntos con <span class="math">n</span> restricciones activas independientes, y en la forma estándar son exactamente las <b>soluciones básicas factibles</b>. Con dos variables se resuelve deslizando una recta de nivel: el plan de armado tiene óptimo <span class="math">(20, 60)</span> con 2.600 USD, donde se agotan el armado y el muelle y sobran 20 palés de demanda. El <b>teorema fundamental</b> lo garantiza: si el valor óptimo es finito, se llega a un vértice óptimo caminando por una dirección que no cambia el objetivo hasta activar una restricción nueva. Como los vértices son finitos, el problema se reduce a elegir entre ellos, y el símplex lo hace sin recorrerlos todos. Los casos especiales (infactible, no acotado, óptimos múltiples y degenerado) casi siempre cuentan algo del modelo.</p></div></section>
+<section><h2>Ejercicios</h2><div class="ejercicio" id="c02-ejr-1"><p class="enunciado-t"><b>Ejercicio 2.1</b> <span class="nivel" aria-label="Dificultad 1 de 3">★☆☆</span></p><p>Escribe en forma estándar: minimizar <span class="math">3x_1 - x_2</span> sujeto a <span class="math">x_1 + 2x_2 \ge 4</span>, <span class="math">x_1 - x_2 = 1</span>, con <span class="math">x_1 \ge 0</span> y <span class="math">x_2</span> libre.</p></div><details class="pista"><summary>Pista</summary><p>Parte <span class="math">x_2 = u - v</span>, convierte el mínimo en máximo y resta una variable de exceso.</p></details><details class="solucion"><summary>Solución</summary><p>Con <span class="math">x_2 = u - v</span>, <span class="math">u, v \ge 0</span>: <span class="math">\max\ -3x_1 + u - v</span> sujeto a <span class="math">x_1 + 2u - 2v - e = 4</span>, <span class="math">x_1 - u + v = 1</span>, con <span class="math">x_1, u, v, e \ge 0</span>. El valor óptimo del original es el negativo del de este problema.</p></details><div class="ejercicio" id="c02-ejr-2"><p class="enunciado-t"><b>Ejercicio 2.2</b> <span class="nivel" aria-label="Dificultad 2 de 3">★★☆</span></p><p>Al plan de armado se le agrega la restricción <span class="math">x_1 + 2x_2 \le 140</span> (horas de despacho). Encuentra los vértices de la nueva región, indica cuál es el óptimo con <span class="math">c = (40, 30)</span> y di por qué <span class="math">(20, 60)</span> es degenerado.</p></div><details class="pista"><summary>Pista</summary><p>La recta <span class="math">x_1 + 2x_2 = 140</span> pasa por <span class="math">(20, 60)</span> y corta el eje <span class="math">x_2</span> en <span class="math">(0, 70)</span>.</p></details><details class="solucion"><summary>Solución</summary><p>Los vértices son <span class="math">(0, 0)</span>, <span class="math">(40, 0)</span>, <span class="math">(40, 20)</span>, <span class="math">(20, 60)</span> y <span class="math">(0, 70)</span> (el punto <span class="math">(0, 80)</span> ya no cumple <span class="math">0 + 160 \le 140</span>). Las ganancias son 0, 1.600, 2.200, 2.600 y 2.100: el óptimo es <span class="math">(20, 60)</span>. Ahí están activas tres restricciones (armado, muelle y despacho) con <span class="math">n = 2</span>: una de más, por eso es degenerado.</p></details><div class="ejercicio" id="c02-ejr-3"><p class="enunciado-t"><b>Ejercicio 2.3</b> <span class="nivel" aria-label="Dificultad 2 de 3">★★☆</span></p><p>Demuestra que si <span class="math">x^{*}</span> e <span class="math">y^{*}</span> son óptimos de un problema lineal de máximo, todo punto <span class="math">\lambda x^{*} + (1-\lambda)y^{*}</span> con <span class="math">\lambda \in [0, 1]</span> también lo es.</p></div><details class="pista"><summary>Pista</summary><p>Es factible por la convexidad de la región (teorema <a class="ref" href="#c02-conv">Teorema 2.2</a>). Calcula su valor objetivo.</p></details><details class="solucion"><summary>Solución</summary><p>El punto es factible por convexidad. Su valor es <span class="math">c^{\top}(\lambda x^{*} + (1-\lambda)y^{*}) = \lambda\, c^{\top}x^{*} + (1-\lambda)\, c^{\top}y^{*} = \lambda v + (1-\lambda)v = v</span>, el valor óptimo <span class="math">v</span>. Por tanto el conjunto de óptimos es convexo; si hay dos, hay infinitos.</p></details></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué hace una variable de holgura y qué una de exceso?</summary><p>La holgura se suma a una restricción <span class="math">\le</span> y mide lo que sobra del recurso; el exceso se resta de una restricción <span class="math">\ge</span> y mide lo que se pasa del mínimo. Las dos son <span class="math">\ge 0</span>.</p></details><details><summary>¿Por qué la región factible de un problema lineal es convexa?</summary><p>Porque cada restricción define un semiespacio convexo y la región es su intersección; la intersección de conjuntos convexos es convexa.</p></details><details><summary>En el plan de armado, ¿cuál es el óptimo, cuánto vale y qué restricciones están activas?</summary><p><span class="math">(20, 60)</span> con 2.600 USD por semana; están activas el armado y el muelle (holguras 0), y sobran 20 palés de demanda.</p></details><details><summary>¿Qué dice el teorema fundamental de la programación lineal y qué hace falta para que se aplique?</summary><p>Que si el valor óptimo es finito, algún vértice de la región es óptimo. Hace falta que el problema tenga óptimo finito: no se aplica si es infactible o no acotado.</p></details><details><summary>¿Cuál es la relación entre un vértice y una solución básica factible?</summary><p>Son lo mismo: un punto de <span class="math">\{Ax = b, x \ge 0\}</span> es vértice si y solo si sus variables positivas corresponden a columnas independientes de <span class="math">A</span>, es decir, es una solución básica factible.</p></details><details><summary>¿Cuántos vértices puede tener, a lo más, un problema con <span class="math">n</span> variables y <span class="math">m</span> restricciones, y por qué no sirve enumerarlos?</summary><p>A lo más <span class="math">\binom{m+n}{n}</span>; con 50 variables y 50 restricciones es del orden de <span class="math">10^{29}</span>, imposible de recorrer. Por eso se necesita un algoritmo como el símplex.</p></details><details><summary>¿Qué pasa con el óptimo si la recta de nivel es paralela a un lado de la región?</summary><p>Todo el lado es óptimo: hay óptimos múltiples. Un solucionador devuelve uno de los vértices del lado.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el teorema de Minkowski-Weyl y cómo dice que todo politopo es la envoltura convexa de sus vértices?<small>Pista: busca «Minkowski–Weyl theorem polytope convex hull of vertices».</small></li><li>¿Qué es el lema de Farkas y qué relación tiene con la infactibilidad de un sistema de desigualdades?<small>Pista: se ve más adelante, en el <a href="04-dualidad-y-sensibilidad.html">capítulo 4</a>; para adelantarte, busca «Farkas lemma certificate of infeasibility linear inequalities».</small></li><li>¿Qué es un rayo extremo (<i>extreme ray</i>) y cómo describe la dirección en que un problema es no acotado?<small>Pista: busca «extreme rays unbounded polyhedron recession cone».</small></li><li>¿Cómo se ve un vértice degenerado en el caso de tres variables, y qué es el ciclado del símplex?<small>Pista: se ve más adelante, en el <a href="03-metodo-simplex.html">capítulo 3</a>; para adelantarte, busca «degenerate vertex cycling simplex Beale example».</small></li><li>¿Qué es el algoritmo de puntos interiores (Karmarkar, 1984) y por qué no recorre vértices?<small>Pista: se ve más adelante, en el <a href="03-metodo-simplex.html">capítulo 3</a>; para adelantarte, busca «Karmarkar interior point method polynomial time».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Linear_programming" target="_blank" rel="noopener">Wikipedia, «Linear programming» <small>las formas canónica y estándar, la dualidad y la historia, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Klee%E2%80%93Minty_cube" target="_blank" rel="noopener">Wikipedia, «Klee–Minty cube» <small>el cubo deformado del laboratorio 3, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Convex_polytope" target="_blank" rel="noopener">Wikipedia, «Convex polytope» <small>vértices, aristas y caras de un politopo convexo, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linprog.html" target="_blank" rel="noopener">Documentación de linprog de SciPy <small>la función usada en las prácticas, en inglés</small></a><a class="vid" href="https://highs.dev/" target="_blank" rel="noopener">HiGHS, el solucionador de código abierto <small>el solucionador que usan SciPy y PuLP 4, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="02-lab-1"]');
+const $=id=>raiz.querySelector('#l21-'+id);
+function fmt(x,d){d=d||0;const neg=x<-1e-12&&Math.abs(x)>=Math.pow(10,-d)/2;let s=Math.abs(x).toFixed(d);let p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (neg?'−':'')+p.join(',');}
+const OX=60,OY=410,S=3.6,LIM=110;
+function fm(x){return Math.abs(x-Math.round(x))<1e-9?fmt(x,0):fmt(x,1);}
+const X=x=>OX+S*x,Y=y=>OY-S*y;
+const A=[[2,1],[1,1],[1,0]];
+const NOM=['Armado','Muelle','Demanda de Caja Hogar'];
+function clip(poly,a,b,c){const out=[];for(let i=0;i<poly.length;i++){const P=poly[i],Q=poly[(i+1)%poly.length];const fp=a*P[0]+b*P[1]-c,fq=a*Q[0]+b*Q[1]-c;if(fp<=1e-9)out.push(P);if((fp<-1e-9&&fq>1e-9)||(fp>1e-9&&fq<-1e-9)){const t=fp/(fp-fq);out.push([P[0]+t*(Q[0]-P[0]),P[1]+t*(Q[1]-P[1])]);}}return out;}
+function region(b){
+  let p=[[0,0],[1000,0],[1000,1000],[0,1000]];
+  for(let i=0;i<3;i++)p=clip(p,A[i][0],A[i][1],b[i]);
+  const r=[];p.forEach(q=>{if(!r.some(s=>Math.hypot(s[0]-q[0],s[1]-q[1])<1e-7))r.push(q);});
+  return r;
+}
+function lee(){return [+$('b1').value,+$('b2').value,+$('b3').value];}
+function dibujar(){
+  const b=lee();
+  ['b1','b2','b3'].forEach((k,i)=>{$(k+'-o').textContent=b[i];});
+  const v=region(b);
+  let s='';
+  for(let t=0;t<=LIM;t+=20){
+    s+='<line x1="'+X(t)+'" y1="'+Y(0)+'" x2="'+X(t)+'" y2="'+Y(LIM)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+X(t)+'" y="'+(Y(0)+15)+'" text-anchor="middle" class="m" style="font-size:11px">'+t+'</text>';
+    s+='<line x1="'+X(0)+'" y1="'+Y(t)+'" x2="'+X(LIM)+'" y2="'+Y(t)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+(X(0)-6)+'" y="'+(Y(t)+4)+'" text-anchor="end" class="m" style="font-size:11px">'+t+'</text>';
+  }
+  s+='<text x="'+X(LIM)+'" y="'+(Y(0)+32)+'" text-anchor="end" class="m" style="font-size:11px">x₁: palés de Caja Hogar por semana</text><text x="'+X(LIM)+'" y="14" text-anchor="end" class="m" style="font-size:11px">x₂: Caja Negocio</text>';
+  // región recortada a la vista
+  const vis=v.map(q=>[Math.min(q[0],LIM),Math.min(q[1],LIM)]);
+  s+='<polygon points="'+vis.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')+'" style="fill:var(--c-red);fill-opacity:.3;stroke:var(--c-red);stroke-width:2.4"/>';
+  // rectas y asas
+  const col=['var(--c-fis)','var(--c-enl)','var(--c-tra)'];
+  const asas=[];
+  for(let i=0;i<3;i++){
+    const a=A[i][0],bb=A[i][1],c=b[i],pts=[];
+    if(bb!==0)[0,LIM].forEach(x=>{const y=(c-a*x)/bb;if(y>=-1e-9&&y<=LIM+1e-9)pts.push([x,y]);});
+    if(a!==0)[0,LIM].forEach(y=>{const x=(c-bb*y)/a;if(x>=-1e-9&&x<=LIM+1e-9)pts.push([x,y]);});
+    if(pts.length>=2){
+      const p=pts[0],q=pts[pts.length-1];
+      s+='<line x1="'+X(p[0])+'" y1="'+Y(p[1])+'" x2="'+X(q[0])+'" y2="'+Y(q[1])+'" style="stroke:'+col[i]+';stroke-width:2;stroke-dasharray:6 4"/>';
+      const h=i===0?[0.5*(p[0]+q[0]),0.5*(p[1]+q[1])]:(i===1?[0.5*(p[0]+q[0]),0.5*(p[1]+q[1])]:[q[0],q[1]*0.8]);
+      const hx=i===2?c:h[0],hy=i===2?(0.85*LIM):h[1];
+      asas.push([i,hx,hy]);
+    }
+  }
+  asas.forEach(h=>{
+    s+='<circle class="l21-asa" data-i="'+h[0]+'" cx="'+X(h[1])+'" cy="'+Y(h[2])+'" r="10" style="fill:'+col[h[0]]+';stroke:var(--card);stroke-width:2.5"/>';
+    s+='<text x="'+(X(h[1])+(h[0]===2?14:0))+'" y="'+(Y(h[2])+(h[0]===2?4:-14))+'" text-anchor="'+(h[0]===2?'start':'middle')+'" style="font-size:11px;font-weight:700">'+(h[0]===0?'armado':(h[0]===1?'muelle':'demanda'))+'</text>';
+  });
+  // óptimo
+  let zm=-Infinity,mejores=[];
+  v.forEach(q=>{const z=40*q[0]+30*q[1];if(z>zm+1e-7){zm=z;mejores=[q];}else if(Math.abs(z-zm)<=1e-7)mejores.push(q);});
+  const q=mejores[0];
+  const c=zm;
+  const pts=[];
+  [0,LIM].forEach(x=>{const y=(c-40*x)/30;if(y>=0&&y<=LIM)pts.push([x,y]);});
+  [0,LIM].forEach(y=>{const x=(c-30*y)/40;if(x>=0&&x<=LIM)pts.push([x,y]);});
+  if(pts.length>=2)s+='<line x1="'+X(pts[0][0])+'" y1="'+Y(pts[0][1])+'" x2="'+X(pts[pts.length-1][0])+'" y2="'+Y(pts[pts.length-1][1])+'" style="stroke:var(--c-apl);stroke-width:2.2"/>';
+  v.forEach(p=>{s+='<circle cx="'+X(Math.min(p[0],LIM))+'" cy="'+Y(Math.min(p[1],LIM))+'" r="4.5" style="fill:var(--c-red);stroke:var(--card);stroke-width:1.5"/>';});
+  const px=X(q[0]),py=Y(q[1]);
+  s+='<rect x="'+(px-7)+'" y="'+(py-7)+'" width="14" height="14" transform="rotate(45 '+px+' '+py+')" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>';
+  s+='<text x="'+(px+12)+'" y="'+(py-10)+'" style="font-size:12px;font-weight:700">('+fm(q[0])+', '+fm(q[1])+')</text>';
+  $('svg').innerHTML=s;
+  // tabla de vértices, ordenados por ángulo
+  const cx=v.reduce((a,p)=>a+p[0],0)/v.length,cy=v.reduce((a,p)=>a+p[1],0)/v.length;
+  const ord=v.slice().sort((p,r)=>Math.atan2(p[1]-cy,p[0]-cx)-Math.atan2(r[1]-cy,r[0]-cx));
+  let t='<tr><th>Vértice</th><th>x₁</th><th>x₂</th><th>Ganancia z (USD)</th></tr>';
+  ord.forEach(p=>{const z=40*p[0]+30*p[1];t+='<tr'+(Math.abs(z-zm)<1e-7?' class="max"':'')+'><td>('+fmt(p[0],1)+'; '+fmt(p[1],1)+')</td><td class="n">'+fmt(p[0],1)+'</td><td class="n">'+fmt(p[1],1)+'</td><td class="n">'+fmt(z,0)+'</td></tr>';});
+  $('tb').innerHTML=t;
+  const hol=[0,1,2].map(i=>b[i]-(A[i][0]*q[0]+A[i][1]*q[1]));
+  const act=[0,1,2].filter(i=>Math.abs(hol[i])<1e-7).map(i=>NOM[i].toLowerCase());
+  let m='La región tiene '+v.length+' vértices y el óptimo está en '+(mejores.length>1?'un lado entero; el vértice mostrado es ':'el vértice ')+'('+fm(q[0])+'; '+fm(q[1])+') con z = '+fmt(zm)+' USD por semana. ';
+  m+='Holguras: armado '+fm(hol[0])+' h, muelle '+fm(hol[1])+' h, demanda '+fm(hol[2])+' palés. ';
+  m+='Restricciones activas en el óptimo: '+(act.length?act.join(' y '):'ninguna')+'. ';
+  if(act.length<3&&hol.some(h=>h>1e-7)){const so=[0,1,2].filter(i=>hol[i]>1e-7).map(i=>NOM[i].toLowerCase());m+='Sobra margen en '+so.join(' y ')+': aumentar ese recurso no sube la ganancia.';}
+  if(act.length===3)m+='Tres rectas se cruzan en el óptimo: el vértice es degenerado.';
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+['b1','b2','b3'].forEach(k=>{$(k).addEventListener('input',dibujar);});
+// arrastre de las asas
+let asa=null;
+$('svg').addEventListener('pointerdown',e=>{const t=e.target;if(t.classList&&t.classList.contains('l21-asa')){asa=+t.getAttribute('data-i');t.setPointerCapture&&t.setPointerCapture(e.pointerId);}});
+window.addEventListener('pointermove',e=>{
+  if(asa===null)return;
+  const r=$('svg').getBoundingClientRect();
+  const x=((e.clientX-r.left)*560/r.width-OX)/S,y=(OY-(e.clientY-r.top)*450/r.height)/S;
+  const k=['b1','b2','b3'][asa],a=A[asa];
+  let val=a[0]*x+a[1]*y;
+  if(asa===2)val=x;
+  const el=$(k);val=Math.round(Math.max(+el.min,Math.min(+el.max,val)));
+  el.value=val;dibujar();
+});
+window.addEventListener('pointerup',()=>{asa=null;});
+dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="02-lab-3"]');
+const $=id=>raiz.querySelector('#l23-'+id);
+function fmt(x,d){d=d||0;const neg=x<-1e-12&&Math.abs(x)>=Math.pow(10,-d)/2;let s=Math.abs(x).toFixed(d);let p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (neg?'−':'')+p.join(',');}
+const VAR=['x₁','x₂','x₃','s₁','s₂','s₃'];
+// cada variable como forma afín de (x1,x2,x3): [a,b,c,d] = a x1 + b x2 + c x3 + d
+const F=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[-1,0,0,5],[-4,-1,0,25],[-8,-4,-1,125]];
+function det3(m){return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);}
+const SOL=[];
+(function(){
+  for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)for(let c=b+1;c<6;c++){
+    const M=[F[a].slice(0,3),F[b].slice(0,3),F[c].slice(0,3)];
+    const r=[-F[a][3],-F[b][3],-F[c][3]];
+    const D=det3(M);
+    if(Math.abs(D)<1e-9)continue;
+    const x=[0,1,2].map(j=>{const N=M.map((fila,i)=>fila.map((v,k)=>k===j?r[i]:v));return det3(N)/D;});
+    const todas=F.map(f=>f[0]*x[0]+f[1]*x[1]+f[2]*x[2]+f[3]);
+    const fact=todas.every(v=>v>=-1e-9);
+    SOL.push({ceros:[a,b,c],x:x,v:todas,fact:fact,z:4*x[0]+2*x[1]+x[2]});
+  }
+})();
+const FAC=SOL.filter(s=>s.fact).sort((p,q)=>p.z-q.z);
+const INF=SOL.filter(s=>!s.fact);
+FAC.forEach((s,i)=>{s.n=i+1;});
+const ARI=[];
+for(let i=0;i<FAC.length;i++)for(let j=i+1;j<FAC.length;j++){
+  const comun=FAC[i].ceros.filter(k=>FAC[j].ceros.indexOf(k)>=0).length;
+  if(comun>=2)ARI.push([i,j]);
+}
+let sel=0,verInf=false,selInf=-1;
+function proy(x,az,el){
+  const u=[x[0]/5-.5,x[1]/25-.5,x[2]/125-.5];
+  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+  const X=u[0]*ca-u[1]*sa,D=u[0]*sa+u[1]*ca;
+  return [280+190*X,215-190*(u[2]*ce-D*se)*1.0,D];
+}
+function dibujar(){
+  const az=+$('az').value*Math.PI/180,el=+$('el').value*Math.PI/180;
+  $('az-o').textContent=$('az').value+'°';$('el-o').textContent=$('el').value+'°';
+  let s='';
+  // ejes desde el origen
+  const o=proy([0,0,0],az,el);
+  [[[5,0,0],'x₁'],[[0,25,0],'x₂'],[[0,0,125],'x₃']].forEach(a=>{
+    const q=proy(a[0],az,el);
+    const dx=q[0]-o[0],dy=q[1]-o[1],L=Math.hypot(dx,dy)||1;
+    s+='<line x1="'+o[0]+'" y1="'+o[1]+'" x2="'+(q[0]+dx/L*26)+'" y2="'+(q[1]+dy/L*26)+'" style="stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 4"/><text x="'+(q[0]+dx/L*38)+'" y="'+(q[1]+dy/L*38+4)+'" text-anchor="middle" class="m" style="font-size:12px;font-weight:700">'+a[1]+'</text>';
+  });
+  const P=FAC.map(f=>proy(f.x,az,el));
+  ARI.forEach(e=>{
+    const a=P[e[0]],b=P[e[1]];
+    const act=sel===e[0]||sel===e[1];
+    s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" style="stroke:'+(act&&selInf<0?'var(--c-apl)':'var(--c-red)')+';stroke-width:'+(act&&selInf<0?3:1.8)+'"/>';
+  });
+  FAC.forEach((f,i)=>{
+    const p=P[i],es=(i===sel&&selInf<0),opt=i===FAC.length-1;
+    s+='<g class="l23-v" data-k="'+i+'" tabindex="0" role="button" aria-label="Vértice v'+f.n+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(es?11:8)+'" style="fill:'+(es?'var(--c-apl)':(opt?'var(--good)':'var(--c-red)'))+';stroke:var(--card);stroke-width:2"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--card)">'+f.n+'</text></g>';
+  });
+  $('svg').innerHTML=s;
+  // tabla
+  let t='<tr><th>Solución básica</th><th>x₁</th><th>x₂</th><th>x₃</th><th>s₁</th><th>s₂</th><th>s₃</th><th>z</th></tr>';
+  function fila(f,k,inf){
+    const sel_=(!inf&&k===sel&&selInf<0)||(inf&&k===selInf);
+    let r='<tr data-'+(inf?'i':'k')+'="'+k+'" class="'+(sel_?'sel ':'')+(inf?'inf':'')+'" tabindex="0"><td>'+(inf?'infactible':'v'+f.n+(k===FAC.length-1?' (óptimo)':''))+'</td>';
+    f.v.forEach((v,j)=>{r+='<td'+(f.ceros.indexOf(j)>=0?' class="cero"':'')+'>'+fmt(Math.abs(v)<1e-9?0:v,Math.abs(v-Math.round(v))<1e-9?0:2)+'</td>';});
+    return r+'<td>'+fmt(f.z,Math.abs(f.z-Math.round(f.z))<1e-9?0:2)+'</td></tr>';
+  }
+  FAC.forEach((f,k)=>{t+=fila(f,k,false);});
+  if(verInf)INF.forEach((f,k)=>{t+=fila(f,k,true);});
+  $('tb').innerHTML=t;
+  // lectura
+  let m;
+  if(selInf>=0){
+    const f=INF[selInf],neg=f.v.map((v,j)=>[v,j]).filter(a=>a[0]<-1e-9).map(a=>VAR[a[1]]+' = '+fmt(a[0],2));
+    m='Solución básica infactible: con '+f.ceros.map(j=>VAR[j]).join(', ')+' en cero (las no básicas) las otras tres salen de resolver el sistema, y '+neg.join(' y ')+' queda negativa. El punto ('+fmt(f.x[0],2)+'; '+fmt(f.x[1],2)+'; '+fmt(f.x[2],2)+') está fuera del poliedro: es el corte de tres caras prolongadas más allá de sus aristas. No es un vértice y no se dibuja.';
+  }else{
+    const f=FAC[sel];
+    const ve=ARI.filter(e=>e[0]===sel||e[1]===sel).map(e=>'v'+FAC[e[0]===sel?e[1]:e[0]].n);
+    const bas=[0,1,2,3,4,5].filter(j=>f.ceros.indexOf(j)<0);
+    m='Vértice v'+f.n+' = ('+fmt(f.x[0])+'; '+fmt(f.x[1])+'; '+fmt(f.x[2])+'), z = '+fmt(f.z)+'. Su solución básica pone en cero '+f.ceros.map(j=>VAR[j]).join(', ')+' (las tres caras que se cruzan ahí) y las básicas valen '+bas.map(j=>VAR[j]+' = '+fmt(f.v[j])).join(', ')+'. Tiene 3 aristas, hacia '+ve.join(', ')+'. ';
+    if(sel===FAC.length-1)m+='Es el óptimo: 125. El camino v1 → v8 recorre los 8 vértices, el peor caso del símplex con la regla de Dantzig.';
+    else m+='Se puede subir el objetivo moviéndose a un vecino con z mayor: '+ve.filter(n=>FAC[+n.slice(1)-1].z>f.z).join(', ')+'.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+['az','el'].forEach(k=>$(k).addEventListener('input',dibujar));
+$('sig').addEventListener('click',()=>{selInf=-1;sel=(sel+1)%FAC.length;dibujar();});
+$('ant').addEventListener('click',()=>{selInf=-1;sel=(sel+FAC.length-1)%FAC.length;dibujar();});
+$('inf').addEventListener('click',()=>{verInf=!verInf;$('inf').setAttribute('aria-pressed',verInf);if(!verInf)selInf=-1;dibujar();});
+function elegir(e){
+  const g=e.target.closest('[data-k],[data-i]');
+  if(!g)return;
+  if(g.hasAttribute('data-k')){sel=+g.getAttribute('data-k');selInf=-1;}else{selInf=+g.getAttribute('data-i');}
+  dibujar();
+}
+raiz.addEventListener('click',elegir);
+raiz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(e.target.closest('[data-k],[data-i]')){e.preventDefault();elegir(e);}}});
+dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="02-lab-2"]');
+const $=id=>raiz.querySelector('#l22-'+id);
+function fmt(x,d){d=d||0;const neg=x<-1e-12&&Math.abs(x)>=Math.pow(10,-d)/2;let s=Math.abs(x).toFixed(d);let p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (neg?'−':'')+p.join(',');}
+const OX=60,OY=410,S=3.6,LIM=110;
+const X=x=>OX+S*x,Y=y=>OY-S*y;
+const V=[[0,0],[40,0],[40,20],[20,60],[0,80]];
+// rangos de ángulos (en grados, de 0 a 360) en que cada vértice es el único óptimo
+const RANGO=[[180,270],[270,360],[0,26.565],[26.565,45],[45,180]];
+let ang=36.86989764584402;
+function dibujar(){
+  const th=ang*Math.PI/180;
+  const c1=50*Math.cos(th),c2=50*Math.sin(th);
+  $('ang-o').textContent=fmt(ang,2)+'°';
+  const val=V.map(p=>c1*p[0]+c2*p[1]);
+  const zm=Math.max.apply(null,val);
+  const idx=[];val.forEach((z,i)=>{if(Math.abs(z-zm)<1e-7)idx.push(i);});
+  let s='';
+  for(let t=0;t<=LIM;t+=20){
+    s+='<line x1="'+X(t)+'" y1="'+Y(0)+'" x2="'+X(t)+'" y2="'+Y(LIM)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+X(t)+'" y="'+(Y(0)+15)+'" text-anchor="middle" class="m" style="font-size:11px">'+t+'</text>';
+    s+='<line x1="'+X(0)+'" y1="'+Y(t)+'" x2="'+X(LIM)+'" y2="'+Y(t)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+(X(0)-6)+'" y="'+(Y(t)+4)+'" text-anchor="end" class="m" style="font-size:11px">'+t+'</text>';
+  }
+  s+='<text x="'+X(LIM)+'" y="'+(Y(0)+32)+'" text-anchor="end" class="m" style="font-size:11px">x₁: palés de Caja Hogar por semana</text><text x="'+X(LIM)+'" y="14" text-anchor="end" class="m" style="font-size:11px">x₂: Caja Negocio</text>';
+  s+='<polygon points="'+V.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')+'" style="fill:var(--c-red);fill-opacity:.3;stroke:var(--c-red);stroke-width:2.4"/>';
+  // recta de nivel por el óptimo
+  const pts=[];
+  if(Math.abs(c2)>1e-9)[0,LIM].forEach(x=>{const y=(zm-c1*x)/c2;if(y>=-1e-9&&y<=LIM+1e-9)pts.push([x,y]);});
+  if(Math.abs(c1)>1e-9)[0,LIM].forEach(y=>{const x=(zm-c2*y)/c1;if(x>=-1e-9&&x<=LIM+1e-9)pts.push([x,y]);});
+  if(pts.length>=2)s+='<line x1="'+X(pts[0][0])+'" y1="'+Y(pts[0][1])+'" x2="'+X(pts[pts.length-1][0])+'" y2="'+Y(pts[pts.length-1][1])+'" style="stroke:var(--c-apl);stroke-width:2.4;stroke-dasharray:6 4"/>';
+  if(idx.length>1)s+='<line x1="'+X(V[idx[0]][0])+'" y1="'+Y(V[idx[0]][1])+'" x2="'+X(V[idx[1]][0])+'" y2="'+Y(V[idx[1]][1])+'" style="stroke:var(--c-apl);stroke-width:7;stroke-linecap:round;opacity:.85"/>';
+  V.forEach(p=>{s+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4.5" style="fill:var(--c-red);stroke:var(--card);stroke-width:1.5"/>';});
+  idx.forEach(i=>{const px=X(V[i][0]),py=Y(V[i][1]);s+='<rect x="'+(px-7)+'" y="'+(py-7)+'" width="14" height="14" transform="rotate(45 '+px+' '+py+')" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>';});
+  // flecha del gradiente, desde (75, 20)
+  const ox=X(75),oy=Y(20),L=60;
+  s+='<line x1="'+ox+'" y1="'+oy+'" x2="'+(ox+L*Math.cos(th))+'" y2="'+(oy-L*Math.sin(th))+'" style="stroke:var(--accent);stroke-width:3"/>';
+  s+='<circle cx="'+(ox+L*Math.cos(th))+'" cy="'+(oy-L*Math.sin(th))+'" r="5" style="fill:var(--accent)"/>';
+  s+='<text x="'+X(LIM)+'" y="'+(Y(LIM)+18)+'" text-anchor="end" style="font-size:12px;font-weight:700;fill:var(--accent)">flecha azul: c = ('+fmt(c1,1)+'; '+fmt(c2,1)+')</text>';
+  $('svg').innerHTML=s;
+  // tabla
+  let t='<tr><th>Vértice</th><th>c·x en el vértice</th><th>Es el único óptimo si θ está entre</th></tr>';
+  V.forEach((p,i)=>{
+    const r=RANGO[i];
+    t+='<tr'+(idx.indexOf(i)>=0?' class="max"':'')+'><td>('+p[0]+'; '+p[1]+')</td><td class="n">'+fmt(val[i],2)+'</td><td>'+fmt(r[0],2)+'° y '+fmt(r[1],2)+'°</td></tr>';
+  });
+  $('tb').innerHTML=t;
+  let m;
+  if(idx.length>1){
+    const a=V[idx[0]],b=V[idx[1]];
+    m='La recta de nivel es paralela al lado que une ('+a[0]+'; '+a[1]+') y ('+b[0]+'; '+b[1]+'): todo el lado es óptimo, con c·x = '+fmt(zm,2)+'. Hay infinitos óptimos y dos vértices entre ellos; el símplex termina en uno de los dos.';
+  }else{
+    const i=idx[0],p=V[i],r=RANGO[i];
+    m='El óptimo es el vértice ('+p[0]+'; '+p[1]+') con c·x = '+fmt(zm,2)+'. Seguirá siendo el óptimo mientras θ esté entre '+fmt(r[0],2)+'° y '+fmt(r[1],2)+'°; fuera de ese rango, el óptimo salta a un vértice vecino.';
+    if(Math.abs(ang-36.86989764584402)<0.0005)m='Con c = (40; 30) el óptimo es (20; 60) con z = 2.600 USD. Seguirá siéndolo mientras θ esté entre 26,57° y 45°, que equivale a que la ganancia de Caja Hogar (con la de Negocio en 30) esté entre 30 y 60 USD por palé.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+$('ang').addEventListener('input',()=>{ang=+$('ang').value;dibujar();});
+raiz.querySelectorAll('[data-a]').forEach(b=>{b.addEventListener('click',()=>{ang=+b.getAttribute('data-a');$('ang').value=ang;dibujar();});});
+dibujar();
+})();
+</script>
+</body>
+</html>

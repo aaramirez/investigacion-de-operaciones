@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modelar decisiones · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="modelar-decisiones">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 14</span><h1>Modelar decisiones: variables, objetivo y restricciones</h1><p class="lede">Cuántos palés de cada caja se arman esta semana, cuántas personas cargan camiones a las diez de la mañana, qué almacén conviene abrir: son decisiones que casi siempre se toman a ojo, con la experiencia de quien lleva años en la bodega. La investigación de operaciones las escribe como un modelo matemático: unas variables que se pueden elegir, un objetivo que se quiere lograr y unas restricciones que la realidad no deja romper. Este capítulo enseña a escribir ese modelo con unidades claras, presenta la distribuidora que acompaña todo el curso y avisa de los errores que casi todos cometen la primera vez.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Qué es la investigación de operaciones: de la logística de la Segunda Guerra Mundial a las aerolíneas y las cadenas de suministro</h2><div class="analogia"><b>Imagínalo así</b><p>Imagina a la persona que coordina el despacho de una bodega. Sabe de memoria qué camión sale primero, qué tienda se queja si se retrasa y cuánto tarda cargar un palé. Decide bien, casi siempre. Pero un día la bodega crece, hay tres almacenes en vez de uno, y ya no cabe en la cabeza de nadie cuál de las miles de combinaciones posibles es la mejor. La <b>investigación de operaciones</b> es el oficio de convertir esa experiencia en un modelo escrito que un computador pueda explorar por completo.</p></div><div class="prose"><p>La <b>investigación de operaciones</b> (<i>operations research</i>, y en el Reino Unido <i>operational research</i>; en este capítulo, IO) es la disciplina que usa modelos matemáticos y algoritmos para tomar mejores decisiones en organizaciones: qué producir, cómo repartir, cuántos recursos asignar, cuándo reponer. Es la parte de las matemáticas aplicadas que responde a «¿qué debo hacer?», y no solo a «¿qué va a pasar?».</p><p>Su origen es la guerra. En 1937, en la estación de investigación de Bawdsey, en el Reino Unido, un grupo estudió cómo sacar el mejor partido de la red de radares de alerta temprana <i>Chain Home</i>; de ahí viene el nombre <i>operational research</i>, la investigación sobre las operaciones y no sobre los aparatos. Durante la Segunda Guerra Mundial, equipos como el de Patrick Blackett (el «circo» de Blackett) estudiaron la protección de los convoyes de barcos, la cobertura de las patrullas aéreas y el uso de los recursos escasos. En Estados Unidos y Canadá se formaron grupos parecidos, y al terminar la guerra sus integrantes llevaron el método a la industria.</p><p>Dos fechas completan el cuadro de la <b>programación lineal</b> (<i>linear programming</i>, LP), la rama de la optimización cuyas fórmulas son todas rectas, que ocupa la primera parte del curso. En 1939 el matemático soviético Leonid Kantorovich formuló un problema de producción de una fábrica de contrachapado como un <b>programa lineal</b> (<i>linear program</i>, el modelo concreto que se resuelve); compartiría en 1975 el premio Nobel de Economía con Tjalling Koopmans por sus trabajos sobre la asignación óptima de recursos. En 1947, George Dantzig, que planificaba recursos para la fuerza aérea de Estados Unidos, inventó el <b>método símplex</b> (<i>simplex method</i>), el algoritmo que resuelve esos programas y que este curso recorre pivote a pivote en el <a href="03-metodo-simplex.html">capítulo 3</a>. Más tarde llegaron los computadores, y con ellos los <b>solucionadores</b> (<i>solvers</i>, programas que resuelven el modelo) que hoy resuelven en segundos lo que antes tomaba semanas.</p><p>Hoy la IO está donde hay recursos escasos y decisiones que se repiten. Las aerolíneas deciden qué tipo de avión vuela cada ruta y qué tripulación lo acompaña; las cadenas de suministro, dónde ubicar almacenes y cuánto mantener en cada uno; las empresas de reparto, qué ruta hace cada camión; los hospitales, los turnos de enfermería; las compañías eléctricas, qué centrales encender cada hora. Una de las primeras aplicaciones civiles, además, fue un problema doméstico: el de la dieta. En 1945 el economista George Stigler buscó a mano la comida más barata que cubriera los nutrientes de una persona, entre 77 alimentos: encontró una dieta de 39,93 dólares al año (a precios de 1939). En 1947 un equipo de la Oficina Nacional de Normas de Estados Unidos la resolvió con el símplex, con una solución de 39,69. La diferencia es de 24 centavos, pero la idea importa: lo que un experto razonable encuentra por intuición no suele ser el óptimo.</p></div></section>
+<section><h2>Las tres piezas de un modelo: variables de decisión, función objetivo y restricciones</h2><div class="analogia"><b>Imagínalo así</b><p>Una receta de cocina es un modelo en pequeño. Tiene ingredientes cuyas cantidades puedes elegir (la cantidad de harina, la de azúcar), un propósito (el pastel más rico, o el más barato) y límites (el horno solo recibe dos moldes y en la despensa quedan tres huevos). Cambia el propósito y cambia la receta; cambia un límite y quizá ya no se puede cocinar. Un modelo de IO tiene exactamente esas tres piezas.</p></div><div class="prose"><p>Un <b>modelo de optimización</b> (<i>optimization model</i>) tiene tres piezas:</p><ul><li>Las <b>variables de decisión</b> (<i>decision variables</i>): las cantidades que quien decide puede elegir. Son las incógnitas. Por ejemplo, los palés de cada producto que se arman en la semana.</li><li>La <b>función objetivo</b> (<i>objective function</i>): una fórmula con las variables que mide qué tan buena es una decisión y que se quiere <b>maximizar</b> (una ganancia) o <b>minimizar</b> (un costo, un tiempo).</li><li>Las <b>restricciones</b> (<i>constraints</i>): igualdades y desigualdades con las variables que dicen qué decisiones son posibles: capacidades de las máquinas, horas de personal, demanda que atender, inventarios que no pueden ser negativos.</li></ul><p>Todo lo demás son <b>parámetros</b> (<i>parameters</i>) o datos: números que el modelo recibe y no decide, como la ganancia por palé o las horas que dura armar uno. Una decisión que cumple todas las restricciones es una <b>solución factible</b> (<i>feasible solution</i>); el conjunto de todas ellas es la <b>región factible</b> (<i>feasible region</i>); y la factible con mejor valor del objetivo es la <b>solución óptima</b> (<i>optimal solution</i>). Resolver un modelo es encontrar esa solución, o demostrar que no existe.</p><p>La regla de oro de la escritura es una: <b>cada símbolo lleva su unidad</b>. «x₁ es la cantidad de Caja Hogar» no basta; «x₁ son los palés de Caja Hogar que se arman por semana» sí. Con la unidad escrita se descubren los errores antes de calcular nada: si una restricción suma horas con palés, algo está mal.</p><p>Modelar no es un acto, es un ciclo: se entiende el problema, se escribe el modelo, se resuelve, se mira la respuesta contra la realidad y, casi siempre, se corrige. La figura muestra el ciclo.</p></div><figure class="fig fig-flujo" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 880 330" style="min-width:760px" role="img" aria-label="El ciclo de modelar una decisión, en cinco pasos de izquierda a derecha: el problema (cuántos palés de Caja Hogar y de Caja Negocio armar esta semana), el modelo (variables, objetivo y restricciones), la solución (20 palés de Hogar y 60 de Negocio, 2.600 USD), la validación (¿tiene sentido y cabe en la realidad?) y la decisión que se implanta. Una flecha de regreso va de la validación al modelo cuando la respuesta no tiene sentido: se corrigen unidades, datos o supuestos y se vuelve a resolver." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="c1d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="c1d1-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">MODELAR ES UN CICLO: SE RESUELVE, SE MIRA LA RESPUESTA Y SE CORRIGE EL MODELO</text>
+<rect x="24" y="60" width="152" height="120" rx="12" class="c-tra"/>
+<text x="100" y="86" class="t t-b" text-anchor="middle">1 El problema</text>
+<text x="100" y="104" class="t t-s t-m" text-anchor="middle">la realidad</text>
+<text x="100" y="130" class="t t-s" text-anchor="middle">¿Cuántos palés de cada</text>
+<text x="100" y="146" class="t t-s" text-anchor="middle">caja armamos esta</text>
+<text x="100" y="162" class="t t-s" text-anchor="middle">semana?</text>
+<rect x="196" y="60" width="152" height="120" rx="12" class="c-red"/>
+<text x="272" y="86" class="t t-b" text-anchor="middle">2 El modelo</text>
+<text x="272" y="104" class="t t-s t-m" text-anchor="middle">se escribe</text>
+<text x="272" y="130" class="t t-s" text-anchor="middle">variables, objetivo y</text>
+<text x="272" y="146" class="t t-s" text-anchor="middle">restricciones con</text>
+<text x="272" y="162" class="t t-s" text-anchor="middle">unidades</text>
+<rect x="368" y="60" width="152" height="120" rx="12" class="c-enl"/>
+<text x="444" y="86" class="t t-b" text-anchor="middle">3 La solución</text>
+<text x="444" y="104" class="t t-s t-m" text-anchor="middle">se calcula</text>
+<text x="444" y="130" class="t t-s" text-anchor="middle">x₁ = 20, x₂ = 60; z =</text>
+<text x="444" y="146" class="t t-s" text-anchor="middle">2.600 USD</text>
+<rect x="540" y="60" width="152" height="120" rx="12" class="c-fis"/>
+<text x="616" y="86" class="t t-b" text-anchor="middle">4 La validación</text>
+<text x="616" y="104" class="t t-s t-m" text-anchor="middle">se contrasta</text>
+<text x="616" y="130" class="t t-s" text-anchor="middle">¿cabe en el muelle?</text>
+<text x="616" y="146" class="t t-s" text-anchor="middle">¿lo haría la gerencia?</text>
+<rect x="712" y="60" width="152" height="120" rx="12" class="c-apl"/>
+<text x="788" y="86" class="t t-b" text-anchor="middle">5 La decisión</text>
+<text x="788" y="104" class="t t-s t-m" text-anchor="middle">se implanta</text>
+<text x="788" y="130" class="t t-s" text-anchor="middle">el plan de armado de</text>
+<text x="788" y="146" class="t t-s" text-anchor="middle">la semana</text>
+<line x1="176" y1="120" x2="194" y2="120" class="ln" style="stroke-width:2" marker-end="url(#c1d1-m)"/>
+<line x1="348" y1="120" x2="366" y2="120" class="ln" style="stroke-width:2" marker-end="url(#c1d1-m)"/>
+<line x1="520" y1="120" x2="538" y2="120" class="ln" style="stroke-width:2" marker-end="url(#c1d1-m)"/>
+<line x1="692" y1="120" x2="710" y2="120" class="ln" style="stroke-width:2" marker-end="url(#c1d1-m)"/>
+<path d="M616 182 L616 236 L272 236 L272 184" class="ln ln-d s-apl" style="stroke-width:2" marker-end="url(#c1d1-r)"/>
+<text x="444" y="228" class="t t-s t-b k-apl" text-anchor="middle">no tiene sentido: revisa unidades, datos y supuestos</text>
+<text x="24" y="280" class="t t-s" text-anchor="start">Los pasos 2 y 3 son los que hacen los capítulos 2 a 4. Este capítulo se dedica al paso 2 y a los errores que se descubren en el paso 4.</text>
+<text x="24" y="300" class="t t-s t-m" text-anchor="start">En la práctica, un modelo se pasa muchas veces por el lazo antes de que alguien lo use: la primera versión casi nunca es la buena.</text>
+</svg></div><figcaption><b>El ciclo de modelar.</b> De izquierda a derecha, cinco cajas: el problema (¿cuántos palés de cada caja armamos esta semana?), el modelo (variables, objetivo y restricciones con unidades), la solución (20 palés de Caja Hogar y 60 de Caja Negocio, 2.600 USD), la validación (¿cabe en el muelle?, ¿lo aprobaría la gerencia?) y la decisión que se implanta. Una flecha punteada regresa de la validación al modelo: cuando la respuesta no tiene sentido, se revisan unidades, datos y supuestos y se vuelve a resolver.</figcaption></figure><div class="prose"><p>El paso 4 es el que más se olvida. Un solucionador devuelve siempre una respuesta, correcta para el modelo que se le dio; si el modelo no describe la realidad, la respuesta tampoco. Por eso este capítulo termina con los errores típicos.</p></div></section>
+<section><h2>La distribuidora: almacenes, camiones, tiendas y un muelle de carga</h2><div class="prose"><p>El curso entero trabaja con una empresa, la <b>Distribuidora Ejemplo</b>, mayorista de abarrotes, bebidas y limpieza de Ciudad Ejemplo, la misma ciudad de ocho barrios y catorce avenidas de <a href="https://aaramirez.github.io/matematicas-discretas/08-grafos.html" target="_blank" rel="noopener">Matemáticas discretas</a>. Su unidad de carga es el <b>palé</b> (<i>pallet</i>, la plataforma de madera sobre la que se apilan las cajas). Esta es su operación:</p><ul><li><b>Tres almacenes:</b> Puerto (60 palés por día), La Vega (50) y Bellavista (40): 150 palés por día en total.</li><li><b>Veinte tiendas clientas</b>, tiendas de barrio repartidas en los ocho barrios, con su demanda diaria:</li></ul><div class="tbl"><table><thead><tr><th>Barrio</th><th>Tiendas</th><th>Demanda (palés/día)</th></tr></thead><tbody><tr><td>Centro</td><td>4 (C1 a C4)</td><td>30</td></tr><tr><td>Puerto</td><td>2 (P1, P2)</td><td>14</td></tr><tr><td>Mirador</td><td>3 (M1 a M3)</td><td>21</td></tr><tr><td>La Vega</td><td>2 (V1, V2)</td><td>14</td></tr><tr><td>El Prado</td><td>3 (D1 a D3)</td><td>21</td></tr><tr><td>San Rafael</td><td>2 (R1, R2)</td><td>14</td></tr><tr><td>Los Cedros</td><td>2 (E1, E2)</td><td>18</td></tr><tr><td>Bellavista</td><td>2 (B1, B2)</td><td>18</td></tr><tr><td><b>Total</b></td><td><b>20</b></td><td><b>150</b></td></tr></tbody></table></div><ul><li><b>Transporte:</b> cuesta 2 USD por palé y por kilómetro de la ruta más corta por las avenidas.</li><li><b>Flota:</b> camiones grandes, que llevan 8 palés por viaje, y pequeños, de 5.</li><li><b>El muelle de carga</b> del almacén de Puerto, donde cuadrillas cargan los camiones.</li><li><b>Dos productos armados en el almacén de Puerto:</b> la <b>Caja Hogar</b> y la <b>Caja Negocio</b>, cajas surtidas que se arman y se despachan en palés.</li></ul></div><figure class="fig fig-mapa" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 590" style="min-width:760px" role="img" aria-label="Mapa de Ciudad Ejemplo con la distribuidora. Ocho barrios unidos por catorce avenidas con su largo en kilómetros. Tres barrios tienen almacén: Puerto con 60 palés por día, La Vega con 50 y Bellavista con 40, que suman 150. Cada barrio muestra sus tiendas clientas y su demanda diaria en palés: Centro 4 tiendas y 30 palés; Puerto 2 y 14; Mirador 3 y 21; La Vega 2 y 14; El Prado 3 y 21; San Rafael 2 y 14; Los Cedros 2 y 18; Bellavista 2 y 18; en total 20 tiendas y 150 palés al día." xmlns="http://www.w3.org/2000/svg">
+<defs></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">LA DISTRIBUIDORA EN CIUDAD EJEMPLO: TRES ALMACENES, OCHO BARRIOS, VEINTE TIENDAS</text>
+<line x1="189.5" y1="326.5" x2="143.5" y2="142.5" class="ln" style="stroke-width:2"/>
+<line x1="189.5" y1="326.5" x2="373.5" y2="211.5" class="ln" style="stroke-width:2"/>
+<line x1="189.5" y1="326.5" x2="373.5" y2="395.5" class="ln" style="stroke-width:2"/>
+<line x1="189.5" y1="326.5" x2="235.5" y2="510.5" class="ln" style="stroke-width:2"/>
+<line x1="143.5" y1="142.5" x2="373.5" y2="211.5" class="ln" style="stroke-width:2"/>
+<line x1="143.5" y1="142.5" x2="741.5" y2="142.5" class="ln" style="stroke-width:2"/>
+<line x1="373.5" y1="211.5" x2="373.5" y2="395.5" class="ln" style="stroke-width:2"/>
+<line x1="373.5" y1="395.5" x2="235.5" y2="510.5" class="ln" style="stroke-width:2"/>
+<line x1="373.5" y1="395.5" x2="580.5" y2="303.5" class="ln" style="stroke-width:2"/>
+<line x1="235.5" y1="510.5" x2="603.5" y2="510.5" class="ln" style="stroke-width:2"/>
+<line x1="580.5" y1="303.5" x2="603.5" y2="510.5" class="ln" style="stroke-width:2"/>
+<line x1="580.5" y1="303.5" x2="741.5" y2="142.5" class="ln" style="stroke-width:2"/>
+<line x1="603.5" y1="510.5" x2="741.5" y2="142.5" class="ln" style="stroke-width:2"/>
+<line x1="373.5" y1="211.5" x2="580.5" y2="303.5" class="ln" style="stroke-width:2"/>
+<rect x="147.5" y="224.5" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="166.5" y="238.5" class="t t-s t-m" text-anchor="middle">3 km</text>
+<rect x="253.3" y="264.75" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="272.3" y="278.75" class="t t-s t-m" text-anchor="middle">2 km</text>
+<rect x="262.5" y="351" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="281.5" y="365" class="t t-s t-m" text-anchor="middle">4 km</text>
+<rect x="193.5" y="408.5" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="212.5" y="422.5" class="t t-s t-m" text-anchor="middle">5 km</text>
+<rect x="239.5" y="167" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="258.5" y="181" class="t t-s t-m" text-anchor="middle">4 km</text>
+<rect x="423.5" y="132.5" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="442.5" y="146.5" class="t t-s t-m" text-anchor="middle">6 km</text>
+<rect x="354.5" y="293.5" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="373.5" y="307.5" class="t t-s t-m" text-anchor="middle">3 km</text>
+<rect x="285.5" y="443" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="304.5" y="457" class="t t-s t-m" text-anchor="middle">2 km</text>
+<rect x="458" y="339.5" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="477" y="353.5" class="t t-s t-m" text-anchor="middle">4 km</text>
+<rect x="400.5" y="500.5" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="419.5" y="514.5" class="t t-s t-m" text-anchor="middle">3 km</text>
+<rect x="573" y="397" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="592" y="411" class="t t-s t-m" text-anchor="middle">5 km</text>
+<rect x="642" y="213" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="661" y="227" class="t t-s t-m" text-anchor="middle">2 km</text>
+<rect x="683.86" y="235.54" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="702.86" y="249.54" class="t t-s t-m" text-anchor="middle">6 km</text>
+<rect x="458" y="247.5" width="38" height="18" rx="5" class="caja" style="stroke:none"/>
+<text x="477" y="261.5" class="t t-s t-m" text-anchor="middle">7 km</text>
+<rect x="123.5" y="122.5" width="40" height="40" rx="8" class="c-fis" style="stroke-width:2.5"/>
+<text x="143.5" y="146.5" class="t t-xs t-b k-fis" text-anchor="middle">ALM</text>
+<circle cx="373.5" cy="211.5" r="19" class="c-red" style="stroke-width:2"/>
+<text x="373.5" y="216.5" class="t t-b k-red" text-anchor="middle">M</text>
+<rect x="721.5" y="122.5" width="40" height="40" rx="8" class="c-fis" style="stroke-width:2.5"/>
+<text x="741.5" y="146.5" class="t t-xs t-b k-fis" text-anchor="middle">ALM</text>
+<circle cx="580.5" cy="303.5" r="19" class="c-red" style="stroke-width:2"/>
+<text x="580.5" y="308.5" class="t t-b k-red" text-anchor="middle">R</text>
+<circle cx="189.5" cy="326.5" r="19" class="c-red" style="stroke-width:2"/>
+<text x="189.5" y="331.5" class="t t-b k-red" text-anchor="middle">C</text>
+<rect x="353.5" y="375.5" width="40" height="40" rx="8" class="c-fis" style="stroke-width:2.5"/>
+<text x="373.5" y="399.5" class="t t-xs t-b k-fis" text-anchor="middle">ALM</text>
+<circle cx="235.5" cy="510.5" r="19" class="c-red" style="stroke-width:2"/>
+<text x="235.5" y="515.5" class="t t-b k-red" text-anchor="middle">D</text>
+<circle cx="603.5" cy="510.5" r="19" class="c-red" style="stroke-width:2"/>
+<text x="603.5" y="515.5" class="t t-b k-red" text-anchor="middle">E</text>
+<rect x="50" y="48.5" width="200" height="63" rx="8" class="caja"/>
+<text x="150" y="66.5" class="t t-b" text-anchor="middle">Puerto</text>
+<text x="150" y="83.5" class="t t-s t-b k-fis" text-anchor="middle">almacén 60 palés/día</text>
+<text x="150" y="100.5" class="t t-s t-m" text-anchor="middle">2 tiendas · 14 palés/día</text>
+<rect x="635" y="48.5" width="200" height="63" rx="8" class="caja"/>
+<text x="735" y="66.5" class="t t-b" text-anchor="middle">Bellavista</text>
+<text x="735" y="83.5" class="t t-s t-b k-fis" text-anchor="middle">almacén 40 palés/día</text>
+<text x="735" y="100.5" class="t t-s t-m" text-anchor="middle">2 tiendas · 18 palés/día</text>
+<rect x="397" y="161" width="190" height="46" rx="8" class="caja"/>
+<text x="492" y="179" class="t t-b" text-anchor="middle">Mirador</text>
+<text x="492" y="196" class="t t-s t-m" text-anchor="middle">3 tiendas · 21 palés/día</text>
+<rect x="0" y="307" width="160" height="46" rx="8" class="caja"/>
+<text x="80" y="325" class="t t-b" text-anchor="middle">Centro</text>
+<text x="80" y="342" class="t t-s t-m" text-anchor="middle">4 tiendas · 30 palés/día</text>
+<rect x="395" y="420.5" width="190" height="63" rx="8" class="caja"/>
+<text x="490" y="438.5" class="t t-b" text-anchor="middle">La Vega</text>
+<text x="490" y="455.5" class="t t-s t-b k-fis" text-anchor="middle">almacén 50 palés/día</text>
+<text x="490" y="472.5" class="t t-s t-m" text-anchor="middle">2 tiendas · 14 palés/día</text>
+<rect x="18" y="497" width="180" height="46" rx="8" class="caja"/>
+<text x="108" y="515" class="t t-b" text-anchor="middle">El Prado</text>
+<text x="108" y="532" class="t t-s t-m" text-anchor="middle">3 tiendas · 21 palés/día</text>
+<rect x="640" y="491" width="190" height="46" rx="8" class="caja"/>
+<text x="735" y="509" class="t t-b" text-anchor="middle">Los Cedros</text>
+<text x="735" y="526" class="t t-s t-m" text-anchor="middle">2 tiendas · 18 palés/día</text>
+<rect x="627" y="289" width="170" height="46" rx="8" class="caja"/>
+<text x="712" y="307" class="t t-b" text-anchor="middle">San Rafael</text>
+<text x="712" y="324" class="t t-s t-m" text-anchor="middle">2 tiendas · 14 palés/día</text>
+<rect x="318" y="34" width="290" height="64" rx="10" class="caja"/>
+<rect x="332" y="44" width="20" height="20" rx="5" class="c-fis" style="stroke-width:2"/>
+<text x="360" y="59" class="t t-s" text-anchor="start">almacén</text>
+<circle cx="442" cy="54" r="10" class="c-red" style="stroke-width:2"/>
+<text x="458" y="58" class="t t-s" text-anchor="start">barrio</text>
+<text x="332" y="86" class="t t-xs t-b" text-anchor="start">Total: 3 almacenes, 20 tiendas, 150 palés/día</text>
+<text x="16" y="580" class="t t-s t-m" text-anchor="start">Transporte: 2 USD por palé y km de la ruta más corta. Flota: camiones de 8 palés y de 5. Muelle de carga en el almacén de Puerto.</text>
+</svg></div><figcaption><b>La distribuidora en Ciudad Ejemplo.</b> Los ocho barrios son los nodos; las catorce avenidas, con su largo en kilómetros, son las aristas. Los cuadrados naranja son los tres almacenes (Puerto, La Vega y Bellavista) con su capacidad diaria; cada barrio indica cuántas tiendas tiene y cuánto demandan en total. La suma de las capacidades (150) es igual a la de las demandas (150).</figcaption></figure><div class="prose"><p>De esta operación salen todas las decisiones del curso. La tabla dice dónde se resuelve cada una:</p><div class="tbl"><table><thead><tr><th>Decisión de la distribuidora</th><th>Capítulo</th></tr></thead><tbody><tr><td>Qué cantidad de cada caja armar cada semana</td><td><a href="02-programacion-lineal.html">2</a>, <a href="03-metodo-simplex.html">3</a> y <a href="04-dualidad-y-sensibilidad.html">4</a></td></tr><tr><td>Qué camiones comprar y qué almacenes abrir</td><td><a href="05-programacion-entera.html">5</a> y <a href="06-ramificacion-y-acotamiento.html">6</a></td></tr><tr><td>De qué almacén sale cada palé; qué chofer toma qué ruta</td><td><a href="07-transporte-y-asignacion.html">7</a></td></tr><tr><td>Cuánto cabe por las avenidas y por cuál ir</td><td><a href="08-flujos-y-rutas.html">8</a></td></tr><tr><td>Cuándo reemplazar un camión; producir mes a mes</td><td><a href="09-programacion-dinamica.html">9</a></td></tr><tr><td>Cuántas cuadrillas atienden el muelle en cada hora</td><td><a href="10-teoria-de-colas.html">10</a></td></tr><tr><td>Cuánto y cuándo pedir de cada producto</td><td><a href="11-inventarios.html">11</a></td></tr><tr><td>Abrir o no una ruta nueva</td><td><a href="12-decisiones-bajo-incertidumbre.html">12</a></td></tr><tr><td>El recorrido de reparto por las veinte tiendas</td><td><a href="13-heuristicas-y-metaheuristicas.html">13</a></td></tr><tr><td>Todo junto, en un solucionador</td><td><a href="14-solucionadores-en-la-practica.html">14</a></td></tr></tbody></table></div><h3>El plan semanal de armado</h3><p>La primera decisión es la que recorre los capítulos 1 a 4. Cada semana el área de planificación debe decidir cuántos palés de cada caja armar. Los datos:</p><ul><li>Cada palé de <b>Caja Hogar</b> deja 40 USD de ganancia y cada palé de <b>Caja Negocio</b>, 30 USD.</li><li>Armar un palé de Caja Hogar toma 2 horas-persona y uno de Caja Negocio, 1 hora-persona. Hay <b>100 horas-persona</b> de armado por semana.</li><li>Cada palé, de cualquier caja, ocupa 1 hora del muelle para cargarse, y el muelle tiene <b>80 horas</b> por semana.</li><li>Los clientes piden como máximo <b>40 palés de Caja Hogar</b> por semana; de Caja Negocio piden todo lo que haya.</li></ul><p>Siguiendo la receta de las tres piezas:</p><ul><li><b>Variables:</b> <span class="math">x_1</span> = palés de Caja Hogar por semana; <span class="math">x_2</span> = palés de Caja Negocio por semana.</li><li><b>Objetivo:</b> maximizar la ganancia <span class="math">z = 40x_1 + 30x_2</span>, en USD por semana.</li><li><b>Restricciones:</b></li></ul><div class="math-display">\begin{aligned}
+\text{max}\quad &amp; z = 40x_1 + 30x_2 \\
+\text{sujeto a}\quad &amp; 2x_1 + x_2 \le 100 &amp;&amp; \text{(armado)}\\
+&amp; x_1 + x_2 \le 80 &amp;&amp; \text{(muelle)}\\
+&amp; x_1 \le 40 &amp;&amp; \text{(demanda)}\\
+&amp; x_1,\ x_2 \ge 0
+\end{aligned}</div><p>La última línea, la <b>no negatividad</b> (<i>non-negativity</i>), es una restricción más: nadie arma palés negativos.</p></div><figure class="fig fig-esquema" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 880 372" style="min-width:760px" role="img" aria-label="Anatomía del modelo del plan semanal de armado, con sus tres piezas. Variables de decisión: x₁ son los palés de Caja Hogar por semana y x₂ los palés de Caja Negocio por semana. Función objetivo: maximizar z igual a 40 x₁ más 30 x₂, en dólares por semana. Restricciones: armado 2 x₁ más x₂ menor o igual que 100 horas-persona; muelle x₁ más x₂ menor o igual que 80 horas; demanda de Caja Hogar x₁ menor o igual que 40 palés; y x₁ y x₂ mayores o iguales que cero. Cada término lleva sus unidades." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="c1d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">LAS TRES PIEZAS DE UN MODELO, CON SUS UNIDADES</text>
+<rect x="20" y="40" width="420" height="300" rx="12" class="caja"/>
+<text x="36" y="66" class="t t-b" text-anchor="start">El modelo del plan semanal</text>
+<text x="36" y="104" class="t t-mono t-b" text-anchor="start" style="font-size:15px">max   z = 40 x₁ + 30 x₂</text>
+<text x="36" y="140" class="t t-s t-m" text-anchor="start">sujeto a</text>
+<text x="36" y="164" class="t t-mono" text-anchor="start">2 x₁ +   x₂ ≤ 100</text>
+<text x="36" y="190" class="t t-mono" text-anchor="start">  x₁ +   x₂ ≤  80</text>
+<text x="36" y="216" class="t t-mono" text-anchor="start">  x₁          ≤  40</text>
+<text x="36" y="242" class="t t-mono" text-anchor="start">  x₁, x₂ ≥ 0</text>
+<text x="250" y="164" class="t t-s t-m" text-anchor="start">armado (h-persona)</text>
+<text x="250" y="190" class="t t-s t-m" text-anchor="start">muelle (h)</text>
+<text x="250" y="216" class="t t-s t-m" text-anchor="start">demanda Hogar (palés)</text>
+<text x="250" y="242" class="t t-s t-m" text-anchor="start">no negatividad</text>
+<text x="36" y="290" class="t t-s t-b" text-anchor="start">Si x₁ = 20 y x₂ = 60:</text>
+<text x="36" y="310" class="t t-s" text-anchor="start">z = 40·20 + 30·60 = 2.600 USD por semana</text>
+<rect x="500" y="56" width="360" height="84" rx="12" class="c-tra"/>
+<text x="516" y="82" class="t t-b k-tra" text-anchor="start">Variables de decisión</text>
+<text x="516" y="102" class="t t-s t-m" text-anchor="start">lo que la gerencia puede elegir</text>
+<text x="516" y="120" class="t t-s" text-anchor="start">x₁, x₂: palés por semana de Caja Hogar y de</text>
+<text x="516" y="134" class="t t-s" text-anchor="start">Caja Negocio</text>
+<rect x="500" y="160" width="360" height="84" rx="12" class="c-enl"/>
+<text x="516" y="186" class="t t-b k-enl" text-anchor="start">Función objetivo</text>
+<text x="516" y="206" class="t t-s t-m" text-anchor="start">lo que se quiere maximizar o minimizar</text>
+<text x="516" y="224" class="t t-s" text-anchor="start">z: dólares de ganancia por semana (40 y 30 USD</text>
+<text x="516" y="238" class="t t-s" text-anchor="start">por palé)</text>
+<rect x="500" y="264" width="360" height="84" rx="12" class="c-fis"/>
+<text x="516" y="290" class="t t-b k-fis" text-anchor="start">Restricciones</text>
+<text x="516" y="310" class="t t-s t-m" text-anchor="start">lo que la realidad no permite romper</text>
+<text x="516" y="328" class="t t-s" text-anchor="start">horas de armado y de muelle, y la demanda;</text>
+<text x="516" y="342" class="t t-s" text-anchor="start">cada una con su unidad</text>
+<line x1="442" y1="100" x2="498" y2="98" class="ln" style="stroke-width:1.6" marker-end="url(#c1d2-m)"/>
+<line x1="442" y1="128" x2="498" y2="202" class="ln" style="stroke-width:1.6" marker-end="url(#c1d2-m)"/>
+<line x1="442" y1="190" x2="498" y2="306" class="ln" style="stroke-width:1.6" marker-end="url(#c1d2-m)"/>
+<text x="16" y="362" class="t t-s t-m" text-anchor="start">Una cifra sin unidad no es dato de un modelo: 2 puede ser horas, minutos o dólares.</text>
+</svg></div><figcaption><b>Las tres piezas del plan semanal.</b> A la izquierda, el modelo completo. A la derecha, tres recuadros señalan cada pieza con sus unidades: las variables (palés por semana), el objetivo (dólares por semana, con 40 y 30 USD por palé) y las restricciones (horas-persona de armado, horas de muelle, palés de demanda).</figcaption></figure><div class="prose"><p>Prueba un plan a mano. Con <span class="math">(x_1, x_2) = (30, 30)</span>: armado <span class="math">2 \cdot 30 + 30 = 90 \le 100</span>; muelle <span class="math">30 + 30 = 60 \le 80</span>; demanda <span class="math">30 \le 40</span>. Es factible y gana <span class="math">40 \cdot 30 + 30 \cdot 30 = 2.100</span> USD. Con <span class="math">(40, 40)</span>: ganaría 2.800, pero armado exigiría <span class="math">2 \cdot 40 + 40 = 120</span> horas y solo hay 100: no es factible. ¿Existe un plan mejor que el de 2.100 que sí quepa? El laboratorio te deja buscarlo; el <a href="02-programacion-lineal.html">capítulo 2</a> lo resuelve con geometría.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Arma el modelo de producción de la distribuidora: elige variables, escribe restricciones y mira si el plan que propones es factible</h3></div><p class="hint">Marca qué restricciones incluye tu modelo y propón un plan (haz clic en el plano o usa las barras). Con las tres restricciones y el plan (40, 20) ganas 2.200 USD y cumples todo; el mejor plan de tu modelo es (20, 60) con 2.600. Quita el muelle: el «mejor plan» de tu modelo pasa a ser (0, 100) con 3.000 USD, que en la realidad pide 100 horas de muelle y solo hay 80. Quita también el armado y mira lo que dice el modelo cuando solo queda la demanda.</p><style>
+[id="01-lab-1"] .l11-svg{width:100%;max-width:560px;height:auto;display:block;margin:0 auto;background:var(--paper);border-radius:8px;touch-action:none;cursor:crosshair}
+[id="01-lab-1"] .l11-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="01-lab-1"] .l11-svg .m{fill:var(--muted)}
+[id="01-lab-1"] .l11-tb{width:100%;border-collapse:collapse;font:500 .84rem var(--f-display)}
+[id="01-lab-1"] .l11-tb th,[id="01-lab-1"] .l11-tb td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+[id="01-lab-1"] .l11-tb td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+[id="01-lab-1"] .l11-ok{color:var(--good);font-weight:700}
+[id="01-lab-1"] .l11-no{color:var(--warm);font-weight:700}
+[id="01-lab-1"] .l11-pie{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+</style>
+<p class="hint" style="margin:0">Tu modelo incluye las restricciones que marques. La realidad siempre tiene las tres.</p>
+<div class="btns" role="group" aria-label="Restricciones que escribes en tu modelo">
+  <button type="button" id="l11-b-arm" aria-pressed="true">Armado: 2 x₁ + x₂ ≤ 100</button>
+  <button type="button" id="l11-b-mue" aria-pressed="true">Muelle: x₁ + x₂ ≤ 80</button>
+  <button type="button" id="l11-b-dem" aria-pressed="true">Demanda: x₁ ≤ 40</button>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="l11-x1">x₁: palés de Caja Hogar por semana</label><output id="l11-x1-o"></output><input type="range" id="l11-x1" min="0" max="100" step="1" value="40"></div>
+  <div class="ctl"><label for="l11-x2">x₂: palés de Caja Negocio por semana</label><output id="l11-x2-o"></output><input type="range" id="l11-x2" min="0" max="100" step="1" value="20"></div>
+</div>
+<svg class="l11-svg" id="l11-svg" viewBox="0 0 520 440" role="img" aria-label="Plano de x₁ (palés de Caja Hogar) contra x₂ (palés de Caja Negocio) de 0 a 100. Se sombrea la región que permiten las restricciones que escribiste en tu modelo, se dibujan las rectas de armado, muelle y demanda, el plan que propones como un punto y el mejor plan de tu modelo como un rombo. Se puede hacer clic en el plano para mover el plan."></svg>
+<div class="legend">
+  <span><i style="background:var(--c-red)"></i>región de tu modelo</span>
+  <span><i style="background:var(--good)"></i>tu plan: cumple todo</span>
+  <span><i style="background:var(--c-fis)"></i>tu plan: tu modelo lo acepta, la realidad no</span>
+  <span><i style="background:var(--warm)"></i>tu plan: tu modelo lo rechaza</span>
+  <span><i style="background:var(--c-apl);border-radius:2px;transform:rotate(45deg)"></i>mejor plan de tu modelo</span>
+</div>
+<div class="tbl"><table class="l11-tb" id="l11-tb" aria-label="Uso de cada recurso con tu plan"></table></div>
+<div class="readout texto" id="l11-out" aria-live="polite"></div>
+<p class="hint">Haz clic en el plano o mueve las barras para proponer un plan. Con las tres restricciones, el mejor plan es 20 palés de Hogar y 60 de Negocio: 2.600 USD por semana. Prueba a quitar el muelle: el «mejor» plan de tu modelo ya no se puede armar en la realidad.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Escribe el plan semanal con PuLP y pídele el óptimo a HiGHS</h3></div><p>Vas a crear una carpeta <code>operaciones</code> con un entorno virtual de Python, instalar PuLP (la biblioteca para escribir modelos de optimización) y HiGHS (un solucionador libre de programación lineal y entera) y resolver el modelo de la distribuidora. Todo ocurre en tu carpeta; no se toca nada más. Si PowerShell bloquea la activación del entorno, corre antes <code>Set-ExecutionPolicy -Scope Process RemoteSigned</code>, que vale solo para esa ventana.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>mkdir operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda este programa como <code>primer_modelo.py</code>. Está escrito para PuLP 4, que ya no trae el solucionador CBC (el que traía hasta la versión 3) y usa HiGHS por omisión: las variables se crean con <code>add_variable</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln">prob = pulp.LpProblem("plan_semanal", pulp.LpMaximize)</span>
+<span class="ln">hogar = prob.add_variable("hogar", lowBound=0)</span>
+<span class="ln">negocio = prob.add_variable("negocio", lowBound=0)</span>
+<span class="ln">prob += 40 * hogar + 30 * negocio</span>
+<span class="ln">prob += 2 * hogar + negocio &lt;= 100, "armado"</span>
+<span class="ln">prob += hogar + negocio &lt;= 80, "muelle"</span>
+<span class="ln">prob += hogar &lt;= 40, "demanda_hogar"</span>
+<span class="ln">resultado = prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print("estado:", resultado.status.name)</span>
+<span class="ln">if resultado.status.name == "Optimal":</span>
+<span class="ln">    print(f"Caja Hogar: {hogar.value():.0f} palés; Caja Negocio: {negocio.value():.0f} palés")</span>
+<span class="ln">    print(f"Ganancia: {pulp.value(prob.objective):.0f} USD por semana")</span>
+<span class="ln">    for c in prob.constraints():</span>
+<span class="ln">        print(f"{c.name}: sobran {c.slack + 0:.0f}")</span>
+<span class="ln">else:</span>
+<span class="ln">    print("No hay plan óptimo: revisa las restricciones del modelo.")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python primer_modelo.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara la salida con lo que calculaste a mano en el laboratorio.</span></li><li><span>Comenta (con <code>#</code>) la línea del muelle y vuelve a correr. Anota el plan y calcula las horas de muelle que necesita.</span></li><li><span>Descomenta el muelle y agrega la línea <code>prob += hogar &gt;= 50, "contrato"</code>, un contrato de al menos 50 palés de Caja Hogar, y corre otra vez. Luego quita el contrato y borra las líneas de armado y de muelle, para que solo quede la de demanda.</span></li></ol><p><b>Qué observar:</b> con las tres restricciones, <code>estado: Optimal</code>, 20 palés de Hogar, 60 de Negocio y 2.600 USD; las horas sobrantes son 0 de armado, 0 de muelle y 20 palés de demanda. Sin el muelle, el plan es 0 de Hogar y 100 de Negocio, con 3.000 USD, y pide 100 horas de muelle cuando solo hay 80: el solucionador no se queja, porque le diste un modelo al que le falta una restricción. Con el contrato el estado es <code>Infeasible</code> (no hay plan que cumpla todo, porque la demanda deja a lo más 40) y con una sola restricción de demanda es <code>Unbounded</code> (la ganancia crece sin tope). En esos dos casos el programa no imprime plan, porque no tendría sentido; los dos casos se explican en el <a href="02-programacion-lineal.html">capítulo 2</a>.</p></div></section>
+<section><h2>Modelos clásicos: mezcla de productos, dieta, planificación de producción y asignación de personal</h2><div class="prose"><p>Casi todos los problemas de programación lineal de oficina caen en cuatro familias. El plan de armado es la primera; veamos las otras tres, todas con la distribuidora y todas lineales.</p><h3>Mezcla de productos</h3><p>Se elige cuánto producir de cada producto para maximizar la ganancia, sin pasarse de los recursos compartidos (horas, materia prima, espacio). Con <span class="math">n</span> productos y <span class="math">m</span> recursos, la forma general es</p><div class="math-display">\max \sum_{j=1}^{n} c_j x_j \quad \text{sujeto a} \quad \sum_{j=1}^{n} a_{ij} x_j \le b_i \ (i = 1, \ldots, m), \quad x_j \ge 0,</div><p>donde <span class="math">c_j</span> es la ganancia del producto <span class="math">j</span>, <span class="math">a_{ij}</span> las unidades del recurso <span class="math">i</span> que consume una unidad del producto <span class="math">j</span> y <span class="math">b_i</span> lo que hay disponible. El plan semanal es esto con <span class="math">n = 2</span> y <span class="math">m = 3</span>.</p><h3>La dieta</h3><p>Se elige cuánto comer de cada alimento para cubrir mínimos de nutrientes al menor costo. Es la inversa de la mezcla: se <b>minimiza</b> y las restricciones son de <b>mínimo</b> (<span class="math">\ge</span>). Un ejemplo con la cuadrilla del muelle, que almuerza en el almacén. Cada ración de arroz cuesta 0,25 USD y aporta 200 kcal y 4 g de proteína; una de frijoles, 0,45 USD, 200 kcal y 16 g; un huevo, 0,30 USD, 70 kcal y 6 g. El almuerzo debe dar al menos 800 kcal y 40 g de proteína. Con <span class="math">a</span>, <span class="math">f</span> y <span class="math">h</span> las raciones de arroz, frijoles y huevo:</p><div class="math-display">\min\ 0{,}25a + 0{,}45f + 0{,}30h \quad \text{s.a.} \quad 200a + 200f + 70h \ge 800,\quad 4a + 16f + 6h \ge 40,\quad a, f, h \ge 0.</div><p>El óptimo es 2 raciones de arroz y 2 de frijoles, a 1,40 USD: el huevo, más barato por ración que los frijoles, da menos proteína por dólar que los frijoles y menos calorías por dólar que el arroz, así que sobra. La solución no es obvia sin calcular, y con 77 alimentos y 9 nutrientes, como en el problema de Stigler, es imposible a ojo.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Resuelve la dieta con SciPy</h3></div><p>Con el entorno de la práctica anterior activo, guarda este programa como <code>dieta.py</code>. Usa <code>scipy.optimize.linprog</code>, la función de SciPy para programación lineal, que por dentro usa HiGHS. Observa que <code>linprog</code> siempre minimiza y escribe las restricciones como <code>A x ≤ b</code>: un mínimo (<span class="math">\ge</span>) se multiplica por −1.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">from scipy.optimize import linprog</span>
+<span class="ln"></span>
+<span class="ln">alimentos = ["arroz", "frijoles", "huevo"]</span>
+<span class="ln">costo = [0.25, 0.45, 0.30]      # USD por ración</span>
+<span class="ln">kcal = [200, 200, 70]           # kilocalorías por ración</span>
+<span class="ln">proteina = [4, 16, 6]           # gramos por ración</span>
+<span class="ln"></span>
+<span class="ln">A = [[-k for k in kcal], [-p for p in proteina]]</span>
+<span class="ln">b = [-800, -40]</span>
+<span class="ln">r = linprog(costo, A_ub=A, b_ub=b, bounds=[(0, None)] * 3, method="highs")</span>
+<span class="ln">print(r.message)</span>
+<span class="ln">for nombre, raciones in zip(alimentos, r.x):</span>
+<span class="ln">    print(f"{nombre}: {raciones:.2f} raciones")</span>
+<span class="ln">print(f"Costo: {r.fun:.2f} USD")</span>
+<span class="ln">print(f"Calorías: {sum(k * x for k, x in zip(kcal, r.x)):.0f}; proteína: {sum(p * x for p, x in zip(proteina, r.x)):.0f} g")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python dieta.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre el programa y compara con el óptimo del texto.</span></li><li><span>Sube la proteína mínima de 40 a 60 g (cambia el <code>-40</code> por <code>-60</code>) y vuelve a correr.</span></li><li><span>Sube el precio del arroz a 0,60 y mira si cambia la mezcla.</span></li></ol><p><b>Qué observar:</b> con los datos del texto, 2 raciones de arroz, 2 de frijoles, ninguna de huevo y 1,40 USD, con las dos restricciones justas (800 kcal y 40 g). Al pedir 60 g de proteína entran más frijoles (3,67) y baja el arroz (0,33), sin huevo, y el costo sube a 1,73 USD; al encarecer el arroz, la mezcla se desplaza hacia los frijoles. Siempre son pocos alimentos distintos: el óptimo de un problema lineal se pega a las restricciones, idea que se demuestra en el <a href="02-programacion-lineal.html">capítulo 2</a>.</p></div><div class="prose"><h3>Planificación de producción</h3><p>Se decide cuánto producir cada mes para atender una demanda que cambia, con una capacidad limitada y un costo por guardar lo que sobra. Aparece una variable nueva, el <b>inventario</b> (<i>inventory</i>), ligada a las demás por una ecuación de balance. Con la demanda de la distribuidora de 30, 50, 40 y 60 palés en los cuatro meses, una capacidad de 50 palés por mes, 10 USD por palé producido y 2 USD por palé guardado un mes, sean <span class="math">q_t</span> lo producido y <span class="math">s_t</span> el inventario al final del mes <span class="math">t</span>:</p><div class="math-display">\min \sum_{t=1}^{4} (10\,q_t + 2\,s_t) \quad \text{s.a.} \quad s_t = s_{t-1} + q_t - d_t,\quad q_t \le 50,\quad s_0 = 0,\quad q_t, s_t \ge 0,</div><p>con <span class="math">d = (30, 50, 40, 60)</span>. El mes 4 pide 60 y solo se pueden producir 50: hay que haber guardado 10 palés antes. El óptimo es producir 30, 50, 50 y 50 palés, con un inventario de 10 al final del mes 3, a un costo de <span class="math">1.800 + 2 \cdot 10 = 1.820</span> USD. Si además cada mes que se arranca la línea cuesta 80 USD de preparación, el modelo deja de ser un modelo lineal continuo y pasa a ser lineal entero («arrancar o no» es un sí o un no) y el óptimo sube a 2.140 USD: se resuelve con <b>programación entera</b> (<i>integer programming</i>, variables que solo toman valores enteros) en los capítulos <a href="05-programacion-entera.html">5</a> y <a href="09-programacion-dinamica.html">9</a>.</p><h3>Asignación de personal</h3><p>Se decide cuánta gente contratar en cada turno para cubrir el mínimo que pide cada franja horaria. El muelle de Puerto trabaja de 6:00 a 18:00, dividido en cuatro franjas de tres horas, y necesita al menos 4, 7, 9 y 6 cargadores presentes en cada una. Cada persona trabaja un turno de dos franjas seguidas: el turno A cubre las franjas 1 y 2; el B, las 2 y 3; el C, las 3 y 4. Con <span class="math">x_A</span>, <span class="math">x_B</span> y <span class="math">x_C</span> personas en cada turno, se minimiza el total:</p><div class="math-display">\min\ x_A + x_B + x_C \quad \text{s.a.} \quad x_A \ge 4,\quad x_A + x_B \ge 7,\quad x_B + x_C \ge 9,\quad x_C \ge 6,\quad x \ge 0.</div><p>La solución es 4, 3 y 6 personas: 13 en total. Cumple justas la primera, la segunda (<span class="math">4 + 3 = 7</span>), la tercera (<span class="math">3 + 6 = 9</span>) y la cuarta. Aquí el resultado salió entero por casualidad (y por una razón profunda que se verá en el <a href="07-transporte-y-asignacion.html">capítulo 7</a>); en general, no se puede contratar a 3,4 personas y el problema es de programación entera. Los turnos reales del muelle, hora por hora, son el tema del <a href="10-teoria-de-colas.html">capítulo 10</a>.</p><div class="tbl"><table><thead><tr><th>Familia</th><th>Variables</th><th>Objetivo</th><th>Restricciones</th></tr></thead><tbody><tr><td>Mezcla de productos</td><td>cuánto producir</td><td>maximizar ganancia</td><td>recursos (≤)</td></tr><tr><td>Dieta</td><td>cuánto de cada alimento</td><td>minimizar costo</td><td>nutrientes (≥)</td></tr><tr><td>Producción por meses</td><td>producción e inventario</td><td>minimizar costo</td><td>balance (=) y capacidad (≤)</td></tr><tr><td>Personal por turnos</td><td>personas por turno</td><td>minimizar personas</td><td>cobertura (≥)</td></tr></tbody></table></div></div></section>
+<section><h2>Supuestos de la linealidad: proporcionalidad, aditividad, divisibilidad y certeza</h2><div class="prose"><p>Los cuatro modelos anteriores son <b>lineales</b>: el objetivo y las restricciones son sumas de variables multiplicadas por constantes, sin productos entre variables ni potencias. Eso permite algoritmos muy potentes, pero exige cuatro supuestos que conviene mirar de frente.</p></div><div class="analogia"><b>Imagínalo así</b><p>La cuenta del supermercado es lineal: si una caja cuesta 5 USD, diez cajas cuestan 50 y veinte, 100; y el total es la suma de lo que lleva el carrito. Pero si el mayorista te da un 10 % de descuento después de las cien cajas, o si dos productos se estorban en el estante, la cuenta deja de ser una simple suma. Esos son los casos en que el modelo lineal se aleja de la realidad.</p></div><div class="prose"><ul><li><b>Proporcionalidad</b> (<i>proportionality</i>): el aporte de cada variable es proporcional a su valor. Producir el doble gana el doble y consume el doble de horas. Falla con los descuentos por volumen, los costos de arranque y las economías de escala.</li><li><b>Aditividad</b> (<i>additivity</i>): el efecto total es la suma de los efectos individuales, sin interacciones. Si Caja Hogar y Caja Negocio compiten por los mismos clientes, la ganancia de producir ambas no es <span class="math">40 + 30</span>.</li><li><b>Divisibilidad</b> (<i>divisibility</i>): las variables pueden valer cualquier número real, 3,75 incluido. Para palés de una línea de armado que se mide por semana, es una buena aproximación; para camiones, no. La <b>compra de camiones</b> de la distribuidora lo muestra: con un presupuesto de 45 mil USD, un estacionamiento de 6 lugares y camiones grandes (9 mil USD, 8 palés por viaje) y pequeños (5 mil USD, 5 palés), el modelo lineal pide 3,75 camiones grandes y 2,25 pequeños, con 41,25 palés por viaje; pero el mejor plan que se puede comprar de verdad tiene 5 grandes, ninguno pequeño y 40 palés por viaje. Los capítulos <a href="05-programacion-entera.html">5</a> y <a href="06-ramificacion-y-acotamiento.html">6</a> resuelven esto con variables enteras.</li><li><b>Certeza</b> (<i>certainty</i>): los parámetros son números conocidos. La demanda de 40 palés de Caja Hogar es en realidad una predicción: la de la semana próxima será 36 o 47. Los capítulos <a href="10-teoria-de-colas.html">10</a>, <a href="11-inventarios.html">11</a> y <a href="12-decisiones-bajo-incertidumbre.html">12</a> tratan la incertidumbre de frente.</li></ul></div><figure class="fig fig-comparacion" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 330" style="min-width:800px" role="img" aria-label="Cuatro supuestos de la linealidad con un ejemplo de cuándo fallan. Proporcionalidad: el costo por palé es constante en un modelo lineal, pero con un descuento por volumen la curva se dobla. Aditividad: la ganancia de dos productos suma 40 más 30 igual 70 en el modelo, pero si las cajas compiten por el mismo cliente la ganancia conjunta es menor. Divisibilidad: el modelo admite 3,75 camiones, pero solo se compran enteros. Certeza: el modelo usa una demanda de 40 palés, pero la real es una banda que va de 30 a 50." xmlns="http://www.w3.org/2000/svg">
+<defs></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">LOS CUATRO SUPUESTOS DE LA LINEALIDAD Y CÓMO SE ROMPEN</text>
+<rect x="16" y="40" width="205" height="250" rx="12" class="caja"/>
+<text x="118.5" y="64" class="t t-b k-red" text-anchor="middle">Proporcionalidad</text>
+<rect x="241" y="40" width="205" height="250" rx="12" class="caja"/>
+<text x="343.5" y="64" class="t t-b k-enl" text-anchor="middle">Aditividad</text>
+<rect x="466" y="40" width="205" height="250" rx="12" class="caja"/>
+<text x="568.5" y="64" class="t t-b k-fis" text-anchor="middle">Divisibilidad</text>
+<rect x="691" y="40" width="205" height="250" rx="12" class="caja"/>
+<text x="793.5" y="64" class="t t-b k-apl" text-anchor="middle">Certeza</text>
+<line x1="52" y1="220" x2="202" y2="220" class="ln"/>
+<line x1="52" y1="220" x2="52" y2="110" class="ln"/>
+<line x1="52" y1="220" x2="202" y2="115" class="ln s-red" style="stroke-width:2.5"/>
+<path d="M52 220 Q112 158 202 148" class="ln s-apl ln-d" style="stroke-width:2.5"/>
+<text x="202" y="235" class="t t-xs t-m" text-anchor="end">palés</text>
+<text x="56" y="108" class="t t-xs t-m" text-anchor="start">costo</text>
+<text x="118.5" y="262" class="t t-s" text-anchor="middle">recta: cada palé cuesta lo mismo</text>
+<text x="118.5" y="278" class="t t-s t-m" text-anchor="middle">punteada: con descuento por volumen</text>
+<text x="118.5" y="282" class="t t-s" text-anchor="start"></text>
+<rect x="267" y="150" width="40" height="70" rx="4" class="c-enl"/>
+<text x="287" y="144" class="t t-s t-b" text-anchor="middle">40</text>
+<rect x="327" y="168" width="40" height="52" rx="4" class="c-enl"/>
+<text x="347" y="162" class="t t-s t-b" text-anchor="middle">30</text>
+<rect x="387" y="129" width="28" height="91" rx="4" class="c-red" style="opacity:.55"/>
+<text x="401" y="125" class="t t-s t-b" text-anchor="middle">70</text>
+<rect x="417" y="150" width="28" height="70" rx="4" class="c-apl" style="opacity:.9"/>
+<text x="431" y="144" class="t t-s t-b" text-anchor="middle">60</text>
+<line x1="261" y1="220" x2="451" y2="220" class="ln"/>
+<text x="287" y="236" class="t t-xs t-m" text-anchor="middle">Hogar</text>
+<text x="347" y="236" class="t t-xs t-m" text-anchor="middle">Negocio</text>
+<text x="401" y="236" class="t t-xs t-m" text-anchor="middle">suma</text>
+<text x="431" y="248" class="t t-xs t-m" text-anchor="middle">real</text>
+<text x="343.5" y="270" class="t t-s" text-anchor="middle">si se estorban, 40 + 30 ≠ 70</text>
+<circle cx="496" cy="225" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="496" cy="199" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="496" cy="173" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="496" cy="147" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="496" cy="121" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="522" cy="225" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="522" cy="199" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="522" cy="173" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="522" cy="147" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="522" cy="121" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="548" cy="225" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="548" cy="199" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="548" cy="173" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="548" cy="147" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="548" cy="121" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="574" cy="225" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="574" cy="199" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="574" cy="173" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="574" cy="147" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="574" cy="121" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="600" cy="225" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="600" cy="199" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="600" cy="173" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="600" cy="147" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="600" cy="121" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="626" cy="225" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="626" cy="199" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="626" cy="173" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="626" cy="147" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="626" cy="121" r="2.5" class="caja" style="fill:var(--muted);stroke:none"/>
+<circle cx="593.5" cy="166.5" r="7" class="c-fis" style="stroke-width:2"/>
+<circle cx="626" cy="225" r="7" class="c-enl" style="stroke-width:2"/>
+<text x="603.5" y="158.5" class="t t-xs t-b k-fis" text-anchor="start">3,75; 2,25</text>
+<text x="626" y="243" class="t t-xs t-b k-enl" text-anchor="middle">5; 0</text>
+<text x="568.5" y="268" class="t t-s" text-anchor="middle">el modelo da 3,75 camiones:</text>
+<text x="568.5" y="284" class="t t-s t-m" text-anchor="middle">se compran enteros (cap. 5)</text>
+<line x1="719" y1="215" x2="869" y2="215" class="ln"/>
+<rect x="749" y="175" width="90" height="40" rx="4" class="c-apl" style="opacity:.6"/>
+<line x1="794" y1="155" x2="794" y2="215" class="ln" style="stroke-width:2.5;stroke:var(--c-apl)"/>
+<text x="794" y="149" class="t t-s t-b k-apl" text-anchor="middle">40</text>
+<text x="749" y="230" class="t t-xs t-m" text-anchor="middle">30</text>
+<text x="839" y="230" class="t t-xs t-m" text-anchor="middle">50</text>
+<text x="793.5" y="250" class="t t-s" text-anchor="middle">el modelo usa 40 palés;</text>
+<text x="793.5" y="266" class="t t-s" text-anchor="middle">la demanda real es una banda</text>
+<text x="793.5" y="282" class="t t-s t-m" text-anchor="middle">(caps. 10 a 12)</text>
+<text x="16" y="316" class="t t-s t-m" text-anchor="start">Los dos primeros se miran con los datos; el tercero se arregla con variables enteras; el cuarto, con probabilidad.</text>
+</svg></div><figcaption><b>Los cuatro supuestos y cómo se rompen.</b> Cuatro recuadros, uno por supuesto. Proporcionalidad: una recta de costo contra palés y, punteada, la curva que baja con un descuento por volumen. Aditividad: la ganancia de 40 de Caja Hogar y 30 de Caja Negocio suma 70, pero si se estorban solo llega a 60. Divisibilidad: el modelo da (3,75; 2,25) camiones y solo los puntos enteros se pueden comprar, como (5; 0). Certeza: el modelo usa 40 palés de demanda y la real es una banda entre 30 y 50.</figcaption></figure><div class="prose"><p>Ningún supuesto es verdadero en sentido estricto; la pregunta es si su error importa para la decisión. Un modelo lineal que se equivoca en 2 % y se resuelve en un segundo suele ser más útil que uno exacto que nadie logra resolver. Y cuando un supuesto sí importa, hay modelos más ricos: enteros, <b>no lineales</b> (<i>nonlinear</i>, con productos o potencias de las variables), estocásticos, con simulación.</p></div></section>
+<section><h2>Modelos deterministas y estocásticos, exactos y heurísticos: un mapa del curso</h2><div class="prose"><p>Los modelos se clasifican con dos preguntas. Primera: ¿son los datos conocidos o azarosos? Un modelo <b>determinista</b> (<i>deterministic</i>) supone que cada parámetro es un número; uno <b>estocástico</b> (<i>stochastic</i>) incluye variables aleatorias, como la demanda o el tiempo de llegada de un camión. Segunda: ¿garantiza el método el mejor resultado? Un método <b>exacto</b> (<i>exact</i>) encuentra el óptimo y lo demuestra; una <b>heurística</b> (<i>heuristic</i>) busca buenas soluciones sin esa garantía, y se usa cuando el problema es tan grande o tan difícil que lo exacto tardaría demasiado, como pasa con los problemas más difíciles de la computación, que presenta <a href="https://aaramirez.github.io/teoria-de-la-computacion/11-p-y-np.html" target="_blank" rel="noopener">Teoría de la computación</a>.</p></div><figure class="fig fig-comparacion" id="01-diagrama-5"><div class="lienzo"><svg viewBox="0 0 880 420" style="min-width:760px" role="img" aria-label="Mapa del curso en una tabla de dos por dos: modelos deterministas o estocásticos, y métodos exactos o heurísticos. Deterministas y exactos: programación lineal, símplex, dualidad, programación entera, ramificación y acotamiento, transporte y asignación, flujos y rutas, programación dinámica (capítulos 2 a 9). Deterministas y heurísticos: heurísticas y metaheurísticas (capítulo 13). Estocásticos y exactos: teoría de colas, inventarios y decisiones bajo incertidumbre (capítulos 10 a 12). Estocásticos y heurísticos: simulación, que se estudia en el curso de Simulación. El capítulo 14 los junta con un solucionador." xmlns="http://www.w3.org/2000/svg">
+<defs></defs>
+<text x="16" y="22" class="t t-xs t-b k-red" text-anchor="start">UN MAPA DEL CURSO: QUÉ TIPO DE MODELO Y QUÉ TIPO DE MÉTODO</text>
+<text x="300" y="58" class="t t-xs t-b k-red" text-anchor="middle">MÉTODO EXACTO</text>
+<text x="640" y="58" class="t t-xs t-b k-apl" text-anchor="middle">MÉTODO HEURÍSTICO</text>
+<text x="30" y="160" class="t t-xs t-b t-m" text-anchor="start">MODELO</text>
+<text x="30" y="175" class="t t-xs t-b t-m" text-anchor="start">DETERMINISTA</text>
+<text x="30" y="290" class="t t-xs t-b t-m" text-anchor="start">MODELO</text>
+<text x="30" y="305" class="t t-xs t-b t-m" text-anchor="start">ESTOCÁSTICO</text>
+<rect x="150" y="70" width="300" height="150" rx="12" class="c-red"/>
+<text x="166" y="100" class="t t-b" text-anchor="start">Programación lineal y símplex (2 y 3)</text>
+<text x="166" y="122" class="t t-s" text-anchor="start">Dualidad (4) · Enteros (5 y 6)</text>
+<text x="166" y="144" class="t t-s" text-anchor="start">Transporte y asignación (7)</text>
+<text x="166" y="166" class="t t-s" text-anchor="start">Flujos y rutas (8) · Dinámica (9)</text>
+<text x="166" y="206" class="t t-s t-m" text-anchor="start">garantizan el óptimo</text>
+<rect x="470" y="70" width="300" height="150" rx="12" class="c-apl"/>
+<text x="486" y="100" class="t t-b" text-anchor="start">Heurísticas y metaheurísticas (13)</text>
+<text x="486" y="122" class="t t-s" text-anchor="start">vecino más cercano, 2-opt,</text>
+<text x="486" y="144" class="t t-s" text-anchor="start">recocido simulado</text>
+<text x="486" y="206" class="t t-s t-m" text-anchor="start">buenas respuestas, sin garantía</text>
+<rect x="150" y="230" width="300" height="150" rx="12" class="c-enl"/>
+<text x="166" y="260" class="t t-b" text-anchor="start">Teoría de colas (10)</text>
+<text x="166" y="282" class="t t-s" text-anchor="start">Inventarios (11)</text>
+<text x="166" y="304" class="t t-s" text-anchor="start">Decisiones bajo incertidumbre (12)</text>
+<text x="166" y="366" class="t t-s t-m" text-anchor="start">fórmulas y valores esperados</text>
+<rect x="470" y="230" width="300" height="150" rx="12" class="c-tra"/>
+<text x="486" y="260" class="t t-b" text-anchor="start">Simulación</text>
+<text x="486" y="282" class="t t-s" text-anchor="start">(curso de Simulación)</text>
+<text x="486" y="304" class="t t-s" text-anchor="start">se usa cuando no hay fórmula</text>
+<text x="486" y="366" class="t t-s t-m" text-anchor="start">se estima corriendo el modelo</text>
+<rect x="790" y="70" width="74" height="310" rx="12" class="caja" style="stroke-dasharray:5 4"/>
+<text x="827" y="200" class="t t-b" text-anchor="middle">14</text>
+<text x="827" y="220" class="t t-xs t-m" text-anchor="middle">el plan</text>
+<text x="827" y="234" class="t t-xs t-m" text-anchor="middle">completo</text>
+<text x="16" y="410" class="t t-s t-m" text-anchor="start">Un mismo problema puede pasar de una celda a otra: se resuelve primero exacto y determinista, y luego se le agrega el azar.</text>
+</svg></div><figcaption><b>Un mapa del curso.</b> Una tabla de dos por dos: filas de modelo determinista y estocástico, columnas de método exacto y heurístico. Determinista y exacto: programación lineal y símplex, dualidad, enteros, transporte y asignación, flujos y rutas, y programación dinámica (capítulos 2 a 9). Determinista y heurístico: heurísticas y metaheurísticas (capítulo 13). Estocástico y exacto: colas, inventarios y decisiones bajo incertidumbre (capítulos 10 a 12). Estocástico y heurístico: la simulación, que es de otro curso. Una columna a la derecha marca el capítulo 14, que junta todo.</figcaption></figure><div class="prose"><p>La primera parte del curso, capítulos 2 a 4, es programación lineal; la segunda, capítulos 5 a 8, enteros y redes; la tercera, capítulos 9 a 12, la programación dinámica y los modelos con azar; la cuarta, los capítulos 13 y 14, heurísticas y solucionadores. Varias ideas se desarrollan a fondo en otros cursos y aquí solo se usan: la técnica algorítmica de la <a href="https://aaramirez.github.io/algoritmos/12-programacion-dinamica.html" target="_blank" rel="noopener">programación dinámica</a> y los <a href="https://aaramirez.github.io/algoritmos/14-problemas-dificiles.html" target="_blank" rel="noopener">problemas difíciles</a> están en Algoritmos, y la simulación de eventos discretos, en <a href="https://aaramirez.github.io/mate-simulacion/temario.html" target="_blank" rel="noopener">Simulación</a>. El álgebra lineal de fondo (sistemas de ecuaciones, matrices) está en <a href="https://aaramirez.github.io/mate-algebra-lineal/temario.html" target="_blank" rel="noopener">Álgebra lineal</a>.</p></div></section>
+<section><h2>Los errores típicos al modelar: unidades, restricciones que sobran y objetivos que no miden lo que importa</h2><div class="prose"><p>Un solucionador no sabe de bodegas. Resuelve lo que se le escribió, sin preguntar si tiene sentido. Estos son los errores más comunes y cómo reconocerlos.</p><p><b>Unidades.</b> Es el error más frecuente y el más caro. Suponga que el límite de armado se escribe en minutos, «6.000», pero los coeficientes siguen en horas (2 y 1). La restricción <span class="math">2x_1 + x_2 \le 6.000</span> nunca limita nada, el solucionador la ignora y recomienda <span class="math">(40, 40)</span>, con 2.800 USD: un plan que en la realidad necesita 120 horas-persona de armado, no 100. La defensa es escribir la unidad al lado de cada coeficiente y comprobar que cada restricción es coherente: horas con horas, palés con palés.</p><p><b>Restricciones que sobran y que faltan.</b> Una restricción redundante, como <span class="math">x_1 + x_2 \le 90</span> junto a la del muelle (<span class="math">\le 80</span>), no cambia la respuesta, y solo ensucia el modelo. Más peligrosas son las que faltan: sin el muelle, el modelo del laboratorio recomienda un plan que no se puede ejecutar. Y están las que se contradicen: un contrato que exige 50 palés de Caja Hogar, con una demanda máxima de 40, deja un modelo <b>infactible</b> (<i>infeasible</i>) que no tiene solución. Cuando el solucionador dice «infactible» o «no acotado» (<i>unbounded</i>, el objetivo crece sin tope), lo normal es que el modelo esté mal escrito, no que el problema sea imposible.</p><p><b>Objetivos que no miden lo que importa.</b> El modelo optimiza lo que se le pide, no lo que se quiso pedir. Maximizar las <b>ventas</b> en vez de la ganancia lleva, con precios de 70 y 80 USD por palé, a armar solo Caja Negocio (0, 80): ventas de 6.400, pero una ganancia de 2.400, 200 USD menos que el mejor plan. Minimizar costos sin una meta que cumplir recomienda no producir nada. Un objetivo mal escogido mueve a toda la organización hacia el lugar equivocado.</p></div><div class="lab" id="01-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cambia la función objetivo (ganancia, costo, tiempo) y mira cómo cambia la decisión recomendada</h3></div><p class="hint">Con «Maximizar la ganancia» el plan es (20, 60) y 2.600 USD. Pasa a maximizar las ventas y el plan cambia a (0, 80). Con «Maximizar los palés despachados» aparece un lado entero de planes igual de buenos. Minimiza las horas de armado y mira lo que pasa sin y con el pedido mínimo de 60 palés. Mueve los coeficientes y mira cuándo la decisión salta de un vértice a otro.</p><style>
+[id="01-lab-2"] .l12-svg{width:100%;max-width:560px;height:auto;display:block;margin:0 auto;background:var(--paper);border-radius:8px}
+[id="01-lab-2"] .l12-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="01-lab-2"] .l12-svg .m{fill:var(--muted)}
+[id="01-lab-2"] .l12-tb{width:100%;border-collapse:collapse;font:500 .84rem var(--f-display)}
+[id="01-lab-2"] .l12-tb th,[id="01-lab-2"] .l12-tb td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+[id="01-lab-2"] .l12-tb td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+[id="01-lab-2"] .l12-tb tr.max td{color:var(--accent);font-weight:700}
+</style>
+<div class="btns" role="group" aria-label="Qué se quiere optimizar">
+  <button type="button" data-p="gan" aria-pressed="true">Maximizar la ganancia</button>
+  <button type="button" data-p="pal" aria-pressed="false">Maximizar los palés despachados</button>
+  <button type="button" data-p="ven" aria-pressed="false">Maximizar las ventas</button>
+  <button type="button" data-p="arm" aria-pressed="false">Minimizar las horas de armado</button>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="l12-c1">Coeficiente por palé de Caja Hogar</label><output id="l12-c1-o"></output><input type="range" id="l12-c1" min="0" max="100" step="1" value="40"></div>
+  <div class="ctl"><label for="l12-c2">Coeficiente por palé de Caja Negocio</label><output id="l12-c2-o"></output><input type="range" id="l12-c2" min="0" max="100" step="1" value="30"></div>
+</div>
+<div class="opciones">
+  <label>Qué se hace con ese objetivo
+    <select id="l12-sen"><option value="max" selected>Maximizar</option><option value="min">Minimizar</option></select>
+  </label>
+  <label>Pedido mínimo de los clientes
+    <select id="l12-ped"><option value="0" selected>Sin pedido mínimo</option><option value="60">Al menos 60 palés en total (x₁ + x₂ ≥ 60)</option></select>
+  </label>
+</div>
+<svg class="l12-svg" id="l12-svg" viewBox="0 0 520 440" role="img" aria-label="Plano de x₁ contra x₂ con la región factible del plan de armado (armado, muelle y demanda de Caja Hogar, y opcionalmente un pedido mínimo), la recta de nivel del objetivo elegido que pasa por el plan recomendado y ese plan marcado con un rombo"></svg>
+<div class="tbl"><table class="l12-tb" id="l12-tb" aria-label="Lo que dice cada criterio del plan recomendado"></table></div>
+<div class="readout texto" id="l12-out" aria-live="polite"></div>
+<p class="hint">Las ventas usan 70 USD por palé de Caja Hogar y 80 por palé de Caja Negocio: cifras de este laboratorio, para mostrar un criterio que se parece a la ganancia pero decide distinto. Minimizar sin un pedido mínimo da siempre «no producir», porque el cero es lo más barato.</p></div><div class="prose"><p><b>Cómo revisar un modelo.</b> Cuatro pruebas baratas: (1) <i>unidades:</i> comprueba cada restricción con sus unidades; (2) <i>un plan conocido:</i> evalúa en el modelo un plan que ya sabes que funciona, y debe salir factible; (3) <i>casos extremos:</i> sube la demanda a un millón o baja una capacidad a cero y mira si la respuesta tiene sentido; (4) <i>explícalo en voz alta:</i> léele cada restricción a quien conoce la bodega y pregúntale si la reconoce. Empieza siempre por un modelo chico que entiendas por completo y agrégale detalle poco a poco.</p></div><div class="caso"><b>Un caso real</b><p><b>Así lo hace un operador de reparto.</b> Un mayorista de la región que reparte a tiendas de barrio no empieza por un modelo de miles de variables. Empieza con una hoja de cálculo de un solo producto y un solo almacén, la compara con lo que hace el despachador de memoria y, al coincidir, la va ampliando: un segundo almacén, las capacidades de los camiones, los horarios de las tiendas. En cada paso la planificación y la bodega revisan juntas que las restricciones representen lo que de verdad ocurre en el muelle. El lenguaje de modelado y el solucionador son lo último que se elige.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Los modelos se escriben en <b>lenguajes de modelado</b> (<i>modeling languages</i>), que separan el modelo de los datos y del solucionador: <b>AMPL</b> (<i>A Mathematical Programming Language</i>) y <b>GAMS</b> (<i>General Algebraic Modeling System</i>) son los clásicos comerciales; <b>Pyomo</b> (<i>Python Optimization Modeling Objects</i>) y <b>PuLP</b> (<i>Python Linear Programming</i>), bibliotecas de Python; <b>JuMP</b> (<i>Julia for Mathematical Programming</i>), la de Julia; y <b>OR-Tools</b> (herramientas de investigación de operaciones de Google), una biblioteca que incluye el solucionador <b>CP-SAT</b> (de programación con restricciones). Los solucionadores son programas aparte que resuelven el modelo: <b>Gurobi</b> (de los apellidos de sus fundadores: Gu, Rothberg y Bixby), <b>CPLEX</b> (de <i>C</i> y <i>simplex</i>, el método en que nació) y <b>XPRESS</b> (<i>Xpress Optimizer</i>), comerciales; y <b>HiGHS</b> (<i>High-performance Software for Linear Optimization</i>) y <b>SCIP</b> (<i>Solving Constraint Integer Programs</i>), libres, en los que se apoyan muchas herramientas gratuitas. Las hojas de cálculo traen el suyo, el Solver de Excel y el de Google Sheets. Todos aceptan los mismos modelos lineales de este capítulo; cambian la sintaxis y la velocidad. El <a href="14-solucionadores-en-la-practica.html">capítulo 14</a> compara varios.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Antes de resolver hay que modelar: variables, objetivo y restricciones escritos con unidades claras. Las <b>variables de decisión</b> son lo que se puede elegir; la <b>función objetivo</b>, lo que se quiere maximizar o minimizar; las <b>restricciones</b>, lo que la realidad no permite romper. Un modelo es <b>lineal</b> si cumple proporcionalidad, aditividad, divisibilidad y certeza; cuando alguno falla se pasa a enteros o a probabilidad. El plan semanal de la distribuidora, <span class="math">\max\ 40x_1 + 30x_2</span> con armado, muelle y demanda, es el modelo que recorre los capítulos 1 a 4. Los errores típicos son los mismos de siempre: unidades mezcladas, una restricción olvidada y un objetivo que mide otra cosa. Un solucionador responde bien a la pregunta que se le hace; la mitad del trabajo es hacer la pregunta correcta.</p></div></section>
+<section><h2>Ejercicios</h2><div class="ejercicio" id="c01-ejr-1"><p class="enunciado-t"><b>Ejercicio 1.1</b> <span class="nivel" aria-label="Dificultad 1 de 3">★☆☆</span></p><p>Se agrega un tercer producto a la línea de armado: la Caja Fiesta, que deja 35 USD por palé, toma 1,5 horas-persona de armado y 1 hora de muelle. Escribe el modelo completo del plan semanal con <span class="math">x_1</span>, <span class="math">x_2</span> y <span class="math">x_3</span> (Fiesta), sin cambiar los demás datos.</p></div><details class="pista"><summary>Pista</summary><p>Cada restricción gana un término <span class="math">a_{i3} x_3</span>. La demanda de Caja Hogar no se ve afectada.</p></details><details class="solucion"><summary>Solución</summary><p><span class="math">\max\ 40x_1 + 30x_2 + 35x_3</span> sujeto a <span class="math">2x_1 + x_2 + 1{,}5x_3 \le 100</span> (armado), <span class="math">x_1 + x_2 + x_3 \le 80</span> (muelle), <span class="math">x_1 \le 40</span> (demanda de Caja Hogar) y <span class="math">x_1, x_2, x_3 \ge 0</span>.</p></details><div class="ejercicio" id="c01-ejr-2"><p class="enunciado-t"><b>Ejercicio 1.2</b> <span class="nivel" aria-label="Dificultad 1 de 3">★☆☆</span></p><p>Dos modelos de un mismo problema de armado dicen: (A) «<span class="math">x_1</span> = cajas de Caja Hogar» y la restricción de armado <span class="math">0{,}25x_1 + 0{,}125x_2 \le 100</span>; (B) «<span class="math">x_1</span> = palés de Caja Hogar» y <span class="math">2x_1 + x_2 \le 100</span>. Si un palé tiene 8 cajas, ¿qué unidad tiene el 0,25 del modelo A y por qué las dos son equivalentes?</p></div><details class="pista"><summary>Pista</summary><p>Un palé son 8 cajas y toma 2 horas-persona.</p></details><details class="solucion"><summary>Solución</summary><p>En A, el 0,25 son horas-persona por caja: 2 horas por palé entre 8 cajas por palé. Para la Caja Negocio, 1 hora entre 8 cajas es 0,125. Si <span class="math">y_1 = 8x_1</span> son las cajas, <span class="math">0{,}25y_1 = 2x_1</span>: es la misma restricción en otra unidad. Lo que no se puede es mezclar: poner 0,25 con una variable en palés.</p></details><div class="ejercicio" id="c01-ejr-3"><p class="enunciado-t"><b>Ejercicio 1.3</b> <span class="nivel" aria-label="Dificultad 2 de 3">★★☆</span></p><p>En el modelo de turnos del muelle, la franja 2 pide ahora 9 cargadores en vez de 7. Resuélvelo a mano (las otras franjas siguen: 4, 9 y 6) y di si el resultado sigue siendo 13 personas.</p></div><details class="pista"><summary>Pista</summary><p>Con <span class="math">x_A \ge 4</span> y <span class="math">x_C \ge 6</span>, ¿cuánto vale <span class="math">x_B</span> como mínimo para cubrir las franjas 2 y 3?</p></details><details class="solucion"><summary>Solución</summary><p>Las restricciones son <span class="math">x_A \ge 4</span>, <span class="math">x_A + x_B \ge 9</span>, <span class="math">x_B + x_C \ge 9</span>, <span class="math">x_C \ge 6</span>. Se necesita <span class="math">x_B \ge 9 - x_A</span> y <span class="math">x_B \ge 9 - x_C</span>. Con <span class="math">x_A = 4</span> y <span class="math">x_C = 6</span> el máximo de las dos cotas es <span class="math">x_B \ge 5</span>, y el total es <span class="math">4 + 5 + 6 = 15</span>. Subir <span class="math">x_A</span> o <span class="math">x_C</span> para bajar <span class="math">x_B</span> cuesta lo mismo que ahorra, así que 15 es el mínimo (se puede comprobar con <code>linprog</code>): ya no son 13, sino 15 personas.</p></details></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Cuáles son las tres piezas de un modelo de optimización y qué es un parámetro?</summary><p>Las variables de decisión (lo que se elige), la función objetivo (lo que se maximiza o minimiza) y las restricciones (lo que no se puede romper). Un parámetro es un dato que el modelo recibe y no decide, como la ganancia por palé o las horas de muelle.</p></details><details><summary>En el plan semanal, ¿por qué <span class="math">(40, 40)</span> no es una decisión factible aunque dé 2.800 USD?</summary><p>Porque el armado necesitaría <span class="math">2 \cdot 40 + 40 = 120</span> horas-persona y solo hay 100. Una solución factible debe cumplir todas las restricciones, no solo la mayoría.</p></details><details><summary>¿Qué cambia entre un modelo de dieta y uno de mezcla de productos?</summary><p>La dieta minimiza un costo y sus restricciones son de mínimo (<span class="math">\ge</span>, nutrientes); la mezcla maximiza una ganancia y sus restricciones son de máximo (<span class="math">\le</span>, recursos).</p></details><details><summary>¿Cuál de los cuatro supuestos de la linealidad falla cuando se piden 3,75 camiones, y qué tipo de modelo lo repara?</summary><p>La divisibilidad: los camiones se compran enteros. Se repara con programación entera (capítulos 5 y 6).</p></details><details><summary>¿Por qué maximizar las ventas puede dar un plan peor que maximizar la ganancia?</summary><p>Porque las ventas no descuentan los costos. Con 70 y 80 USD por palé, las ventas llevan a armar solo Caja Negocio (6.400 USD de ventas) con una ganancia de 2.400, 200 menos que el máximo de 2.600.</p></details><details><summary>¿Qué significa que un solucionador responda «infactible»?</summary><p>Que ningún plan cumple a la vez todas las restricciones. Por ejemplo, un contrato de al menos 50 palés de Caja Hogar con una demanda máxima de 40. Casi siempre indica una restricción mal escrita o datos contradictorios.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué fue el proyecto SCOOP (<i>Scientific Computation of Optimum Programs</i>) de la fuerza aérea de Estados Unidos y por qué hacía falta un computador para resolver sus problemas de planificación?<small>Pista: busca «Project SCOOP Air Force Dantzig linear programming».</small></li><li>¿Qué dice la «ley de Goodhart» sobre las medidas que se vuelven metas, y cómo se relaciona con escoger mal una función objetivo?<small>Pista: busca «Goodhart's law when a measure becomes a target».</small></li><li>¿Qué es la optimización multiobjetivo (<i>multi-objective optimization</i>) y qué es un frente de Pareto?<small>Pista: busca «Pareto front multi-objective optimization».</small></li><li>¿Cómo se parece un modelo de optimización a un modelo de simulación o de aprendizaje automático, y en qué se distinguen?<small>Pista: busca «prescriptive vs predictive analytics».</small></li><li>¿Cómo escribe un problema el formato <b>MPS</b> (<i>Mathematical Programming System</i>), que usan casi todos los solucionadores como lenguaje común?<small>Pista: busca «MPS file format linear programming».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Operations_research" target="_blank" rel="noopener">Wikipedia, «Operations research» <small>el origen y las áreas de la disciplina, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Stigler_diet" target="_blank" rel="noopener">Wikipedia, «Stigler diet» <small>el problema de la dieta de 1945 y su solución con el símplex, en inglés</small></a><a class="vid" href="https://es.wikipedia.org/wiki/Programaci%C3%B3n_lineal" target="_blank" rel="noopener">Wikipedia, «Programación lineal» <small>una introducción en castellano</small></a><a class="vid" href="https://coin-or.github.io/pulp/" target="_blank" rel="noopener">Documentación de PuLP <small>la biblioteca de modelado que usan las prácticas del curso, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linprog.html" target="_blank" rel="noopener">Documentación de linprog de SciPy <small>la función de SciPy para programas lineales, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="01-lab-1"]');
+const $=id=>raiz.querySelector('#l11-'+id);
+function fmt(x,d){d=d||0;const neg=x<0;let s=Math.abs(x).toFixed(d);let p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (neg?'−':'')+p.join(',');}
+const CON=[
+  {k:'arm',n:'Armado',a:2,b:1,c:100,u:'h-persona'},
+  {k:'mue',n:'Muelle',a:1,b:1,c:80,u:'h'},
+  {k:'dem',n:'Demanda de Caja Hogar',a:1,b:0,c:40,u:'palés'}
+];
+const on={arm:true,mue:true,dem:true};
+const C1=40,C2=30,M=1000;
+const OX=56,OY=400,S=3.8;
+const X=x=>OX+S*x,Y=y=>OY-S*y;
+function clip(poly,a,b,c){
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+    const P=poly[i],Q=poly[(i+1)%poly.length];
+    const fp=a*P[0]+b*P[1]-c,fq=a*Q[0]+b*Q[1]-c;
+    if(fp<=1e-9)out.push(P);
+    if((fp<-1e-9&&fq>1e-9)||(fp>1e-9&&fq<-1e-9)){const t=fp/(fp-fq);out.push([P[0]+t*(Q[0]-P[0]),P[1]+t*(Q[1]-P[1])]);}
+  }
+  return out;
+}
+function region(lim,cons){
+  let p=[[0,0],[lim,0],[lim,lim],[0,lim]];
+  cons.forEach(k=>{if(p.length)p=clip(p,k.a,k.b,k.c);});
+  const r=[];
+  p.forEach(q=>{if(!r.some(s=>Math.hypot(s[0]-q[0],s[1]-q[1])<1e-7))r.push(q);});
+  return r;
+}
+function resolver(cons){
+  const v=region(M,cons);
+  if(!v.length)return {estado:'infactible'};
+  let mejor=v[0],zm=C1*v[0][0]+C2*v[0][1];
+  v.forEach(q=>{const z=C1*q[0]+C2*q[1];if(z>zm+1e-9){zm=z;mejor=q;}});
+  if(mejor[0]>M-1e-6||mejor[1]>M-1e-6)return {estado:'no acotado'};
+  return {estado:'optimo',x:mejor,z:zm};
+}
+function uso(k,x1,x2){return k.a*x1+k.b*x2;}
+function violadas(cons,x1,x2){return cons.filter(k=>uso(k,x1,x2)>k.c+1e-9);}
+function texto(l){return l.map(k=>k.n.toLowerCase()+' ('+fmt(uso(k,PX1,PX2))+' de '+fmt(k.c)+' '+k.u+')').join(' y ');}
+let PX1=40,PX2=20;
+function dibujar(){
+  const modelo=CON.filter(k=>on[k.k]);
+  let s='';
+  [0,20,40,60,80,100].forEach(v=>{
+    s+='<line x1="'+X(v)+'" y1="'+Y(0)+'" x2="'+X(v)+'" y2="'+Y(100)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+X(v)+'" y="'+(Y(0)+15)+'" text-anchor="middle" class="m" style="font-size:11px">'+v+'</text>';
+    s+='<line x1="'+X(0)+'" y1="'+Y(v)+'" x2="'+X(100)+'" y2="'+Y(v)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+(X(0)-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" class="m" style="font-size:11px">'+v+'</text>';
+  });
+  s+='<text x="'+X(100)+'" y="'+(Y(0)+32)+'" text-anchor="end" class="m" style="font-size:11px">x₁: palés de Caja Hogar por semana</text><text x="'+X(100)+'" y="14" text-anchor="end" class="m" style="font-size:11px">x₂: Caja Negocio</text>';
+  const reg=region(100,modelo);
+  if(reg.length>=3)s+='<polygon points="'+reg.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')+'" style="fill:var(--c-red);fill-opacity:.3;stroke:var(--c-red);stroke-width:2.2"/>';
+  CON.forEach(k=>{
+    const pts=[];
+    if(k.b!==0){[0,100].forEach(x=>{const y=(k.c-k.a*x)/k.b;if(y>=-1e-9&&y<=100+1e-9)pts.push([x,y]);});}
+    if(k.a!==0){[0,100].forEach(y=>{const x=(k.c-k.b*y)/k.a;if(x>=-1e-9&&x<=100+1e-9)pts.push([x,y]);});}
+    if(pts.length>=2){
+      const p=pts[0],q=pts[pts.length-1];
+      const e=on[k.k];
+      s+='<line x1="'+X(p[0])+'" y1="'+Y(p[1])+'" x2="'+X(q[0])+'" y2="'+Y(q[1])+'" style="stroke:'+(e?'var(--c-red)':'var(--muted)')+';stroke-width:'+(e?2:1.4)+';'+(e?'':'stroke-dasharray:5 4;')+'"/>';
+    }
+  });
+  s+='<text x="'+(X(44))+'" y="'+(Y(0)-8)+'" class="m" style="font-size:11px">armado</text>';
+  s+='<text x="'+(X(82))+'" y="'+(Y(18))+'" class="m" style="font-size:11px">muelle</text>';
+  s+='<text x="'+(X(40)+5)+'" y="'+(Y(96))+'" class="m" style="font-size:11px">demanda</text>';
+  const sol=resolver(modelo);
+  if(sol.estado==='optimo'){
+    const x=X(sol.x[0]),y=Y(sol.x[1]);
+    s+='<rect x="'+(x-7)+'" y="'+(y-7)+'" width="14" height="14" transform="rotate(45 '+x+' '+y+')" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>';
+    s+='<text x="'+(x+12)+'" y="'+(y-8)+'" style="font-size:12px;font-weight:700">('+fmt(sol.x[0],0)+', '+fmt(sol.x[1],0)+')</text>';
+  }
+  const modOK=violadas(modelo,PX1,PX2).length===0,realOK=violadas(CON,PX1,PX2).length===0;
+  const col=modOK&&realOK?'var(--good)':(modOK?'var(--c-fis)':'var(--warm)');
+  s+='<circle cx="'+X(PX1)+'" cy="'+Y(PX2)+'" r="8" style="fill:'+col+';stroke:var(--card);stroke-width:2.5"/>';
+  $('svg').innerHTML=s;
+  // tabla
+  let t='<tr><th>Restricción</th><th>Tu plan usa</th><th>Límite</th><th>Sobra</th><th>Tu modelo</th><th>Realidad</th></tr>';
+  CON.forEach(k=>{
+    const u=uso(k,PX1,PX2),ok=u<=k.c+1e-9;
+    t+='<tr><td>'+k.n+' ('+k.u+')</td><td class="n">'+fmt(u)+'</td><td class="n">'+fmt(k.c)+'</td><td class="n">'+fmt(k.c-u)+'</td><td>'+(on[k.k]?(ok?'<span class="l11-ok">cumple</span>':'<span class="l11-no">viola</span>'):'no la escribiste')+'</td><td>'+(ok?'<span class="l11-ok">cumple</span>':'<span class="l11-no">viola</span>')+'</td></tr>';
+  });
+  $('tb').innerHTML=t;
+  // lectura
+  const z=C1*PX1+C2*PX2;
+  let m='Tu plan: '+PX1+' palés de Caja Hogar y '+PX2+' de Caja Negocio, '+fmt(z)+' USD por semana. ';
+  const vr=violadas(CON,PX1,PX2),vm=violadas(modelo,PX1,PX2);
+  if(modOK&&realOK)m+='Cumple las restricciones de tu modelo y las de la realidad. ';
+  else if(modOK)m+='Tu modelo lo acepta, pero en la realidad viola: '+texto(vr)+'. Un modelo al que le falta una restricción da planes imposibles. ';
+  else m+='Tu modelo lo rechaza: viola '+texto(vm)+'. ';
+  if(sol.estado==='optimo'){
+    const vs=violadas(CON,sol.x[0],sol.x[1]);
+    m+='El mejor plan de tu modelo es ('+fmt(sol.x[0],0)+', '+fmt(sol.x[1],0)+') con '+fmt(sol.z)+' USD';
+    if(vs.length){
+      const u=vs.map(k=>k.n.toLowerCase()+' necesita '+fmt(uso(k,sol.x[0],sol.x[1]))+' '+k.u+' y hay '+fmt(k.c)).join('; ');
+      m+=', pero no se puede ejecutar: '+u+'.';
+    }else{
+      m+=(modOK&&realOK?(Math.abs(sol.z-z)<1e-6?': es el tuyo.':'; tu plan gana '+fmt(sol.z-z)+' USD menos.'):'; cabe en la realidad.');
+    }
+  }else if(sol.estado==='no acotado')m+='Tu modelo no tiene máximo: con las restricciones que escribiste, la ganancia crece sin tope. Casi siempre es una restricción olvidada.';
+  else m+='Tu modelo no tiene ningún plan factible.';
+  $('out').innerHTML='<span>'+m+'</span>';
+  $('x1-o').textContent=PX1;$('x2-o').textContent=PX2;
+}
+function poner(a,b){PX1=Math.max(0,Math.min(100,Math.round(a)));PX2=Math.max(0,Math.min(100,Math.round(b)));$('x1').value=PX1;$('x2').value=PX2;dibujar();}
+$('x1').addEventListener('input',()=>poner(+$('x1').value,PX2));
+$('x2').addEventListener('input',()=>poner(PX1,+$('x2').value));
+['arm','mue','dem'].forEach(k=>{$('b-'+k).addEventListener('click',()=>{on[k]=!on[k];$('b-'+k).setAttribute('aria-pressed',on[k]);dibujar();});});
+function puntero(e){
+  const r=$('svg').getBoundingClientRect();
+  const vx=(e.clientX-r.left)*520/r.width,vy=(e.clientY-r.top)*440/r.height;
+  poner((vx-OX)/S,(OY-vy)/S);
+}
+let arr=false;
+$('svg').addEventListener('pointerdown',e=>{arr=true;puntero(e);});
+$('svg').addEventListener('pointermove',e=>{if(arr)puntero(e);});
+window.addEventListener('pointerup',()=>{arr=false;});
+dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="01-lab-2"]');
+const $=id=>raiz.querySelector('#l12-'+id);
+function fmt(x,d){d=d||0;const neg=x<-1e-12;let s=Math.abs(x).toFixed(d);let p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (neg?'−':'')+p.join(',');}
+const PRE={gan:[40,30,'max',0],pal:[1,1,'max',0],ven:[70,80,'max',0],arm:[2,1,'min',60]};
+const OX=56,OY=400,S=3.8,M=1000;
+const X=x=>OX+S*x,Y=y=>OY-S*y;
+function clip(poly,a,b,c){const out=[];for(let i=0;i<poly.length;i++){const P=poly[i],Q=poly[(i+1)%poly.length];const fp=a*P[0]+b*P[1]-c,fq=a*Q[0]+b*Q[1]-c;if(fp<=1e-9)out.push(P);if((fp<-1e-9&&fq>1e-9)||(fp>1e-9&&fq<-1e-9)){const t=fp/(fp-fq);out.push([P[0]+t*(Q[0]-P[0]),P[1]+t*(Q[1]-P[1])]);}}return out;}
+function region(ped){
+  let p=[[0,0],[M,0],[M,M],[0,M]];
+  [[2,1,100],[1,1,80],[1,0,40]].forEach(k=>{p=clip(p,k[0],k[1],k[2]);});
+  if(ped>0)p=clip(p,-1,-1,-ped);
+  const r=[];p.forEach(q=>{if(!r.some(s=>Math.hypot(s[0]-q[0],s[1]-q[1])<1e-7))r.push(q);});
+  return r;
+}
+function estado(){
+  return {c1:+$('c1').value,c2:+$('c2').value,sen:$('sen').value,ped:+$('ped').value};
+}
+function dibujar(){
+  const e=estado();
+  $('c1-o').textContent=e.c1;$('c2-o').textContent=e.c2;
+  const v=region(e.ped);
+  let s='';
+  [0,20,40,60,80,100].forEach(t=>{
+    s+='<line x1="'+X(t)+'" y1="'+Y(0)+'" x2="'+X(t)+'" y2="'+Y(100)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+X(t)+'" y="'+(Y(0)+15)+'" text-anchor="middle" class="m" style="font-size:11px">'+t+'</text>';
+    s+='<line x1="'+X(0)+'" y1="'+Y(t)+'" x2="'+X(100)+'" y2="'+Y(t)+'" style="stroke:var(--grid);stroke-width:1"/><text x="'+(X(0)-6)+'" y="'+(Y(t)+4)+'" text-anchor="end" class="m" style="font-size:11px">'+t+'</text>';
+  });
+  s+='<text x="'+X(100)+'" y="'+(Y(0)+32)+'" text-anchor="end" class="m" style="font-size:11px">x₁: palés de Caja Hogar por semana</text><text x="'+X(100)+'" y="14" text-anchor="end" class="m" style="font-size:11px">x₂: Caja Negocio</text>';
+  s+='<polygon points="'+v.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')+'" style="fill:var(--c-red);fill-opacity:.3;stroke:var(--c-red);stroke-width:2.2"/>';
+  const sg=e.sen==='max'?1:-1;
+  let zm=-Infinity,mejores=[];
+  v.forEach(q=>{const z=sg*(e.c1*q[0]+e.c2*q[1]);if(z>zm+1e-7){zm=z;mejores=[q];}else if(Math.abs(z-zm)<=1e-7)mejores.push(q);});
+  const q=mejores[0],val=sg*zm;
+  const nz=Math.hypot(e.c1,e.c2);
+  if(nz>0){
+    const pts=[];
+    const a=e.c1,b=e.c2,c=e.c1*q[0]+e.c2*q[1];
+    if(b!==0)[0,100].forEach(x=>{const y=(c-a*x)/b;if(y>=0&&y<=100)pts.push([x,y]);});
+    if(a!==0)[0,100].forEach(y=>{const x=(c-b*y)/a;if(x>=0&&x<=100)pts.push([x,y]);});
+    if(pts.length>=2)s+='<line x1="'+X(pts[0][0])+'" y1="'+Y(pts[0][1])+'" x2="'+X(pts[pts.length-1][0])+'" y2="'+Y(pts[pts.length-1][1])+'" style="stroke:var(--c-apl);stroke-width:2.4;stroke-dasharray:6 4"/>';
+    const ux=sg*e.c1/nz,uy=sg*e.c2/nz;
+    s+='<line x1="'+X(q[0])+'" y1="'+Y(q[1])+'" x2="'+(X(q[0])+ux*44)+'" y2="'+(Y(q[1])-uy*44)+'" style="stroke:var(--c-apl);stroke-width:2.4"/>';
+    s+='<circle cx="'+(X(q[0])+ux*44)+'" cy="'+(Y(q[1])-uy*44)+'" r="3.5" style="fill:var(--c-apl)"/>';
+  }
+  v.forEach(p=>{s+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4" style="fill:var(--c-red)"/>';});
+  if(mejores.length>1)s+='<line x1="'+X(mejores[0][0])+'" y1="'+Y(mejores[0][1])+'" x2="'+X(mejores[1][0])+'" y2="'+Y(mejores[1][1])+'" style="stroke:var(--c-apl);stroke-width:6;stroke-linecap:round;opacity:.8"/>';
+  const px=X(q[0]),py=Y(q[1]);
+  s+='<rect x="'+(px-7)+'" y="'+(py-7)+'" width="14" height="14" transform="rotate(45 '+px+' '+py+')" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>';
+  const dx=q[0]>60?-12:14,an=q[0]>60?'end':'start';
+  s+='<text x="'+(px+dx)+'" y="'+(py+26)+'" text-anchor="'+an+'" style="font-size:12px;font-weight:700">('+fmt(q[0])+', '+fmt(q[1])+')</text>';
+  $('svg').innerHTML=s;
+  // tabla de criterios
+  const crit=[['Ganancia (USD)',40*q[0]+30*q[1]],['Ventas (USD)',70*q[0]+80*q[1]],['Palés despachados',q[0]+q[1]],['Horas de armado',2*q[0]+q[1]],['Horas de muelle',q[0]+q[1]]];
+  let t='<tr><th>Lo que dice cada criterio del plan recomendado</th><th>Valor</th></tr>';
+  crit.forEach(r=>{t+='<tr><td>'+r[0]+'</td><td class="n">'+fmt(r[1])+'</td></tr>';});
+  $('tb').innerHTML=t;
+  let m='';
+  if(nz===0)m='Con los dos coeficientes en cero el objetivo no distingue entre planes: todos valen 0.';
+  else{
+    m='El plan recomendado es '+fmt(q[0])+' palés de Caja Hogar y '+fmt(q[1])+' de Caja Negocio, y el objetivo vale '+fmt(val,0)+'. ';
+    if(mejores.length>1)m+='Hay un lado entero de planes igual de buenos: la recta de nivel es paralela a una restricción; el laboratorio muestra uno de sus extremos. ';
+    const gan=40*q[0]+30*q[1];
+    if(Math.abs(gan-2600)<1e-6)m+='Es el plan de mayor ganancia: 2.600 USD por semana.';
+    else m+='Con ese criterio la ganancia es '+fmt(gan)+' USD, '+fmt(2600-gan)+' menos que el mejor plan posible de 2.600 USD: el objetivo elegido no mide lo que le importa a la distribuidora.';
+    if(e.sen==='min'&&e.ped===0&&val===0)m+=' Minimizar sin una meta que cumplir recomienda no producir nada.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+raiz.querySelectorAll('[data-p]').forEach(b=>{b.addEventListener('click',()=>{
+  const p=PRE[b.getAttribute('data-p')];
+  $('c1').value=p[0];$('c2').value=p[1];$('sen').value=p[2];$('ped').value=p[3];
+  raiz.querySelectorAll('[data-p]').forEach(o=>o.setAttribute('aria-pressed',o===b));
+  dibujar();
+});});
+['c1','c2','sen','ped'].forEach(k=>{$(k).addEventListener('input',()=>{raiz.querySelectorAll('[data-p]').forEach(o=>o.setAttribute('aria-pressed','false'));dibujar();});});
+dibujar();
+})();
+</script>
+</body>
+</html>

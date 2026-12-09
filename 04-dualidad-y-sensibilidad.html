@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dualidad y sensibilidad · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="dualidad-y-sensibilidad">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 04 DE 14</span><h1>Dualidad y análisis de sensibilidad</h1><p class="lede">Al final del símplex, la fila del objetivo del plan de armado trae dos números que nadie pidió: 10 y 20. Son lo que vale una hora más de armado y una hora más de muelle para la distribuidora, y salen gratis, como subproducto. Detrás hay una idea que Dantzig y von Neumann reconocieron en 1947: todo problema lineal tiene un gemelo, el dual, que en vez de decidir cuánto producir pone precio a lo que se consume, y los dos tienen el mismo óptimo. Este capítulo construye el gemelo, demuestra que sus valores coinciden y usa los precios para contestar las preguntas que importan después de resolver: cuánto vale un recurso, hasta dónde puede cambiar un dato sin cambiar el plan y cómo se corrige la respuesta cuando llega una restricción nueva.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El problema dual: cómo se construye y qué significa económicamente</h2><div class="prose"><p>El plan semanal de armado de la distribuidora, que ya se resolvió en el <a href="03-metodo-simplex.html">capítulo 3</a>, pregunta cuántos palés de cada caja armar. Es el problema <b>primal</b> (<i>primal problem</i>), el original:</p><div class="math-display">\max\ z = 40x_1 + 30x_2 \quad \text{con} \quad 2x_1 + x_2 \le 100,\quad x_1 + x_2 \le 80,\quad x_1 \le 40,\quad x \ge 0.</div><p>Hay otra pregunta, la del que mira desde afuera. Un contratista quiere <b>comprarle</b> a la distribuidora todos sus recursos de la semana: las 100 horas-persona de armado, las 80 horas de muelle y los 40 palés de demanda de Caja Hogar que el mercado le permite. Ofrece un precio por unidad de cada recurso: <span class="math">y_1</span> USD por hora de armado, <span class="math">y_2</span> por hora de muelle y <span class="math">y_3</span> por palé de demanda. Quiere gastar lo menos posible, y para que la distribuidora acepte debe cumplirse una condición: por cada palé de Caja Hogar que dejaría de armar, el contratista tiene que pagar por los recursos que ese palé consume (2 horas de armado, 1 de muelle y 1 palé de demanda) al menos lo que la distribuidora ganaría con él (40 USD). Lo mismo con la Caja Negocio (1 hora de armado y 1 de muelle, 30 USD). Si no, a la distribuidora le conviene armar y no vender. Esa es la pregunta del <b>dual</b> (<i>dual problem</i>, el problema espejo del original):</p><div class="math-display">\min\ w = 100y_1 + 80y_2 + 40y_3 \quad \text{con} \quad 2y_1 + y_2 + y_3 \ge 40,\quad y_1 + y_2 \ge 30,\quad y \ge 0.</div></div><div class="analogia"><b>Imagínalo así</b><p>Una panadería tiene harina para hacer pan y para hacer pasteles. El dueño decide cuánto hornear de cada uno (el problema original). Un inversionista le ofrece comprar toda la harina y el horno en vez de hornear: para que el dueño acepte, el precio que le pague por la harina y las horas de horno que gasta un pan tiene que ser por lo menos lo que el dueño ganaría con ese pan, y lo mismo con el pastel. El inversionista busca el precio más bajo que aun así convenza. Cuando el dueño ya hornea lo mejor posible, esos dos problemas, hornear y vender los recursos, valen exactamente lo mismo.</p></div><div class="prose"><p>Los dos problemas usan los mismos números, leídos de otra manera: las filas de la matriz del primal son las columnas del dual.</p></div><figure class="fig fig-esquema" id="04-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 490" style="min-width:780px" role="img" aria-label="El primal y el dual del plan de armado lado a lado. El primal: maximizar 40 x₁ + 30 x₂ con armado 2x₁ + x₂ ≤ 100, muelle x₁ + x₂ ≤ 80 y demanda de Caja Hogar x₁ ≤ 40. El dual: minimizar 100 y₁ + 80 y₂ + 40 y₃ con 2y₁ + y₂ + y₃ ≥ 40 y y₁ + y₂ ≥ 30. Cada restricción del primal tiene su variable en el dual, cada variable del primal tiene su restricción, y los coeficientes de la función objetivo y los lados derechos intercambian su lugar. La tabla de abajo resume las reglas de la transformación." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s041-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s041-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s041-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s041-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s041-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s041-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL PRIMAL Y SU DUAL: LA MISMA MATRIZ LEÍDA POR FILAS Y POR COLUMNAS</text>
+<rect x="30" y="44" width="380" height="240" rx="5" class="caja"/>
+<text x="220" y="68" class="t t-b k-red" text-anchor="middle">PRIMAL: cuánto armar</text>
+<text x="52" y="96" class="t t-b" text-anchor="start">max  z = 40 x₁ + 30 x₂</text>
+<rect x="46" y="112" width="348" height="32" rx="5" class="c-apl"/>
+<text x="58" y="133" class="t t-b" text-anchor="start">① armado</text>
+<text x="380" y="133" class="t" text-anchor="end">2x₁ + x₂ ≤ 100</text>
+<rect x="46" y="152" width="348" height="32" rx="5" class="c-tra"/>
+<text x="58" y="173" class="t t-b" text-anchor="start">② muelle</text>
+<text x="380" y="173" class="t" text-anchor="end">x₁ + x₂ ≤ 80</text>
+<rect x="46" y="192" width="348" height="32" rx="5" class="c-red"/>
+<text x="58" y="213" class="t t-b" text-anchor="start">③ demanda</text>
+<text x="380" y="213" class="t" text-anchor="end">x₁ ≤ 40</text>
+<text x="52" y="252" class="t" text-anchor="start">x₁ ≥ 0, x₂ ≥ 0</text>
+<rect x="450" y="44" width="380" height="240" rx="5" class="caja"/>
+<text x="640" y="68" class="t t-b k-red" text-anchor="middle">DUAL: cuánto vale cada recurso</text>
+<text x="472" y="96" class="t t-b" text-anchor="start">min  w = 100 y₁ + 80 y₂ + 40 y₃</text>
+<rect x="466" y="112" width="348" height="32" rx="5" class="caja"/>
+<text x="478" y="133" class="t t-b" text-anchor="start">x₁:</text>
+<text x="800" y="133" class="t" text-anchor="end">2y₁ + y₂ + y₃ ≥ 40</text>
+<rect x="466" y="152" width="348" height="32" rx="5" class="caja"/>
+<text x="478" y="173" class="t t-b" text-anchor="start">x₂:</text>
+<text x="800" y="173" class="t" text-anchor="end">y₁ + y₂ ≥ 30</text>
+<rect x="466" y="192" width="348" height="19" rx="4" class="c-apl"/>
+<text x="478" y="205" class="t t-s" text-anchor="start">y₁ = USD por hora-persona de armado</text>
+<rect x="466" y="214" width="348" height="19" rx="4" class="c-tra"/>
+<text x="478" y="227" class="t t-s" text-anchor="start">y₂ = USD por hora de muelle</text>
+<rect x="466" y="236" width="348" height="19" rx="4" class="c-red"/>
+<text x="478" y="249" class="t t-s" text-anchor="start">y₃ = USD por palé de demanda</text>
+<text x="472" y="276" class="t" text-anchor="start">y₁, y₂, y₃ ≥ 0</text>
+<line x1="412" y1="128" x2="462" y2="201" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#s041-apl)"/>
+<line x1="412" y1="168" x2="462" y2="223" class="ln s-tra" style="stroke-width:2.4" marker-end="url(#s041-tra)"/>
+<line x1="412" y1="208" x2="462" y2="245" class="ln s-red" style="stroke-width:2.4" marker-end="url(#s041-red)"/>
+<text x="20" y="314" class="t t-b" text-anchor="start">Reglas de traducción (primal de maximizar con ≤  →  dual de minimizar con ≥)</text>
+<rect x="30" y="326" width="190" height="28" rx="5" class="caja"/>
+<text x="125" y="345" class="t t-s" text-anchor="middle">una restricción i</text>
+<line x1="220" y1="340" x2="244" y2="340" class="ln" style="stroke-width:1.6" marker-end="url(#s041-m)"/>
+<rect x="248" y="326" width="182" height="28" rx="5" class="c-enl"/>
+<text x="339" y="345" class="t t-s" text-anchor="middle">una variable yᵢ ≥ 0</text>
+<rect x="30" y="360" width="190" height="28" rx="5" class="caja"/>
+<text x="125" y="379" class="t t-s" text-anchor="middle">una variable xⱼ ≥ 0</text>
+<line x1="220" y1="374" x2="244" y2="374" class="ln" style="stroke-width:1.6" marker-end="url(#s041-m)"/>
+<rect x="248" y="360" width="182" height="28" rx="5" class="c-enl"/>
+<text x="339" y="379" class="t t-s" text-anchor="middle">una restricción j del dual (≥)</text>
+<rect x="30" y="394" width="190" height="28" rx="5" class="caja"/>
+<text x="125" y="413" class="t t-s" text-anchor="middle">coeficientes del objetivo c</text>
+<line x1="220" y1="408" x2="244" y2="408" class="ln" style="stroke-width:1.6" marker-end="url(#s041-m)"/>
+<rect x="248" y="394" width="182" height="28" rx="5" class="c-enl"/>
+<text x="339" y="413" class="t t-s" text-anchor="middle">lados derechos del dual</text>
+<rect x="440" y="326" width="190" height="28" rx="5" class="caja"/>
+<text x="535" y="345" class="t t-s" text-anchor="middle">lados derechos b</text>
+<line x1="630" y1="340" x2="654" y2="340" class="ln" style="stroke-width:1.6" marker-end="url(#s041-m)"/>
+<rect x="658" y="326" width="182" height="28" rx="5" class="c-enl"/>
+<text x="749" y="345" class="t t-s" text-anchor="middle">coeficientes del objetivo del dual</text>
+<rect x="440" y="360" width="190" height="28" rx="5" class="caja"/>
+<text x="535" y="379" class="t t-s" text-anchor="middle">la matriz A</text>
+<line x1="630" y1="374" x2="654" y2="374" class="ln" style="stroke-width:1.6" marker-end="url(#s041-m)"/>
+<rect x="658" y="360" width="182" height="28" rx="5" class="c-enl"/>
+<text x="749" y="379" class="t t-s" text-anchor="middle">la matriz transpuesta Aᵀ</text>
+<rect x="440" y="394" width="190" height="28" rx="5" class="caja"/>
+<text x="535" y="413" class="t t-s" text-anchor="middle">maximizar</text>
+<line x1="630" y1="408" x2="654" y2="408" class="ln" style="stroke-width:1.6" marker-end="url(#s041-m)"/>
+<rect x="658" y="394" width="182" height="28" rx="5" class="c-enl"/>
+<text x="749" y="413" class="t t-s" text-anchor="middle">minimizar</text>
+<text x="20" y="454" class="t t-s t-m" text-anchor="start">Si el primal tiene una restricción ≥, su variable dual es ≤ 0; si tiene una igualdad, su variable dual es libre.</text>
+<text x="20" y="474" class="t t-s t-m" text-anchor="start">Dual del dual = primal: el gemelo del gemelo es el original.</text>
+</svg></div><figcaption><b>El primal y su dual.</b> A la izquierda, el primal: cuánto armar de cada caja con tres restricciones de colores (armado, muelle y demanda). A la derecha, su dual: tres precios con los mismos colores, uno por recurso, y una restricción por producto. Las flechas unen cada restricción del primal con su variable dual. Abajo, las reglas: una restricción ≤ da una variable ≥ 0; una variable ≥ 0 da una restricción ≥; los coeficientes del objetivo y los lados derechos intercambian su lugar; maximizar pasa a minimizar.</figcaption></figure><div class="prose"><p>El pasaje es mecánico. Escribiendo el primal en la forma <span class="math">\max\ c^\top x</span> con <span class="math">Ax \le b</span> y <span class="math">x \ge 0</span>, su dual es <span class="math">\min\ b^\top y</span> con <span class="math">A^\top y \ge c</span> y <span class="math">y \ge 0</span>. Una variable de decisión del dual por cada restricción del primal, y una restricción del dual por cada variable del primal. Cuando el primal tiene otras formas, la traducción es:</p><div class="tbl"><table><thead><tr><th>Primal (maximizar)</th><th>Dual (minimizar)</th></tr></thead><tbody><tr><td>restricción <span class="math">\le</span></td><td>variable <span class="math">y_i \ge 0</span></td></tr><tr><td>restricción <span class="math">\ge</span></td><td>variable <span class="math">y_i \le 0</span></td></tr><tr><td>restricción <span class="math">=</span></td><td>variable <span class="math">y_i</span> libre</td></tr><tr><td>variable <span class="math">x_j \ge 0</span></td><td>restricción <span class="math">\ge</span></td></tr><tr><td>variable <span class="math">x_j \le 0</span></td><td>restricción <span class="math">\le</span></td></tr><tr><td>variable <span class="math">x_j</span> libre</td><td>restricción <span class="math">=</span></td></tr></tbody></table></div><p>Una regla de bolsillo: el dual del dual es el primal, de modo que no importa cuál de los dos se llame «el original».</p><p>¿Qué significan los precios? Cada <span class="math">y_i</span> está en unidades de objetivo por unidad de recurso: <span class="math">y_1</span> son dólares por hora-persona de armado; <span class="math">y_2</span>, dólares por hora de muelle; <span class="math">y_3</span>, dólares por palé de demanda. Las restricciones del dual dicen: «el valor de los recursos que gasta un palé no puede ser menor que su ganancia». Y el objetivo <span class="math">w = 100y_1 + 80y_2 + 40y_3</span> es lo que costaría comprar todos los recursos. El óptimo del dual para el plan de armado es</p><div class="math-display">y_1 = 10,\quad y_2 = 20,\quad y_3 = 0,\quad w = 100 \cdot 10 + 80 \cdot 20 + 40 \cdot 0 = 2.600,</div><p>y cumple las dos restricciones con igualdad: <span class="math">2 \cdot 10 + 20 + 0 = 40</span> y <span class="math">10 + 20 = 30</span>. El precio de la demanda es cero: sobran 20 palés de demanda, y un recurso que sobra no tiene valor para quien lo compra. Los tres números ya estaban en la fila <span class="math">z</span> de la última tabla del capítulo 3, bajo las holguras.</p></div></section>
+<section><h2>Dualidad débil y dualidad fuerte (con demostración)</h2><div class="prose"><p>El primal y el dual no son dos problemas independientes: cada uno acota al otro. Eso es la <b>dualidad débil</b> (<i>weak duality</i>); cuando las dos cotas se encuentran, es la <b>dualidad fuerte</b> (<i>strong duality</i>).</p></div><div class="enunciado enunciado-teorema" id="c4-debil"><p class="enunciado-t"><b>Teorema 4.1</b> <span class="nombre">(dualidad débil)</span></p><p>Sea <span class="math">x</span> una solución factible del primal (<span class="math">Ax \le b</span>, <span class="math">x \ge 0</span>) y sea <span class="math">y</span> una solución factible del dual (<span class="math">A^\top y \ge c</span>, <span class="math">y \ge 0</span>). Entonces <span class="math">c^\top x \le b^\top y</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c4-debil">Teorema 4.1</a></summary><p>Como <span class="math">x \ge 0</span> y <span class="math">A^\top y \ge c</span>, multiplicar la segunda desigualdad por <span class="math">x</span> conserva el sentido: <span class="math">c^\top x \le (A^\top y)^\top x = y^\top A x</span>. Como <span class="math">y \ge 0</span> y <span class="math">Ax \le b</span>, multiplicar por <span class="math">y</span> también lo conserva: <span class="math">y^\top A x \le y^\top b</span>. Encadenando, <span class="math">c^\top x \le y^\top A x \le b^\top y</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Con el plan de armado: cualquier plan factible gana a lo sumo lo que paga cualquier juego de precios factible. El plan <span class="math">(40, 0)</span> gana 1.600 y los precios <span class="math">(0, 40, 0)</span> cuestan 3.200: <span class="math">1.600 \le 3.200</span>. La figura pone en una sola recta los valores de planes factibles (que son cotas inferiores del óptimo) y los de precios factibles (cotas superiores).</p></div><figure class="fig fig-esquema" id="04-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 450" style="min-width:760px" role="img" aria-label="Recta numérica de los valores del objetivo en USD. Arriba, planes factibles del primal, que dan una cota inferior: 0, 1.600, 2.200, 2.400 y el óptimo 2.600. Abajo, precios factibles del dual, que dan una cota superior: 3.200, 3.000, 2.800 y el óptimo 2.600. Todo valor del primal es menor o igual que todo valor del dual (dualidad débil) y en el óptimo coinciden (dualidad fuerte)." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s042-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s042-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s042-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s042-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s042-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s042-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">DUALIDAD DÉBIL Y FUERTE: LAS DOS COTAS SE ENCUENTRAN</text>
+<rect x="60" y="212" width="565.882" height="36" rx="4" class="c-red"/>
+<rect x="625.882" y="212" width="174.118" height="36" rx="4" class="c-apl"/>
+<text x="342.941" y="235" class="t t-s" text-anchor="middle">planes factibles: z ≤ 2.600</text>
+<text x="712.941" y="235" class="t t-s" text-anchor="middle">precios: w ≥ 2.600</text>
+<line x1="60" y1="248" x2="60" y2="254" class="ln"/>
+<text x="60" y="268" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="168.824" y1="248" x2="168.824" y2="254" class="ln"/>
+<text x="168.824" y="268" class="t t-s t-m" text-anchor="middle">500</text>
+<line x1="277.647" y1="248" x2="277.647" y2="254" class="ln"/>
+<text x="277.647" y="268" class="t t-s t-m" text-anchor="middle">1.000</text>
+<line x1="386.471" y1="248" x2="386.471" y2="254" class="ln"/>
+<text x="386.471" y="268" class="t t-s t-m" text-anchor="middle">1.500</text>
+<line x1="495.294" y1="248" x2="495.294" y2="254" class="ln"/>
+<text x="495.294" y="268" class="t t-s t-m" text-anchor="middle">2.000</text>
+<line x1="604.118" y1="248" x2="604.118" y2="254" class="ln"/>
+<text x="604.118" y="268" class="t t-s t-m" text-anchor="middle">2.500</text>
+<line x1="712.941" y1="248" x2="712.941" y2="254" class="ln"/>
+<text x="712.941" y="268" class="t t-s t-m" text-anchor="middle">3.000</text>
+<text x="800" y="286" class="t t-s t-m" text-anchor="end">USD</text>
+<text x="20" y="50" class="t t-s" text-anchor="start">cota inferior: cada plan factible garantiza al menos su z</text>
+<circle cx="60" cy="170" r="8" class="c-red" style="stroke-width:2"/>
+<line x1="60" y1="178" x2="60" y2="212" class="ln ln-d" style="stroke-width:1"/>
+<text x="60" y="140" class="t t-s t-b" text-anchor="middle">z = 0</text>
+<text x="60" y="124" class="t t-s t-m" text-anchor="middle">(0, 0)</text>
+<circle cx="408.235" cy="170" r="8" class="c-red" style="stroke-width:2"/>
+<line x1="408.235" y1="178" x2="408.235" y2="212" class="ln ln-d" style="stroke-width:1"/>
+<text x="408.235" y="140" class="t t-s t-b" text-anchor="middle">z = 1.600</text>
+<text x="408.235" y="124" class="t t-s t-m" text-anchor="middle">(40, 0)</text>
+<circle cx="538.824" cy="170" r="8" class="c-red" style="stroke-width:2"/>
+<line x1="538.824" y1="178" x2="538.824" y2="212" class="ln ln-d" style="stroke-width:1"/>
+<text x="548.824" y="140" class="t t-s t-b" text-anchor="end">z = 2.200</text>
+<text x="548.824" y="124" class="t t-s t-m" text-anchor="end">(40, 20)</text>
+<circle cx="582.353" cy="170" r="8" class="c-red" style="stroke-width:2"/>
+<line x1="582.353" y1="178" x2="582.353" y2="212" class="ln ln-d" style="stroke-width:1"/>
+<line x1="582.353" y1="106" x2="582.353" y2="162" class="ln ln-d" style="stroke-width:1"/>
+<text x="582.353" y="98" class="t t-s t-b" text-anchor="middle">z = 2.400</text>
+<text x="582.353" y="82" class="t t-s t-m" text-anchor="middle">(0, 80)</text>
+<circle cx="625.882" cy="170" r="11" class="c-enl" style="stroke-width:3"/>
+<line x1="625.882" y1="181" x2="625.882" y2="212" class="ln ln-d" style="stroke-width:1"/>
+<text x="641.882" y="140" class="t t-s t-b" text-anchor="start">óptimo: z = 2.600</text>
+<text x="641.882" y="124" class="t t-s t-m" text-anchor="start">(20, 60)</text>
+<circle cx="669.412" cy="300" r="8" class="c-apl" style="stroke-width:2"/>
+<line x1="669.412" y1="276" x2="669.412" y2="292" class="ln ln-d" style="stroke-width:1"/>
+<line x1="669.412" y1="308" x2="669.412" y2="326" class="ln ln-d" style="stroke-width:1"/>
+<text x="669.412" y="340" class="t t-s t-b" text-anchor="middle">w = 2.800</text>
+<text x="669.412" y="356" class="t t-s t-m" text-anchor="middle">y = (0, 30, 10)</text>
+<circle cx="712.941" cy="300" r="8" class="c-apl" style="stroke-width:2"/>
+<line x1="712.941" y1="276" x2="712.941" y2="292" class="ln ln-d" style="stroke-width:1"/>
+<line x1="712.941" y1="308" x2="712.941" y2="372" class="ln ln-d" style="stroke-width:1"/>
+<text x="712.941" y="386" class="t t-s t-b" text-anchor="middle">w = 3.000</text>
+<text x="712.941" y="402" class="t t-s t-m" text-anchor="middle">y = (30, 0, 0)</text>
+<circle cx="756.471" cy="300" r="8" class="c-apl" style="stroke-width:2"/>
+<line x1="756.471" y1="276" x2="756.471" y2="292" class="ln ln-d" style="stroke-width:1"/>
+<line x1="756.471" y1="308" x2="756.471" y2="326" class="ln ln-d" style="stroke-width:1"/>
+<text x="726.471" y="340" class="t t-s t-b" text-anchor="start">w = 3.200</text>
+<text x="726.471" y="356" class="t t-s t-m" text-anchor="start">y = (0, 40, 0)</text>
+<circle cx="625.882" cy="300" r="11" class="c-enl" style="stroke-width:3"/>
+<line x1="625.882" y1="276" x2="625.882" y2="289" class="ln ln-d" style="stroke-width:1"/>
+<line x1="625.882" y1="311" x2="625.882" y2="326" class="ln ln-d" style="stroke-width:1"/>
+<text x="619.882" y="340" class="t t-s t-b" text-anchor="end">óptimo: w = 2.600</text>
+<text x="619.882" y="356" class="t t-s t-m" text-anchor="end">y = (10, 20, 0)</text>
+<text x="20" y="400" class="t t-s" text-anchor="start">cota superior: cada precio factible limita lo que se puede ganar</text>
+<text x="20" y="432" class="t t-s t-m" text-anchor="start">Débil: z(x) ≤ w(y) para todo par factible. Fuerte: en el óptimo, z = w = 2.600 y la brecha es cero.</text>
+</svg></div><figcaption><b>Dos cotas que se encuentran.</b> Una recta de 0 a 3.400 USD. Arriba, los planes factibles del primal: (0, 0) con 0, (40, 0) con 1.600, (40, 20) con 2.200, (0, 80) con 2.400 y el óptimo (20, 60) con 2.600. Abajo, los precios factibles del dual: (0, 40, 0) con 3.200, (30, 0, 0) con 3.000, (0, 30, 10) con 2.800 y el óptimo (10, 20, 0) con 2.600. Todo valor de arriba queda a la izquierda de todo valor de abajo (dualidad débil) y los dos óptimos coinciden (dualidad fuerte).</figcaption></figure><div class="prose"><p>La dualidad débil da, sin más, tres consecuencias útiles:</p><ul><li><b>Prueba de optimalidad.</b> Si hay un <span class="math">x</span> factible del primal y un <span class="math">y</span> factible del dual con <span class="math">c^\top x = b^\top y</span>, los dos son óptimos: ninguno se puede mejorar sin pasar al valor del otro. Es un certificado: con 2.600 de un lado y 2.600 del otro, nadie tiene que creerle al solucionador.</li><li><b>Cotas.</b> Cada plan factible es una cota inferior del óptimo y cada precio factible, una cota superior. En los métodos del capítulo 6, cada relajación da una cota que se usa para podar.</li><li><b>Qué se puede esperar.</b> Si el primal es <b>no acotado</b> (<i>unbounded</i>), no existe <span class="math">y</span> factible: el dual es infactible (si existiera, todos los valores del primal estarían acotados por <span class="math">b^\top y</span>). Y a la inversa.</li></ul><p>Eso deja cuatro casos posibles para un par primal y dual: los dos tienen óptimo (y por el teorema siguiente, el mismo); el primal es no acotado y el dual infactible; el dual es no acotado y el primal infactible; o los dos son infactibles. Lo notable es lo que no ocurre: nunca hay un óptimo de un lado y ninguno del otro.</p></div><div class="enunciado enunciado-teorema" id="c4-fuerte"><p class="enunciado-t"><b>Teorema 4.2</b> <span class="nombre">(dualidad fuerte)</span></p><p>Si el primal <span class="math">\max\{c^\top x : Ax \le b,\ x \ge 0\}</span> tiene solución óptima, el dual también la tiene y los dos valores óptimos son iguales: <span class="math">\max c^\top x = \min b^\top y</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c4-fuerte">Teorema 4.2</a></summary><p>Se supone <span class="math">b \ge 0</span>, de modo que la base de las holguras es factible y no hace falta la fase 1 (con ella, el argumento es el mismo). Se escribe el primal con una holgura por restricción, <span class="math">Ax + s = b</span>, y se resuelve con el símplex con la regla de Bland, que termina en un número finito de pasos (capítulo 3). Como el primal tiene óptimo, termina en una base <span class="math">B</span> óptima: todos los costos reducidos son no negativos. Sea <span class="math">y^\top = c_B^\top B^{-1}</span>. Los costos reducidos son:</p><ul><li>Para cada variable de decisión <span class="math">x_j</span>: <span class="math">d_j = y^\top a_j - c_j \ge 0</span>, es decir, <span class="math">(A^\top y)_j \ge c_j</span>. Es la restricción <span class="math">j</span> del dual.</li><li>Para cada holgura <span class="math">s_i</span> (costo 0 y columna <span class="math">e_i</span>): <span class="math">d_{s_i} = y^\top e_i - 0 = y_i \ge 0</span>. Es la no negatividad de <span class="math">y_i</span>.</li></ul><p>Así, <span class="math">y</span> es una solución factible del dual. Su valor es <span class="math">b^\top y = c_B^\top B^{-1} b = c_B^\top x_B = c^\top x</span>, el valor del óptimo del primal. Por dualidad débil, ningún <span class="math">y'</span> factible puede costar menos que <span class="math">c^\top x</span> (el valor de una solución factible del primal), así que <span class="math">y</span> es óptimo y <span class="math">\min b^\top y = \max c^\top x</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Dos lecturas de la demostración. Primero, que <b>el dual se resuelve gratis</b>: los precios sombra son los costos reducidos de las holguras en la tabla final del símplex, y están ahí como subproducto. Con el plan de armado, la última tabla del capítulo 3 tiene <span class="math">10</span>, <span class="math">20</span> y <span class="math">0</span> bajo <span class="math">s_1</span>, <span class="math">s_2</span> y <span class="math">s_3</span>, y <span class="math">z = 2.600 = w</span>. Segundo, que el teorema vale para todas las formas del primal: una igualdad es dos desigualdades y una variable libre es la diferencia de dos no negativas, así que la tabla de equivalencias de arriba es suficiente.</p></div><div class="lab" id="04-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Primal y dual lado a lado: sigue cómo se acercan sus objetivos en cada pivote hasta encontrarse</h3></div><p class="hint">Elige un camino del primal (Dantzig: 3 pivotes; mayor mejora: 2) y un punto de partida del dual (por ejemplo (30, 0, 0) con w = 3.000), y pulsa «Hacer un pivote en cada lado». A la izquierda, el símplex primal mantiene el plan factible y sube z de 0 a 1.600, 2.200 y 2.600; a la derecha, el símplex dual mantiene los precios factibles y baja w de 3.000 a 2.600 en un pivote. La recta numérica muestra la brecha entre la cota superior y la inferior, y el polígono, los puntos fuera de él que visita el dual.</p><style>
+[id="04-lab-2"] .l42-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:760px){[id="04-lab-2"] .l42-grid{grid-template-columns:minmax(0,1fr)}}
+[id="04-lab-2"] .l42-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);display:grid;gap:3px;font:500 .86rem var(--f-display)}
+[id="04-lab-2"] .l42-card h4{margin:0 0 4px;font:700 .9rem var(--f-display)}
+[id="04-lab-2"] .l42-card.l42-p h4{color:var(--accent)}
+[id="04-lab-2"] .l42-card.l42-d h4{color:var(--warm)}
+[id="04-lab-2"] .l42-card span.l42-ok{color:var(--good);font-weight:700}
+[id="04-lab-2"] .l42-card span.l42-no{color:var(--warm);font-weight:700}
+[id="04-lab-2"] .l42-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="04-lab-2"] .l42-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="04-lab-2"] .l42-svg text.l42-b{fill:var(--ink);font-weight:700}
+</style>
+<div class="opciones">
+  <label>Camino del primal (símplex)
+    <select id="l42-pp">
+      <option value="dantzig" selected>Regla de Dantzig (3 pivotes)</option>
+      <option value="mejora">Regla de mayor mejora (2 pivotes)</option>
+    </select>
+  </label>
+  <label>Punto de partida del dual (símplex dual)
+    <select id="l42-dd">
+      <option value="a" selected>y = (30, 0, 0), w = 3.000: el plan (0, 100) no es factible</option>
+      <option value="b">y = (0, 40, 0), w = 3.200: el plan (80, 0) no es factible</option>
+      <option value="c">y = (0, 30, 10), w = 2.800: el plan (40, 40) no es factible</option>
+    </select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Controles">
+  <button type="button" class="primary" id="l42-sig">Hacer un pivote en cada lado</button>
+  <button type="button" id="l42-atras">Retroceder</button>
+  <button type="button" id="l42-ini">Volver al inicio</button>
+</div>
+<div class="l42-grid">
+  <div class="l42-card l42-p" id="l42-cp" aria-live="polite"></div>
+  <div class="l42-card l42-d" id="l42-cd" aria-live="polite"></div>
+</div>
+<div class="l42-grid">
+  <svg class="l42-svg" id="l42-svg1" viewBox="0 0 400 300" role="img" aria-label="Polígono del plan de armado con la trayectoria del símplex primal por dentro y los puntos del símplex dual, que están fuera del polígono, hasta encontrarse en el óptimo (20, 60)"></svg>
+  <svg class="l42-svg" id="l42-svg2" viewBox="0 0 400 300" role="img" aria-label="Recta numérica de los valores del objetivo, de 0 a 3.400 USD, con las cotas inferiores del primal, las cotas superiores del dual y la brecha entre ambas que se cierra en 2.600"></svg>
+</div>
+<div class="readout texto" id="l42-out" aria-live="polite"></div>
+<p class="hint">Cada base tiene un par de soluciones, el punto x (variables y holguras) y los precios y (la fila z bajo las holguras), y siempre z = w. El símplex primal mantiene x factible (cota inferior) y busca que y lo sea; el símplex dual hace lo contrario: mantiene y factible (cota superior) y busca que x lo sea. El óptimo es la base donde las dos cosas ocurren a la vez, y ahí las cotas se tocan en 2.600.</p></div></section>
+<section><h2>Holgura complementaria: leer la solución del dual en la del primal</h2><div class="prose"><p>La demostración de la dualidad débil tenía dos desigualdades en cadena. En el óptimo, las dos se vuelven igualdades, y eso obliga a que ciertos productos valgan cero. Es la <b>holgura complementaria</b> (<i>complementary slackness</i>).</p></div><div class="enunciado enunciado-teorema" id="c4-holgura"><p class="enunciado-t"><b>Teorema 4.3</b> <span class="nombre">(holgura complementaria)</span></p><p>Sean <span class="math">x</span> y <span class="math">y</span> soluciones factibles del primal y del dual. Son óptimas las dos si y solo si</p><div class="math-display">x_j \cdot \bigl((A^\top y)_j - c_j\bigr) = 0 \ \text{ para todo } j \qquad \text{y} \qquad y_i \cdot \bigl(b_i - (Ax)_i\bigr) = 0 \ \text{ para todo } i.</div></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c4-holgura">Teorema 4.3</a></summary><p>Se retoma la cadena de la dualidad débil escribiendo las dos diferencias: <span class="math">b^\top y - c^\top x = \bigl[y^\top b - y^\top A x\bigr] + \bigl[y^\top A x - c^\top x\bigr] = y^\top(b - Ax) + (A^\top y - c)^\top x</span>. Los dos sumandos son sumas de productos de números no negativos (<span class="math">y \ge 0</span> con <span class="math">b - Ax \ge 0</span>; <span class="math">A^\top y - c \ge 0</span> con <span class="math">x \ge 0</span>), así que cada uno es <span class="math">\ge 0</span>. La diferencia <span class="math">b^\top y - c^\top x</span> es cero si y solo si los dos sumandos son cero, y una suma de términos no negativos es cero solo si cada término lo es: son las condiciones del enunciado. Y por la dualidad débil y fuerte, el par es óptimo si y solo si <span class="math">b^\top y = c^\top x</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>En palabras: <b>si una variable es positiva, su restricción del otro lado es exacta; si una restricción sobra, su precio es cero.</b> Con el plan de armado, la figura lista los cinco pares.</p></div><figure class="fig fig-esquema" id="04-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:780px" role="img" aria-label="Holgura complementaria en el plan de armado. Cinco pares: la variable x₁ igual a 20, positiva, hace que la restricción dual 1 se cumpla con igualdad (holgura 0); x₂ igual a 60 hace lo mismo con la restricción dual 2; la holgura del armado es 0 y su precio sombra y₁ es 10; la holgura del muelle es 0 y y₂ es 20; la holgura de la demanda de Caja Hogar es 20, positiva, y por eso y₃ vale 0. En cada par, al menos uno de los dos números es cero." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s043-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s043-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s043-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s043-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s043-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s043-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">HOLGURA COMPLEMENTARIA: EN CADA PAR, AL MENOS UNO ES CERO</text>
+<text x="180" y="56" class="t t-b k-red" text-anchor="middle">En el primal</text>
+<text x="680" y="56" class="t t-b k-red" text-anchor="middle">En el dual</text>
+<rect x="30" y="74" width="300" height="44" rx="5" class="c-enl"/>
+<text x="180" y="101" class="t" text-anchor="middle">x₁ = 20 (positiva)</text>
+<rect x="430" y="74" width="400" height="44" rx="5" class="c-fis"/>
+<text x="630" y="101" class="t t-s" text-anchor="middle">exceso de la restricción 1: 2y₁ + y₂ + y₃ − 40 = 0</text>
+<line x1="330" y1="96" x2="430" y2="96" class="ln" style="stroke-width:1.6"/>
+<text x="380" y="90" class="t t-s t-b" text-anchor="middle">× = 0</text>
+<rect x="30" y="136" width="300" height="44" rx="5" class="c-enl"/>
+<text x="180" y="163" class="t" text-anchor="middle">x₂ = 60 (positiva)</text>
+<rect x="430" y="136" width="400" height="44" rx="5" class="c-fis"/>
+<text x="630" y="163" class="t t-s" text-anchor="middle">exceso de la restricción 2: y₁ + y₂ − 30 = 0</text>
+<line x1="330" y1="158" x2="430" y2="158" class="ln" style="stroke-width:1.6"/>
+<text x="380" y="152" class="t t-s t-b" text-anchor="middle">× = 0</text>
+<rect x="30" y="198" width="300" height="44" rx="5" class="c-fis"/>
+<text x="180" y="225" class="t" text-anchor="middle">holgura del armado s₁ = 0</text>
+<rect x="430" y="198" width="400" height="44" rx="5" class="c-enl"/>
+<text x="630" y="225" class="t t-s" text-anchor="middle">y₁ = 10 (precio de la hora de armado)</text>
+<line x1="330" y1="220" x2="430" y2="220" class="ln" style="stroke-width:1.6"/>
+<text x="380" y="214" class="t t-s t-b" text-anchor="middle">× = 0</text>
+<rect x="30" y="260" width="300" height="44" rx="5" class="c-fis"/>
+<text x="180" y="287" class="t" text-anchor="middle">holgura del muelle s₂ = 0</text>
+<rect x="430" y="260" width="400" height="44" rx="5" class="c-enl"/>
+<text x="630" y="287" class="t t-s" text-anchor="middle">y₂ = 20 (precio de la hora de muelle)</text>
+<line x1="330" y1="282" x2="430" y2="282" class="ln" style="stroke-width:1.6"/>
+<text x="380" y="276" class="t t-s t-b" text-anchor="middle">× = 0</text>
+<rect x="30" y="322" width="300" height="44" rx="5" class="c-enl"/>
+<text x="180" y="349" class="t" text-anchor="middle">holgura de la demanda s₃ = 20</text>
+<rect x="430" y="322" width="400" height="44" rx="5" class="c-fis"/>
+<text x="630" y="349" class="t t-s" text-anchor="middle">y₃ = 0 (la demanda sobra: no vale nada)</text>
+<line x1="330" y1="344" x2="430" y2="344" class="ln" style="stroke-width:1.6"/>
+<text x="380" y="338" class="t t-s t-b" text-anchor="middle">× = 0</text>
+<rect x="30" y="390" width="14" height="14" rx="5" class="c-enl"/>
+<text x="50" y="402" class="t t-s" text-anchor="start">positivo</text>
+<rect x="130" y="390" width="14" height="14" rx="5" class="c-fis"/>
+<text x="150" y="402" class="t t-s" text-anchor="start">cero</text>
+<text x="240" y="402" class="t t-s t-m" text-anchor="start">Con x₁ y x₂ positivas, las dos restricciones duales quedan justas: de ahí salen y₁ y y₂.</text>
+</svg></div><figcaption><b>Los cinco pares de la holgura complementaria.</b> A la izquierda, las cantidades del primal; a la derecha, las del dual que les corresponden. En verde, lo positivo; en naranja, lo cero. x₁ = 20 y x₂ = 60 son positivas, así que las dos restricciones del dual se cumplen con igualdad; las holguras del armado y del muelle valen cero, así que sus precios pueden ser positivos (10 y 20); la demanda de Caja Hogar tiene holgura 20, y su precio sombra tiene que ser 0.</figcaption></figure><div class="prose"><p>Se usa de dos maneras. <b>Leer el dual a partir del primal:</b> como <span class="math">x_1 = 20 &gt; 0</span> y <span class="math">x_2 = 60 &gt; 0</span>, las dos restricciones del dual son igualdades, <span class="math">2y_1 + y_2 + y_3 = 40</span> y <span class="math">y_1 + y_2 = 30</span>; como la demanda sobra (<span class="math">s_3 = 20 &gt; 0</span>), <span class="math">y_3 = 0</span>. Sustituyendo, <span class="math">y_1 = 10</span> y <span class="math">y_2 = 20</span>, sin resolver otro problema. <b>Verificar un plan sin resolver nada:</b> la gerencia propone el plan <span class="math">(40, 20)</span>, que es factible y rinde 2.200. Las holguras son <span class="math">s_1 = 0</span>, <span class="math">s_2 = 20</span> y <span class="math">s_3 = 0</span>; como <span class="math">s_2 &gt; 0</span>, <span class="math">y_2 = 0</span>; como <span class="math">x_1, x_2 &gt; 0</span>, las dos restricciones del dual son iguales: <span class="math">2y_1 + y_3 = 40</span> y <span class="math">y_1 = 30</span>, lo que da <span class="math">y_3 = -20 &lt; 0</span>, que no es factible. Es la prueba de que <span class="math">(40, 20)</span> no es óptimo: no hay unos precios que lo certifiquen (el símplex del capítulo 3 lo mejoraba un pivote más).</p></div></section>
+<section><h2>Precios sombra: cuánto vale una hora más de muelle o un camión más</h2><div class="prose"><p>El <b>precio sombra</b> (<i>shadow price</i>) de una restricción es cuánto cambia el valor óptimo del objetivo si su lado derecho aumenta en una unidad. El teorema de la dualidad fuerte da la razón: <span class="math">z^\star = w^\star = b^\top y^\star</span>, así que <span class="math">\partial z^\star / \partial b_i = y_i^\star</span> mientras la base óptima no cambie. Para el plan de armado:</p><div class="tbl"><table><thead><tr><th>Restricción</th><th>Precio sombra</th><th>Unidad</th><th>Lectura</th></tr></thead><tbody><tr><td>armado</td><td>10</td><td>USD por hora-persona</td><td>cada hora de armado extra sube la ganancia en 10 USD</td></tr><tr><td>muelle</td><td>20</td><td>USD por hora de muelle</td><td>cada hora de muelle extra sube la ganancia en 20 USD</td></tr><tr><td>demanda de Caja Hogar</td><td>0</td><td>USD por palé</td><td>un palé más de demanda no sube nada: ya sobran 20</td></tr></tbody></table></div><p>Se comprueba resolviendo de nuevo: con 101 horas de armado el óptimo es 2.610 (+10) y con 81 horas de muelle, 2.620 (+20). Es un límite de decisión: <b>no vale la pena pagar por una hora de muelle más que 20 USD ni por una de armado más que 10</b>. Supón que la distribuidora puede contratar horas extra de muelle a 15 USD: conviene (ganan 20, pagan 15); a 25 USD, no.</p><p>El mismo vector <span class="math">y</span> sirve para valorar un <b>producto nuevo</b> sin resolver todo de nuevo. Supón que el equipo de ventas propone una Caja Premium con ganancia 45 USD por palé, que consume 3 horas de armado y 1 de muelle. Los recursos que gasta valen, a precios sombra, <span class="math">3 \cdot 10 + 1 \cdot 20 = 50</span> USD. Como <span class="math">45 &lt; 50</span>, el producto vale menos que los recursos que le quita al plan actual: no conviene: su costo reducido, <span class="math">y^\top a - c = 50 - 45 = 5</span>, es positivo (cada palé que se arme baja <span class="math">z</span> en 5 USD). Con ganancia 55 el costo reducido es <span class="math">-5</span> y sí conviene: el óptimo pasa a <span class="math">(0, 70)</span> con 10 palés de Premium, <span class="math">z = 2.650</span> (se verifica con el solucionador). Es la misma prueba de optimalidad del símplex, ahora leída con precios.</p></div><figure class="fig fig-comparacion" id="04-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 600" style="min-width:760px" role="img" aria-label="El valor del plan z como función de las horas de muelle, y el precio sombra del muelle como función de las mismas horas. Con el armado fijo en 100 horas y la demanda en 40 palés, z vale 0 con 0 horas, 1.600 con 40, 2.200 con 60, 2.600 con 80 (el plan actual), 3.000 con 100 y se queda en 3.000 desde ahí. El precio sombra es 40 USD por hora de 0 a 40 horas, 30 de 40 a 60, 20 de 60 a 100 y 0 desde 100 horas." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s044-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s044-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s044-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s044-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s044-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s044-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL PRECIO SOMBRA DEL MUELLE CAMBIA POR TRAMOS</text>
+<line x1="90" y1="300" x2="800" y2="300" class="ln" style="stroke-width:1.4"/>
+<line x1="90" y1="50" x2="90" y2="300" class="ln" style="stroke-width:1.4"/>
+<line x1="86" y1="300" x2="90" y2="300" class="ln"/>
+<text x="82" y="304" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="86" y1="221.875" x2="90" y2="221.875" class="ln"/>
+<text x="82" y="225.875" class="t t-s t-m" text-anchor="end">1.000</text>
+<line x1="86" y1="143.75" x2="90" y2="143.75" class="ln"/>
+<text x="82" y="147.75" class="t t-s t-m" text-anchor="end">2.000</text>
+<line x1="86" y1="65.625" x2="90" y2="65.625" class="ln"/>
+<text x="82" y="69.625" class="t t-s t-m" text-anchor="end">3.000</text>
+<text x="82" y="44" class="t t-s t-m" text-anchor="end">z (USD)</text>
+<polyline points="90,300 292.857,175 394.286,128.125 597.143,65.625 800,65.625" class="ln s-red" style="stroke-width:3.5"/>
+<circle cx="90" cy="300" r="4.5" class="c-red" style="stroke-width:2"/>
+<circle cx="292.857" cy="175" r="4.5" class="c-red" style="stroke-width:2"/>
+<circle cx="394.286" cy="128.125" r="4.5" class="c-red" style="stroke-width:2"/>
+<circle cx="597.143" cy="65.625" r="4.5" class="c-red" style="stroke-width:2"/>
+<text x="225.429" y="261.5" class="t t-s t-b k-red" text-anchor="middle">pendiente 40</text>
+<text x="343.571" y="181.562" class="t t-s t-b k-red" text-anchor="middle">pendiente 30</text>
+<text x="545.714" y="118.875" class="t t-s t-b k-red" text-anchor="middle">pendiente 20</text>
+<text x="698.571" y="53.625" class="t t-s t-b k-red" text-anchor="middle">pendiente 0</text>
+<line x1="495.714" y1="96.875" x2="495.714" y2="300" class="ln ln-d" style="stroke-width:1.2"/>
+<circle cx="495.714" cy="96.875" r="8" class="c-apl" style="stroke-width:2.5"/>
+<text x="505.714" y="152.875" class="t t-s t-b" text-anchor="start">plan actual:</text>
+<text x="505.714" y="166.875" class="t t-s t-b" text-anchor="start">80 h, 2.600</text>
+<line x1="90" y1="520" x2="800" y2="520" class="ln" style="stroke-width:1.4"/>
+<line x1="90" y1="350" x2="90" y2="520" class="ln" style="stroke-width:1.4"/>
+<line x1="86" y1="520" x2="90" y2="520" class="ln"/>
+<text x="82" y="524" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="86" y1="444.444" x2="90" y2="444.444" class="ln"/>
+<text x="82" y="448.444" class="t t-s t-m" text-anchor="end">20</text>
+<line x1="86" y1="368.889" x2="90" y2="368.889" class="ln"/>
+<text x="82" y="372.889" class="t t-s t-m" text-anchor="end">40</text>
+<text x="82" y="342" class="t t-s t-m" text-anchor="end">USD por hora</text>
+<line x1="90" y1="368.889" x2="292.857" y2="368.889" class="ln s-apl" style="stroke-width:4"/>
+<text x="191.429" y="360.889" class="t t-s t-b k-apl" text-anchor="middle">40 USD/h</text>
+<line x1="292.857" y1="406.667" x2="394.286" y2="406.667" class="ln s-apl" style="stroke-width:4"/>
+<text x="343.571" y="398.667" class="t t-s t-b k-apl" text-anchor="middle">30 USD/h</text>
+<line x1="394.286" y1="444.444" x2="597.143" y2="444.444" class="ln s-apl" style="stroke-width:4"/>
+<text x="495.714" y="436.444" class="t t-s t-b k-apl" text-anchor="middle">20 USD/h</text>
+<line x1="597.143" y1="520" x2="800" y2="520" class="ln s-apl" style="stroke-width:4"/>
+<text x="698.571" y="512" class="t t-s t-b k-apl" text-anchor="middle">0 USD/h</text>
+<line x1="90" y1="520" x2="90" y2="524" class="ln"/>
+<text x="90" y="538" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="191.429" y1="520" x2="191.429" y2="524" class="ln"/>
+<text x="191.429" y="538" class="t t-s t-m" text-anchor="middle">20</text>
+<line x1="292.857" y1="520" x2="292.857" y2="524" class="ln"/>
+<text x="292.857" y="538" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="394.286" y1="520" x2="394.286" y2="524" class="ln"/>
+<text x="394.286" y="538" class="t t-s t-m" text-anchor="middle">60</text>
+<line x1="495.714" y1="520" x2="495.714" y2="524" class="ln"/>
+<text x="495.714" y="538" class="t t-s t-m" text-anchor="middle">80</text>
+<line x1="597.143" y1="520" x2="597.143" y2="524" class="ln"/>
+<text x="597.143" y="538" class="t t-s t-m" text-anchor="middle">100</text>
+<line x1="698.571" y1="520" x2="698.571" y2="524" class="ln"/>
+<text x="698.571" y="538" class="t t-s t-m" text-anchor="middle">120</text>
+<line x1="800" y1="520" x2="800" y2="524" class="ln"/>
+<text x="800" y="538" class="t t-s t-m" text-anchor="middle">140</text>
+<line x1="292.857" y1="50" x2="292.857" y2="520" class="ln ln-d" style="stroke-width:1"/>
+<line x1="394.286" y1="50" x2="394.286" y2="520" class="ln ln-d" style="stroke-width:1"/>
+<line x1="597.143" y1="50" x2="597.143" y2="520" class="ln ln-d" style="stroke-width:1"/>
+<line x1="495.714" y1="350" x2="495.714" y2="520" class="ln ln-d" style="stroke-width:1.2"/>
+<text x="800" y="560" class="t t-s t-m" text-anchor="end">horas de muelle por semana</text>
+<text x="20" y="580" class="t t-s t-m" text-anchor="start">Los saltos ocurren en 40, 60 y 100 horas: ahí cambia la base óptima. Dentro de cada tramo el precio es constante.</text>
+</svg></div><figcaption><b>El valor óptimo y el precio sombra del muelle según las horas disponibles.</b> Con el armado en 100 horas y la demanda en 40 palés. Arriba, z en función de las horas de muelle: una línea quebrada con pendientes 40, 30, 20 y 0, y los quiebres en 40, 60 y 100 horas; el punto grande es el plan actual (80 horas, z = 2.600). Abajo, el precio sombra, que es la pendiente de la curva de arriba: 40, 30, 20 y 0 USD por hora, constante en cada tramo.</figcaption></figure><div class="prose"><p>El precio sombra no es una constante: es la pendiente de una curva que cambia de pendiente, y cada cambio de pendiente es un cambio de plan. Con el muelle, el precio es 40 USD por hora hasta 40 horas (solo se arma Caja Hogar), 30 con 40 a 60 horas, 20 con 60 a 100 horas (el tramo del plan actual) y 0 desde 100 horas: pasada esa cantidad, el muelle sobra. Con el armado, el precio es 30 USD por hora hasta 80 horas, 10 con 80 a 120 horas y 0 desde 120. Un precio sombra solo vale <b>dentro de su rango</b>, y de ahí viene la sección siguiente.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Lee los precios sombra del plan de armado con PuLP 4 y compáralos con el dual</h3></div><p>Vas a resolver el plan con PuLP 4 (que usa HiGHS) y a leer el precio sombra de cada restricción en su atributo <code>pi</code>; después vas a resolver el dual escrito a mano con <code>linprog</code> y a comparar los dos óptimos. Guarda el programa como <code>dual_armado.py</code>; solo hace cuentas e imprime.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import pulp</span>
+<span class="ln">from scipy.optimize import linprog</span>
+<span class="ln"></span>
+<span class="ln"># El primal con PuLP 4 y HiGHS: el precio sombra de cada restricción es su atributo pi</span>
+<span class="ln">prob = pulp.LpProblem("plan_armado", pulp.LpMaximize)</span>
+<span class="ln">x1 = prob.add_variable("x1", lowBound=0)</span>
+<span class="ln">x2 = prob.add_variable("x2", lowBound=0)</span>
+<span class="ln">prob += 40 * x1 + 30 * x2</span>
+<span class="ln">prob += (2 * x1 + x2 &lt;= 100, "armado")</span>
+<span class="ln">prob += (x1 + x2 &lt;= 80, "muelle")</span>
+<span class="ln">prob += (x1 &lt;= 40, "demanda")</span>
+<span class="ln">prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print("primal: x1 =", x1.value(), " x2 =", x2.value(), " z =", prob.objective.value())</span>
+<span class="ln">for r in prob.constraints():</span>
+<span class="ln">    print(f"  {r.name:8s} precio sombra {r.pi + 0.0:5.1f}   holgura {r.slack + 0.0:5.1f}")</span>
+<span class="ln"></span>
+<span class="ln"># El dual, escrito a mano: min 100 y1 + 80 y2 + 40 y3 con 2 y1 + y2 + y3 &gt;= 40 y y1 + y2 &gt;= 30</span>
+<span class="ln"># (las desigualdades &gt;= se pasan a &lt;= cambiando el signo)</span>
+<span class="ln">d = linprog([100, 80, 40], A_ub=[[-2, -1, -1], [-1, -1, 0]], b_ub=[-40, -30], method="highs")</span>
+<span class="ln">print("dual:   y =", d.x, " w =", d.fun)</span>
+<span class="ln">print("w - z =", d.fun - prob.objective.value())</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 21 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>mkdir operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy pulp highspy</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python dual_armado.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy pulp highspy</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python dual_armado.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Si ya tienes la carpeta <code>operaciones</code> y su entorno virtual del capítulo anterior, entra a ella, actívalo e instala solo <code>pulp</code> y <code>highspy</code>.</span></li><li><span>Ejecuta el programa y anota los tres precios sombra.</span></li><li><span>Cambia <code>muelle</code> a <code>x1 + x2 &lt;= 81</code> y vuelve a correrlo. Mira cuánto sube <code>z</code>.</span></li><li><span>Cambia la ganancia de <code>x2</code> de 30 a 31 y mira qué pasa con <code>x1</code>, <code>x2</code> y <code>z</code>.</span></li></ol><p><b>Qué observar:</b> que el primal da <code>x1 = 20</code>, <code>x2 = 60</code> y <code>z = 2600</code>, que los precios sombra son 10, 20 y 0, que el dual da <code>y = (10, 20, 0)</code> con <code>w = 2600</code> y que <code>w - z</code> es cero: es la dualidad fuerte con números. En el paso 3, <code>z</code> sube 20 (a 2620): el precio sombra del muelle. En el paso 4, el plan no cambia (31 está dentro del rango de optimalidad de <span class="math">c_2</span>, de 20 a 40) y <code>z</code> sube 60: los palés de Caja Negocio por la unidad de ganancia.</p></div></section>
+<section><h2>Rangos de optimalidad y de factibilidad: hasta dónde puede cambiar un dato sin cambiar la base</h2><div class="prose"><p>El plan óptimo no cambia si los datos se mueven poco. El <b>análisis de sensibilidad</b> (<i>sensitivity analysis</i>) mide qué es poco, con dos clases de rangos. Los dos salen de la tabla final, con la base <span class="math">\{x_1, x_2, s_3\}</span> y su inversa</p><div class="math-display">B^{-1} = \begin{pmatrix} 1 &amp; -1 &amp; 0 \\ -1 &amp; 2 &amp; 0 \\ -1 &amp; 1 &amp; 1 \end{pmatrix}</div><p>(sus columnas corresponden al armado, el muelle y la demanda; sus filas, a <span class="math">x_1</span>, <span class="math">x_2</span> y <span class="math">s_3</span>). Con ella, <span class="math">x_B = B^{-1} b = (20, 60, 20)</span> y <span class="math">y^\top = c_B^\top B^{-1} = (10, 20, 0)</span>.</p><p><b>Rango de optimalidad</b> (<i>optimality range</i>) de un coeficiente de la función objetivo: cuánto puede cambiar <span class="math">c_j</span> sin que la base óptima deje de serlo. La base sigue óptima mientras los costos reducidos sigan <span class="math">\ge 0</span>; si <span class="math">c_1</span> y <span class="math">c_2</span> son variables, <span class="math">y = (c_1 - c_2,\ 2c_2 - c_1,\ 0)</span>, y las dos condiciones <span class="math">y_1 \ge 0</span> y <span class="math">y_2 \ge 0</span> dan</p><div class="math-display">c_2 \le c_1 \le 2\,c_2.</div><p>Con <span class="math">c_2 = 30</span> fija, <span class="math">c_1</span> puede ir de <b>30 a 60</b> (hoy 40); con <span class="math">c_1 = 40</span> fija, <span class="math">c_2</span> puede ir de <b>20 a 40</b> (hoy 30). Geométricamente: la recta de ganancia <span class="math">c_1 x_1 + c_2 x_2 = z</span> tiene pendiente <span class="math">-c_1/c_2</span>, y el vértice <span class="math">(20, 60)</span> es el óptimo mientras esa pendiente esté entre la del muelle (<span class="math">-1</span>) y la del armado (<span class="math">-2</span>). Si <span class="math">c_1</span> pasa de 60, la recta se hace tan empinada que el óptimo salta a <span class="math">(40, 20)</span>; si baja de 30, salta a <span class="math">(0, 80)</span>.</p></div><figure class="fig fig-esquema" id="04-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 480" style="min-width:780px" role="img" aria-label="Rango de optimalidad del plan de armado. A la izquierda, el polígono con sus tres vértices candidatos: (0, 80) en la recta del muelle, (20, 60) en la intersección de armado y muelle, y (40, 20) en la recta del armado. A la derecha, dos barras con los intervalos de c₁ y de c₂ donde cada vértice es óptimo. Con c₂ igual a 30, el vértice (0, 80) es óptimo si c₁ está entre 0 y 30, (20, 60) si está entre 30 y 60, y (40, 20) desde 60. Con c₁ igual a 40, (40, 20) si c₂ está entre 0 y 20, (20, 60) entre 20 y 40, y (0, 80) desde 40." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s045-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s045-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s045-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s045-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s045-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s045-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RANGOS DE OPTIMALIDAD: CUÁNTO PUEDE CAMBIAR UNA GANANCIA SIN CAMBIAR EL PLAN</text>
+<polygon points="60,430 308,430 308,366 184,238 60,174" class="c-enl"/>
+<line x1="60" y1="430" x2="390" y2="430" class="ln" style="stroke-width:1.4" marker-end="url(#s045-m)"/>
+<line x1="60" y1="430" x2="60" y2="44" class="ln" style="stroke-width:1.4" marker-end="url(#s045-m)"/>
+<text x="390" y="448" class="t t-s t-m" text-anchor="end">x₁</text>
+<text x="66" y="52" class="t t-s t-m" text-anchor="start">x₂</text>
+<line x1="60" y1="174" x2="184" y2="238" class="ln s-red" style="stroke-width:4"/>
+<line x1="184" y1="238" x2="308" y2="366" class="ln s-apl" style="stroke-width:4"/>
+<circle cx="60" cy="174" r="9" class="c-red" style="stroke-width:2.5"/>
+<circle cx="184" cy="238" r="11" class="c-enl" style="stroke-width:3"/>
+<circle cx="308" cy="366" r="9" class="c-apl" style="stroke-width:2.5"/>
+<text x="74" y="162" class="t t-s t-b" text-anchor="start">(0, 80)</text>
+<text x="196" y="226" class="t t-s t-b" text-anchor="start">(20, 60) plan actual</text>
+<text x="320" y="370" class="t t-s t-b" text-anchor="start">(40, 20)</text>
+<text x="130" y="194" class="t t-s k-red" text-anchor="start">muelle</text>
+<text x="258" y="310" class="t t-s k-apl" text-anchor="start">armado</text>
+<text x="126" y="350" class="t t-s t-m" text-anchor="start">recta de ganancia más plana</text>
+<text x="126" y="366" class="t t-s t-m" text-anchor="start">que el muelle: gana (0, 80)</text>
+<text x="500" y="70" class="t t-b" text-anchor="start">c₁, con c₂ = 30 fijo</text>
+<rect x="500" y="84" width="113.333" height="34" rx="5" class="c-red"/>
+<rect x="613.333" y="84" width="113.333" height="34" rx="5" class="c-enl"/>
+<rect x="726.667" y="84" width="113.333" height="34" rx="5" class="c-apl"/>
+<text x="556.667" y="106" class="t t-s" text-anchor="middle">(0, 80)</text>
+<text x="670" y="106" class="t t-s t-b" text-anchor="middle">(20, 60)</text>
+<text x="783.333" y="106" class="t t-s" text-anchor="middle">(40, 20)</text>
+<line x1="500" y1="118" x2="500" y2="124" class="ln"/>
+<text x="500" y="138" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="613.333" y1="118" x2="613.333" y2="124" class="ln"/>
+<text x="613.333" y="138" class="t t-s t-m" text-anchor="middle">30</text>
+<line x1="651.111" y1="118" x2="651.111" y2="124" class="ln"/>
+<text x="651.111" y="138" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="726.667" y1="118" x2="726.667" y2="124" class="ln"/>
+<text x="726.667" y="138" class="t t-s t-m" text-anchor="middle">60</text>
+<line x1="840" y1="118" x2="840" y2="124" class="ln"/>
+<text x="840" y="138" class="t t-s t-m" text-anchor="middle">90…</text>
+<circle cx="651.111" cy="148" r="5" class="c-apl" style="stroke-width:2"/>
+<text x="651.111" y="166" class="t t-s t-b" text-anchor="middle">c₁ = 40 hoy</text>
+<text x="500" y="200" class="t t-b" text-anchor="start">c₂, con c₁ = 40 fijo</text>
+<rect x="500" y="214" width="113.333" height="34" rx="5" class="c-apl"/>
+<rect x="613.333" y="214" width="113.333" height="34" rx="5" class="c-enl"/>
+<rect x="726.667" y="214" width="113.333" height="34" rx="5" class="c-red"/>
+<text x="556.667" y="236" class="t t-s" text-anchor="middle">(40, 20)</text>
+<text x="670" y="236" class="t t-s t-b" text-anchor="middle">(20, 60)</text>
+<text x="783.333" y="236" class="t t-s" text-anchor="middle">(0, 80)</text>
+<line x1="500" y1="248" x2="500" y2="254" class="ln"/>
+<text x="500" y="268" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="613.333" y1="248" x2="613.333" y2="254" class="ln"/>
+<text x="613.333" y="268" class="t t-s t-m" text-anchor="middle">20</text>
+<line x1="670" y1="248" x2="670" y2="254" class="ln"/>
+<text x="670" y="268" class="t t-s t-m" text-anchor="middle">30</text>
+<line x1="726.667" y1="248" x2="726.667" y2="254" class="ln"/>
+<text x="726.667" y="268" class="t t-s t-m" text-anchor="middle">40</text>
+<line x1="840" y1="248" x2="840" y2="254" class="ln"/>
+<text x="840" y="268" class="t t-s t-m" text-anchor="middle">60…</text>
+<circle cx="670" cy="280" r="5" class="c-apl" style="stroke-width:2"/>
+<text x="670" y="298" class="t t-s t-b" text-anchor="middle">c₂ = 30 hoy</text>
+<text x="500" y="340" class="t t-s" text-anchor="start">Dentro de la zona verde el plan (20, 60) no cambia,</text>
+<text x="500" y="358" class="t t-s" text-anchor="start">aunque z sí: cada USD de c₁ vale 20 palés más de z.</text>
+<text x="500" y="386" class="t t-s" text-anchor="start">Fuera de ella, la base óptima cambia y un vecino</text>
+<text x="500" y="404" class="t t-s" text-anchor="start">del polígono pasa a ser el nuevo plan.</text>
+<text x="500" y="440" class="t t-s t-m" text-anchor="start">Los extremos 30, 60, 20 y 40 son pendientes iguales</text>
+<text x="500" y="458" class="t t-s t-m" text-anchor="start">a las de las rectas del muelle y del armado.</text>
+</svg></div><figcaption><b>Rangos de optimalidad.</b> A la izquierda, el polígono con los tres vértices que pueden ser óptimo: (0, 80) en la recta del muelle, (20, 60) en el cruce del armado y el muelle, y (40, 20) en la recta del armado. A la derecha, dos barras: con c₂ = 30, el plan (20, 60) es óptimo si c₁ está entre 30 y 60 (hoy 40); con c₁ = 40, si c₂ está entre 20 y 40 (hoy 30). Fuera de esos intervalos, el óptimo salta al vértice vecino.</figcaption></figure><div class="prose"><p>Dentro del rango el plan es el mismo, pero <span class="math">z</span> sí cambia: si <span class="math">c_1</span> sube de 40 a 45, <span class="math">z</span> pasa de 2.600 a 2.700 (cada USD de <span class="math">c_1</span> vale los 20 palés de <span class="math">x_1</span>).</p><p><b>Rango de factibilidad</b> (<i>feasibility range</i>) de un lado derecho: cuánto puede cambiar <span class="math">b_i</span> sin que la base deje de ser factible, es decir, sin que alguna variable básica se vuelva negativa. Si <span class="math">b_i</span> cambia en <span class="math">\Delta</span>, <span class="math">x_B</span> cambia en <span class="math">\Delta</span> por la columna <span class="math">i</span> de <span class="math">B^{-1}</span>, y el rango es donde <span class="math">x_B \ge 0</span>:</p><ul><li><b>Armado:</b> <span class="math">x_B = (20 + \Delta,\ 60 - \Delta,\ 20 - \Delta) \ge 0</span> si <span class="math">-20 \le \Delta \le 20</span>: el armado puede ir de <b>80 a 120</b> horas.</li><li><b>Muelle:</b> <span class="math">x_B = (20 - \Delta,\ 60 + 2\Delta,\ 20 + \Delta) \ge 0</span> si <span class="math">-20 \le \Delta \le 20</span>: el muelle, de <b>60 a 100</b> horas.</li><li><b>Demanda de Caja Hogar:</b> <span class="math">x_B = (20,\ 60,\ 20 + \Delta) \ge 0</span> si <span class="math">\Delta \ge -20</span>: la demanda, <b>desde 20</b> palés, sin límite superior.</li></ul><p>Dentro de esos rangos, la base no cambia y el precio sombra se mantiene (10, 20 y 0). Fuera, cambia la base y con ella el precio: el del muelle pasa de 20 a 30 si baja de 60 horas y a 0 si sube de 100. Los quiebres de esos rangos son los de la figura de la sección anterior, y se ven moviendo el recurso en el laboratorio.</p><p>Los rangos valen para un cambio a la vez. Si se mueven varios datos juntos, una regla suficiente (no necesaria) es la <b>regla del 100 %</b> (<i>100 % rule</i>): se calcula, para cada dato, qué fracción de su cambio permitido se usa, y si las fracciones suman a lo sumo 1, la base sigue óptima.</p><p>Los solucionadores entregan todo esto de fábrica. El «Informe de sensibilidad» del Solver de Excel y los atributos de sensibilidad de Gurobi (<code>Pi</code>, <code>SARHSLow</code>, <code>SARHSUp</code>, <code>SAObjLow</code>, <code>SAObjUp</code>) dan, por restricción, el precio sombra y cuánto se puede subir o bajar el lado derecho, y, por variable, el costo reducido y el rango de su coeficiente.</p></div><div class="lab" id="04-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Mueve la capacidad de un recurso y mira el precio sombra: constante dentro del rango, salto al salir de él</h3></div><p class="hint">Elige el muelle y arrastra las horas: de 60 a 100 el precio sombra es 20 USD por hora y la curva de z es una recta; en 60 y en 100 el precio salta (a 30 y a 0). Con 80 horas: plan (20, 60), z = 2.600. Elige el armado (rango de 80 a 120, precio 10) y la demanda (precio 0 desde 20 palés) y compara en qué valores cambia el plan.</p><style>
+[id="04-lab-1"] .l41-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){[id="04-lab-1"] .l41-grid{grid-template-columns:minmax(0,1fr)}}
+[id="04-lab-1"] .l41-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="04-lab-1"] .l41-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="04-lab-1"] .l41-svg text.l41-b{fill:var(--ink);font-weight:700}
+</style>
+<div class="opciones">
+  <label>Recurso que mueves
+    <select id="l41-rec">
+      <option value="0">Horas-persona de armado (hoy 100)</option>
+      <option value="1" selected>Horas de muelle (hoy 80)</option>
+      <option value="2">Demanda de Caja Hogar, en palés (hoy 40)</option>
+    </select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="l41-b">Capacidad</label><output id="l41-b-o"></output><input type="range" id="l41-b" min="0" max="160" step="1" value="80"></div>
+</div>
+<div class="l41-grid">
+  <svg class="l41-svg" id="l41-svg1" viewBox="0 0 400 340" role="img" aria-label="Polígono de soluciones factibles con la recta del recurso elegido que se mueve al cambiar su capacidad, el plan óptimo y la recta de ganancia que pasa por él"></svg>
+  <svg class="l41-svg" id="l41-svg2" viewBox="0 0 400 340" role="img" aria-label="Arriba, el valor óptimo z como función de la capacidad del recurso con el punto actual; abajo, el precio sombra por tramos"></svg>
+</div>
+<div class="readout texto" id="l41-out" aria-live="polite"></div>
+<p class="hint">Mueve la capacidad y mira la curva de arriba: es una línea quebrada, y su pendiente en cada tramo es el precio sombra. Dentro de un tramo el precio no cambia aunque cambie el plan; en cada quiebre, la base óptima cambia y el precio salta. Con los valores de hoy, el muelle (80 h) está en el tramo de 60 a 100 h con 20 USD por hora; el armado (100 h), en el de 80 a 120 h con 10 USD por hora; la demanda (40), en el tramo desde 20 palés, con precio 0.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Recorre el muelle de 0 a 120 horas y busca dónde cambia el precio sombra</h3></div><p>Con la carpeta <code>operaciones</code> y su entorno virtual de la práctica anterior, guarda este programa como <code>tramos_muelle.py</code>. Resuelve el plan 13 veces, con distintas horas de muelle, e imprime la ganancia óptima y el precio sombra de cada una.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">from scipy.optimize import linprog</span>
+<span class="ln"></span>
+<span class="ln">A = [[2, 1], [1, 1], [1, 0]]</span>
+<span class="ln">print("muelle (h)   z (USD)   precio sombra (USD/h)")</span>
+<span class="ln">for horas in range(0, 121, 10):</span>
+<span class="ln">    r = linprog([-40, -30], A_ub=A, b_ub=[100, horas, 40], method="highs")</span>
+<span class="ln">    print(f"{horas:10d} {-r.fun + 0.0:9.0f} {-r.ineqlin.marginals[1]:12.0f}")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python tramos_muelle.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python tramos_muelle.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Ejecuta el programa y mira en qué filas cambia la columna del precio sombra.</span></li><li><span>Cambia el <code>range</code> a pasos de 5 y mira cuántas filas más cambian: no aparecen tramos nuevos.</span></li><li><span>Cambia el armado de 100 a 120 (<code>b_ub=[120, horas, 40]</code>) y busca los nuevos quiebres.</span></li></ol><p><b>Qué observar:</b> que el precio sombra del muelle es 40 con 0 a 30 horas, 30 con 40 a 60, 20 con 70 a 100 y 0 con 110 y 120. En los quiebres (40, 60 y 100 horas) el precio sombra depende del lado: la curva de <span class="math">z</span> tiene dos pendientes distintas, 40 y 30 en las 40 horas, 30 y 20 en las 60 y 20 y 0 en las 100. <code>linprog</code> devuelve una de las dos: en 40 horas la de la derecha (30) y en 60 y 100 la de la izquierda (30 y 20). Por eso la columna da 30, 30 y 20 en esos tres valores, y no 20 y 0 en 60 y 100, que es el precio de la derecha y el que muestra el laboratorio. Los quiebres son los extremos de los rangos del capítulo (60 y 100), más el de 40, donde cambia la pendiente por la demanda. Con 120 de armado los quiebres se mueven: el rango del muelle depende de los demás datos.</p></div></section>
+<section><h2>El símplex dual y agregar una restricción después de resolver</h2><div class="prose"><p>Hay un tercer uso de la dualidad, el más práctico. El símplex del capítulo 3 parte de una base <b>factible</b> para el primal y busca que los costos reducidos se vuelvan no negativos (que la base sea <b>factible para el dual</b>). El <b>símplex dual</b> (<i>dual simplex</i>) hace el camino contrario: parte de una base cuyos costos reducidos ya son no negativos pero en la que algún <span class="math">x_B</span> es negativo, y mantiene los costos reducidos no negativos mientras arregla las negatividades. Son el mismo algoritmo, visto desde el problema que mantiene su factibilidad. En el laboratorio de la sección 2 se ven los dos moverse a la vez.</p><p>El símplex dual tiene un uso insustituible: <b>reoptimizar</b> (<i>reoptimize</i>, resolver otra vez a partir de la solución anterior) después de un cambio. Cuando se agrega una restricción a un problema ya resuelto, la tabla final sigue teniendo costos reducidos no negativos, que no dependen de las restricciones nuevas, y lo único que puede fallar es que el plan actual la viole. Pasa justo en este momento: un cliente exige que la distribuidora no arme más de <b>50 palés de Caja Negocio</b> por semana, <span class="math">x_2 \le 50</span>. El plan <span class="math">(20, 60)</span> no la cumple.</p></div><figure class="fig fig-flujo" id="04-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 580" style="min-width:760px" role="img" aria-label="Diagrama de flujo del símplex dual para agregar una restricción después de resolver. El plan óptimo de armado es (20, 60). Llega una restricción nueva, x₂ ≤ 50, que ese plan viola. Se agrega una fila a la tabla final con una holgura s₄ que vale −10: es infactible en el primal pero los costos reducidos siguen siendo no negativos. Sale s₄, que tiene el lado derecho negativo; entra s₂ por el cociente 20 dividido entre 2; un solo pivote lleva al nuevo óptimo (25, 50) con z igual a 2.500 y precio sombra 10 para el límite nuevo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s046-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s046-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s046-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s046-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s046-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s046-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">AGREGAR UNA RESTRICCIÓN DESPUÉS DE RESOLVER: UN PIVOTE DEL SÍMPLEX DUAL</text>
+<rect x="80" y="40" width="420" height="56" rx="6" class="c-enl"/>
+<text x="290" y="62.5" class="t t-b" text-anchor="middle">Plan óptimo guardado: (20, 60), z = 2.600</text>
+<text x="290" y="82.5" class="t" text-anchor="middle">tabla final con costos reducidos 10, 20, 0.</text>
+<rect x="80" y="126" width="420" height="56" rx="6" class="c-fis"/>
+<text x="290" y="148.5" class="t t-b" text-anchor="middle">Llega un dato nuevo: x₂ ≤ 50</text>
+<text x="290" y="168.5" class="t" text-anchor="middle">(un cliente limita la Caja Negocio).</text>
+<rect x="80" y="212" width="420" height="56" rx="6" class="c-tra"/>
+<text x="290" y="234.5" class="t t-b" text-anchor="middle">¿Lo cumple el plan actual? x₂ = 60 &gt; 50: no.</text>
+<text x="290" y="254.5" class="t" text-anchor="middle">Hay que reoptimizar.</text>
+<rect x="80" y="298" width="420" height="70" rx="6" class="c-red"/>
+<text x="290" y="327.5" class="t t-b" text-anchor="middle">Se agrega la fila nueva a la tabla final:</text>
+<text x="290" y="347.5" class="t" text-anchor="middle">s₄ = −10 − s₁ + 2 s₂ (restando la fila de x₂).</text>
+<rect x="80" y="396" width="420" height="70" rx="6" class="c-apl"/>
+<text x="290" y="425.5" class="t t-b" text-anchor="middle">Símplex dual: sale la fila con b &lt; 0 (s₄)</text>
+<text x="290" y="445.5" class="t" text-anchor="middle">entra el menor cociente |costo / coef.|: s₂, 20 / 2.</text>
+<rect x="80" y="494" width="420" height="56" rx="6" class="c-enl"/>
+<text x="290" y="516.5" class="t t-b" text-anchor="middle">Nuevo óptimo: (25, 50), z = 2.500</text>
+<text x="290" y="536.5" class="t" text-anchor="middle">y₄ = 10, y₁ = 20: ¡un solo pivote!</text>
+<line x1="290" y1="96" x2="290" y2="126" class="ln" style="stroke-width:2" marker-end="url(#s046-m)"/>
+<line x1="290" y1="182" x2="290" y2="212" class="ln" style="stroke-width:2" marker-end="url(#s046-m)"/>
+<line x1="290" y1="268" x2="290" y2="298" class="ln" style="stroke-width:2" marker-end="url(#s046-m)"/>
+<line x1="290" y1="368" x2="290" y2="396" class="ln" style="stroke-width:2" marker-end="url(#s046-m)"/>
+<line x1="290" y1="466" x2="290" y2="494" class="ln" style="stroke-width:2" marker-end="url(#s046-m)"/>
+<text x="560" y="70" class="t t-b" text-anchor="start">Por qué funciona</text>
+<text x="560" y="94" class="t t-s" text-anchor="start">Los costos reducidos no cambian al</text>
+<text x="560" y="112" class="t t-s" text-anchor="start">agregar una fila: la base sigue siendo</text>
+<text x="560" y="130" class="t t-s" text-anchor="start">óptima para el dual (dual factible).</text>
+<text x="560" y="148" class="t t-s" text-anchor="start">Solo el lado derecho se volvió negativo</text>
+<text x="560" y="166" class="t t-s" text-anchor="start">(primal infactible). El símplex dual</text>
+<text x="560" y="184" class="t t-s" text-anchor="start">arregla eso sin perder lo ya logrado.</text>
+<text x="560" y="240" class="t t-s t-m" text-anchor="start">Se usa cada vez que, ya resuelto el modelo,</text>
+<text x="560" y="258" class="t t-s t-m" text-anchor="start">se agrega un corte o un dato: en ramificación</text>
+<text x="560" y="276" class="t t-s t-m" text-anchor="start">y acotamiento, cada rama nueva lo hace</text>
+<text x="560" y="294" class="t t-s t-m" text-anchor="start">(capítulo 6).</text>
+<text x="560" y="340" class="t t-s t-b" text-anchor="start">Comprobación:</text>
+<text x="560" y="358" class="t t-s" text-anchor="start">armado 2·25 + 50 = 100 (justo)</text>
+<text x="560" y="376" class="t t-s" text-anchor="start">muelle 25 + 50 = 75 (holgura 5)</text>
+<text x="560" y="394" class="t t-s" text-anchor="start">demanda 25 (holgura 15)</text>
+<text x="560" y="412" class="t t-s" text-anchor="start">z = 40·25 + 30·50 = 2.500</text>
+</svg></div><figcaption><b>Reoptimizar con el símplex dual.</b> Desde el plan óptimo guardado, llega la restricción x₂ ≤ 50 y el plan actual (x₂ = 60) la viola. Se agrega una fila a la tabla final (s₄ vale −10, infactible), pero los costos reducidos siguen siendo no negativos. Sale la fila de s₄; entra s₂, por el menor cociente entre el costo reducido y el coeficiente negativo (20 / 2). Un pivote da el nuevo óptimo: (25, 50) con z = 2.500.</figcaption></figure><div class="prose"><p>Se escribe la restricción con una holgura, <span class="math">x_2 + s_4 = 50</span>, y se le resta la fila de <span class="math">x_2</span> de la tabla final (que dice <span class="math">x_2 - s_1 + 2s_2 = 60</span>) para que <span class="math">x_2</span> no aparezca: queda <span class="math">s_1 - 2s_2 + s_4 = -10</span>. La tabla extendida tiene a <span class="math">s_4</span> como variable básica con valor <span class="math">-10</span>: <b>infactible</b>, aunque la fila <span class="math">z</span> sigue con <span class="math">10</span>, <span class="math">20</span> y <span class="math">0</span>.</p><div class="tbl"><table><thead><tr><th>base</th><th><span class="math">x_1</span></th><th><span class="math">x_2</span></th><th><span class="math">s_1</span></th><th><span class="math">s_2</span></th><th><span class="math">s_3</span></th><th><span class="math">s_4</span></th><th><span class="math">b</span></th></tr></thead><tbody><tr><td><span class="math">x_2</span></td><td>0</td><td>1</td><td>−1</td><td>2</td><td>0</td><td>0</td><td>60</td></tr><tr><td><span class="math">s_3</span></td><td>0</td><td>0</td><td>−1</td><td>1</td><td>1</td><td>0</td><td>20</td></tr><tr><td><span class="math">x_1</span></td><td>1</td><td>0</td><td>1</td><td>−1</td><td>0</td><td>0</td><td>20</td></tr><tr><td><span class="math">s_4</span></td><td>0</td><td>0</td><td>1</td><td>−2</td><td>0</td><td>1</td><td>−10</td></tr><tr><td><span class="math">z</span></td><td>0</td><td>0</td><td>10</td><td>20</td><td>0</td><td>0</td><td>2.600</td></tr></tbody></table></div><p>La regla del símplex dual es el espejo de la del primal. <b>Sale</b> la variable básica más negativa, <span class="math">s_4</span>. <b>Entra</b> la que tiene el menor cociente <span class="math">|d_j / a_{rj}|</span> entre las columnas con coeficiente <b>negativo</b> en esa fila (así los costos reducidos se mantienen <span class="math">\ge 0</span>): solo <span class="math">s_2</span> tiene coeficiente negativo, <span class="math">-2</span>, con cociente <span class="math">20/2 = 10</span>. Un pivote:</p><div class="tbl"><table><thead><tr><th>base</th><th><span class="math">x_1</span></th><th><span class="math">x_2</span></th><th><span class="math">s_1</span></th><th><span class="math">s_2</span></th><th><span class="math">s_3</span></th><th><span class="math">s_4</span></th><th><span class="math">b</span></th></tr></thead><tbody><tr><td><span class="math">x_2</span></td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>50</td></tr><tr><td><span class="math">s_3</span></td><td>0</td><td>0</td><td>−1/2</td><td>0</td><td>1</td><td>1/2</td><td>15</td></tr><tr><td><span class="math">x_1</span></td><td>1</td><td>0</td><td>1/2</td><td>0</td><td>0</td><td>−1/2</td><td>25</td></tr><tr><td><span class="math">s_2</span></td><td>0</td><td>0</td><td>−1/2</td><td>1</td><td>0</td><td>−1/2</td><td>5</td></tr><tr><td><span class="math">z</span></td><td>0</td><td>0</td><td>20</td><td>0</td><td>0</td><td>10</td><td>2.500</td></tr></tbody></table></div><p>Ahora todos los lados derechos son no negativos y los costos reducidos también: óptimo. El nuevo plan es <span class="math">(25, 50)</span> con <span class="math">z = 2.500</span>. Reducir el límite de Caja Negocio costó 100 USD por semana. El 10 de la columna de <span class="math">s_4</span> es el precio sombra del límite nuevo: relajarlo en un palé valdría 10 USD. Y el precio del armado subió de 10 a 20, porque ahora el armado es el único recurso que frena la Caja Hogar.</p><p>Por eso los solucionadores de programación entera (capítulo 6) usan el símplex dual en cada nodo del árbol: cada rama agrega una cota a una variable, el nodo anterior ya era óptimo para el dual y se reoptimiza en pocos pivotes.</p></div></section>
+<section><h2>El lema de Farkas y la conexión con los juegos de suma cero</h2><div class="prose"><p>Tras la dualidad queda una pregunta de fondo: ¿cómo se <b>prueba</b> que un sistema lineal no tiene solución? Para un sistema que sí la tiene, la solución misma es la prueba. Para que no tenga, hay que dar un certificado, y la dualidad lo produce.</p></div><div class="enunciado enunciado-teorema" id="c4-farkas"><p class="enunciado-t"><b>Teorema 4.4</b> <span class="nombre">(lema de Farkas (1902))</span></p><p>Sea <span class="math">A</span> una matriz y <span class="math">b</span> un vector. Se cumple exactamente una de las dos afirmaciones: (a) existe <span class="math">x \ge 0</span> con <span class="math">Ax = b</span>; (b) existe <span class="math">y</span> con <span class="math">A^\top y \ge 0</span> y <span class="math">b^\top y &lt; 0</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c4-farkas">Teorema 4.4</a></summary><p><i>No pueden cumplirse las dos.</i> Si <span class="math">x \ge 0</span> cumple <span class="math">Ax = b</span> y <span class="math">y</span> cumple <span class="math">A^\top y \ge 0</span>, entonces <span class="math">b^\top y = (Ax)^\top y = x^\top (A^\top y) \ge 0</span>, porque es una suma de productos de números no negativos; así <span class="math">b^\top y &lt; 0</span> es imposible.</p><p><i>Si (a) falla, (b) se cumple.</i> Considera el problema (P): <span class="math">\max\{0^\top x : Ax = b,\ x \ge 0\}</span> y su dual (D): <span class="math">\min\{b^\top y : A^\top y \ge 0\}</span>, con <span class="math">y</span> libre. Si (a) falla, (P) es infactible. (D) es factible: <span class="math">y = 0</span>. Si (D) tuviera una solución óptima, por la dualidad fuerte (que vale para todas las formas) (P) también la tendría y sería factible; no lo es, así que (D) no tiene óptimo. Siendo factible, es no acotado inferiormente: existe <span class="math">y</span> factible con <span class="math">b^\top y &lt; 0</span>. Es la afirmación (b). <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Geométricamente, (a) dice que <span class="math">b</span> está en el <b>cono</b> (<i>cone</i>, todas las combinaciones de las columnas de <span class="math">A</span> con coeficientes no negativos) generado por esas columnas, y (b) dice que hay un <b>hiperplano separador</b> (<i>separating hyperplane</i>, una recta en el plano o un plano en el espacio) que deja el cono de un lado y a <span class="math">b</span> del otro: Farkas es el teorema del hiperplano separador para conos poliédricos. Su uso práctico es el <b>certificado de infactibilidad</b> (<i>infeasibility certificate</i>): cuando un solucionador dice «el modelo es infactible», el vector <span class="math">y</span> del enunciado (b) es la prueba que cualquiera puede verificar con una multiplicación. Los solucionadores modernos lo calculan (el «rayo dual» o <i>Farkas ray</i>).</p><p>El mismo teorema, visto de otro lado, es la teoría de juegos. En un <b>juego de suma cero</b> (<i>zero-sum game</i>) de dos jugadores, lo que gana uno lo pierde el otro. La fila elige entre las filas de una <b>matriz de pagos</b> (<i>payoff matrix</i>, la tabla de lo que gana la fila contra cada columna) y la columna entre sus columnas, ambas con probabilidades (estrategias <b>mixtas</b>, <i>mixed strategies</i>). Con la matriz</p><div class="math-display">\begin{pmatrix} 3 &amp; -1 \\ -2 &amp; 4 \end{pmatrix}</div><p>(pagos para el jugador de la fila), la fila busca una mezcla <span class="math">p = (p_1, p_2)</span> que maximice lo mínimo que gana contra cualquier columna: <span class="math">\max\ v</span> con <span class="math">3p_1 - 2p_2 \ge v</span>, <span class="math">-p_1 + 4p_2 \ge v</span>, <span class="math">p_1 + p_2 = 1</span>, <span class="math">p \ge 0</span>. Es un problema lineal. La columna busca una mezcla <span class="math">q</span> que minimice lo máximo que pierde: otro problema lineal, y resulta ser <b>el dual del anterior</b>. La dualidad fuerte dice que sus valores coinciden, que es el <b>teorema minimax</b> (<i>minimax theorem</i>) de von Neumann (1928): en todo juego de suma cero hay un valor y estrategias óptimas para los dos. Aquí la fila juega su primera opción con <span class="math">p = 0{,}6</span> y la columna la suya con <span class="math">q = 0{,}5</span>, y el valor del juego es <span class="math">1</span>: contra cualquier columna la fila gana 1 con <span class="math">p = (0{,}6;\ 0{,}4)</span>, y contra cualquier fila la columna pierde 1 con <span class="math">q = (0{,}5;\ 0{,}5)</span>. Dantzig contó que von Neumann le explicó la dualidad en 1947 a partir de ese vínculo. El capítulo <a href="12-decisiones-bajo-incertidumbre.html">Decisiones bajo incertidumbre</a> usa este juego para tomar decisiones frente a un adversario o a la naturaleza.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Los precios sombra y los rangos son el informe que acompaña a cualquier solución de un modelo lineal grande: la planificación de la producción de una refinería, el despacho de una red eléctrica o la asignación de una flota usan el precio sombra de cada restricción como señal de qué recurso conviene ampliar. En los mercados de energía, el precio de cada nodo de la red sale de las variables duales de un modelo lineal de despacho. El símplex dual es el método que los solucionadores (HiGHS, GLPK (<i>GNU Linear Programming Kit</i>), Gurobi y CPLEX (de <i>C</i> y <i>simplex</i>, de IBM)) usan para reoptimizar después de agregar restricciones, cortes o cotas, y los certificados de Farkas son los que explican por qué un modelo no tiene solución.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Todo problema lineal tiene un <b>dual</b> que pone precio a sus recursos: una variable por restricción y una restricción por variable. Por <b>dualidad débil</b>, cada plan factible vale a lo sumo lo que cuesta cada juego de precios factible; por <b>dualidad fuerte</b>, si hay óptimo, los dos valores coinciden: en el plan de armado, <span class="math">z = w = 2.600</span> con precios <span class="math">(10, 20, 0)</span>. La <b>holgura complementaria</b> une los dos: si una variable es positiva, su restricción dual es exacta, y si un recurso sobra, su precio es cero. Los <b>precios sombra</b> (10 USD por hora de armado, 20 por hora de muelle, 0 por la demanda) dicen cuánto vale un recurso, pero solo dentro de los <b>rangos</b> (armado de 80 a 120, muelle de 60 a 100, demanda desde 20; <span class="math">c_1</span> de 30 a 60 y <span class="math">c_2</span> de 20 a 40); fuera, la base cambia y el precio salta. El <b>símplex dual</b> reoptimiza en pocos pivotes cuando llega una restricción nueva, y el <b>lema de Farkas</b> da el certificado de que un sistema no tiene solución y se conecta con el minimax de los juegos de suma cero.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Escribe el dual del problema <span class="math">\max\ 40x_1 + 30x_2</span> con <span class="math">2x_1 + x_2 \le 100</span>, <span class="math">x_1 + x_2 \le 80</span>, <span class="math">x_1 \le 40</span>, <span class="math">x \ge 0</span>.</summary><p><span class="math">\min\ 100y_1 + 80y_2 + 40y_3</span> con <span class="math">2y_1 + y_2 + y_3 \ge 40</span>, <span class="math">y_1 + y_2 \ge 30</span> y <span class="math">y \ge 0</span>.</p></details><details><summary>Un plan factible gana 1.600 y unos precios factibles cuestan 3.000. ¿Qué dice la dualidad débil sobre el óptimo?</summary><p>Que está entre 1.600 y 3.000: el plan es una cota inferior y los precios, una cota superior. (El óptimo real es 2.600.)</p></details><details><summary>¿Por qué es suficiente que un <span class="math">x</span> factible y un <span class="math">y</span> factible den el mismo valor para saber que los dos son óptimos?</summary><p>Porque por la dualidad débil ningún plan factible supera el valor de <span class="math">y</span> ni ningún precio factible baja del valor de <span class="math">x</span>; con igualdad, ninguno puede mejorarse.</p></details><details><summary>En la solución óptima del plan de armado, la holgura de la demanda de Caja Hogar es 20. ¿Qué dice la holgura complementaria de su precio sombra? ¿Y qué dice si el armado y el muelle están llenos?</summary><p>Su precio sombra es 0: un recurso que sobra no vale nada. Si el armado y el muelle están llenos, sus precios pueden ser positivos (y lo son: 10 y 20).</p></details><details><summary>¿Cuánto sube el valor óptimo si el muelle pasa de 80 a 90 horas, y cuánto si pasa de 80 a 110?</summary><p>Sube 200 a 2.800 (precio 20 por hora, dentro del rango 60 a 100). De 80 a 110 sale del rango: de 80 a 100 sube 400 (a 3.000) y de 100 a 110 no sube nada, así que se queda en 3.000.</p></details><details><summary>¿Qué pasa con el plan óptimo si <span class="math">c_1</span> baja de 40 a 25 y por qué?</summary><p>Sale del rango de optimalidad (30 a 60): la recta de ganancia queda más plana que la del muelle, y el óptimo salta a <span class="math">(0, 80)</span> con <span class="math">z = 2.400</span>.</p></details><details><summary>¿Qué es la regla del 100 % y por qué es solo una condición suficiente?</summary><p>Si cambian varios datos y las fracciones del cambio permitido suman a lo sumo 1, la base sigue óptima; si suman más, no se sabe.</p></details><details><summary>¿Cómo se demuestra el teorema minimax con la dualidad fuerte?</summary><p>Los problemas lineales de la fila y de la columna son duales entre sí, y la dualidad fuerte iguala sus valores.</p></details><details><summary>¿Qué es el rayo de Farkas y para qué sirve?</summary><p>Es el vector <span class="math">y</span> de la afirmación (b) de Farkas: la prueba de infactibilidad que entrega el solucionador.</p></details><details><summary>¿Por qué el símplex dual es la herramienta natural para agregar una restricción a un problema ya resuelto?</summary><p>Porque agregar la fila no cambia los costos reducidos (la base sigue siendo factible para el dual) y solo puede volver negativo un lado derecho; el símplex dual corrige eso en pocos pivotes sin empezar de cero.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la degeneración dual y por qué hace que el precio sombra de una restricción no sea único en un quiebre?<small>Pista: busca «dual degeneracy shadow price not unique left right derivative».</small></li><li>¿Qué es la reducción de variables por costo reducido (<i>reduced cost fixing</i>) y cómo la usan los solucionadores enteros?<small>Pista: busca «reduced cost fixing branch and bound».</small></li><li>¿Qué es la programación paramétrica (<i>parametric programming</i>) y cómo recorre todos los tramos del precio sombra sin resolver el modelo una vez por cada valor?<small>Pista: busca «parametric linear programming right-hand side ranging».</small></li><li>¿Cómo se analiza la sensibilidad cuando cambia un coeficiente de la matriz <span class="math">A</span> y no solo un costo o un lado derecho?<small>Pista: busca «sensitivity analysis change in constraint matrix coefficient linear programming».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Dual_linear_program" target="_blank" rel="noopener">Wikipedia, «Dual linear program» <small>la construcción del dual, la tabla de equivalencias y los teoremas de dualidad, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Farkas%27_lemma" target="_blank" rel="noopener">Wikipedia, «Farkas' lemma» <small>enunciados equivalentes y relación con la separación de conos, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Shadow_price" target="_blank" rel="noopener">Wikipedia, «Shadow price» <small>el concepto en economía y en programación lineal, en inglés</small></a><a class="vid" href="https://coin-or.github.io/pulp/" target="_blank" rel="noopener">Documentación de PuLP <small>cómo modelar y resolver, y los atributos <code>pi</code> y <code>slack</code>, en inglés</small></a><a class="vid" href="https://ocw.mit.edu/courses/15-053-optimization-methods-in-management-science-spring-2013/" target="_blank" rel="noopener">Curso 15.053 del MIT, «Optimization Methods in Management Science» <small>notas y ejercicios de dualidad y sensibilidad, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="04-lab-2"]');
+const $=id=>raiz.querySelector('#l42-'+id);
+const nf=(n,d)=>{if(Math.abs(n)<1e-9)n=0;const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+const NOM=['x₁','x₂','s₁','s₂','s₃'];
+// columnas de [A | I] en orden x1 x2 s1 s2 s3
+const M=[[2,1,1,0,0],[1,1,0,1,0],[1,0,0,0,1]],B=[100,80,40],C=[40,30,0,0,0];
+function resolver(A,b){const n=3,a=A.map((r,i)=>r.concat([b[i]]));for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(a[r][c])>Math.abs(a[p][c]))p=r;[a[c],a[p]]=[a[p],a[c]];const d=a[c][c];for(let k=c;k<=n;k++)a[c][k]/=d;for(let r=0;r<n;r++)if(r!==c){const f=a[r][c];for(let k=c;k<=n;k++)a[r][k]-=f*a[c][k];}}return a.map(r=>r[n]);}
+function evaluar(cols){
+  const Bm=[0,1,2].map(i=>cols.map(j=>M[i][j]));
+  const xb=resolver(Bm,B);
+  const BT=[0,1,2].map(i=>[0,1,2].map(j=>Bm[j][i]));
+  const y=resolver(BT,cols.map(j=>C[j]));
+  const x=[0,0,0,0,0];cols.forEach((j,i)=>{x[j]=xb[i];});
+  const z=cols.reduce((a,j,i)=>a+C[j]*xb[i],0),w=y[0]*100+y[1]*80+y[2]*40;
+  const xf=xb.every(v=>v>-1e-9),yf=(2*y[0]+y[1]+y[2]>=40-1e-9)&&(y[0]+y[1]>=30-1e-9)&&y.every(v=>v>-1e-9);
+  const malX=cols.filter((j,i)=>xb[i]<-1e-9).map(j=>NOM[j]);
+  let malY=[];if(y[0]+y[1]<30-1e-9)malY.push('y₁ + y₂ ≥ 30');if(2*y[0]+y[1]+y[2]<40-1e-9)malY.push('2y₁ + y₂ + y₃ ≥ 40');y.forEach((v,i)=>{if(v<-1e-9)malY.push('y'+'₁₂₃'[i]+' ≥ 0');});
+  return {cols:cols,x:x,y:y,z:z,w:w,xf:xf,yf:yf,malX:malX,malY:malY};
+}
+const PRIM={dantzig:[[2,3,4],[2,3,0],[1,3,0],[1,4,0]],mejora:[[2,3,4],[2,1,4],[0,1,4]]};
+const DUAL={a:[[1,3,4],[1,0,4]],b:[[0,2,4],[0,1,4]],c:[[0,1,2],[0,1,4]]};
+let k=0;
+function maxK(){return Math.max(PRIM[$('pp').value].length,DUAL[$('dd').value].length)-1;}
+function tarjeta(ev,tipo,paso,fin){
+  const nb=ev.cols.map(j=>NOM[j]).join(', ');
+  let h='<h4>'+(tipo==='p'?'Símplex primal: x se mantiene factible':'Símplex dual: y se mantiene factible')+'</h4>';
+  h+='<span>Base: '+nb+(fin?' (última: no se mueve más)':'')+'</span>';
+  h+='<span>Plan x = ('+nf(ev.x[0],0)+', '+nf(ev.x[1],0)+'), holguras ('+nf(ev.x[2],0)+', '+nf(ev.x[3],0)+', '+nf(ev.x[4],0)+'): '+(ev.xf?'<span class="l42-ok">factible</span>':'<span class="l42-no">infactible ('+ev.malX.join(', ')+' < 0)</span>')+'</span>';
+  h+='<span>z = '+nf(ev.z,0)+' USD</span>';
+  h+='<span>Precios y = ('+nf(ev.y[0],0)+', '+nf(ev.y[1],0)+', '+nf(ev.y[2],0)+'): '+(ev.yf?'<span class="l42-ok">factible</span>':'<span class="l42-no">infactible (viola '+ev.malY.join(' y ')+')</span>')+'</span>';
+  h+='<span>w = '+nf(ev.w,0)+' USD</span>';
+  return h;
+}
+const X1=v=>36+3.7*v,Y1=v=>270-2.3*v;
+function dibujar(){
+  const P=PRIM[$('pp').value],D=DUAL[$('dd').value];
+  const ip=Math.min(k,P.length-1),id=Math.min(k,D.length-1);
+  const ep=P.slice(0,ip+1).map(evaluar),ed=D.slice(0,id+1).map(evaluar);
+  const cp=ep[ip],cd=ed[id];
+  $('cp').innerHTML=tarjeta(cp,'p',ip,ip===P.length-1);
+  $('cd').innerHTML=tarjeta(cd,'d',id,id===D.length-1);
+  // polígono
+  let s='<polygon points="'+[[0,0],[40,0],[40,20],[20,60],[0,80]].map(p=>X1(p[0])+','+Y1(p[1])).join(' ')+'" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>';
+  s+='<line x1="36" y1="270" x2="392" y2="270" style="stroke:var(--muted)"/><line x1="36" y1="270" x2="36" y2="14" style="stroke:var(--muted)"/>';
+  [0,20,40,60,80].forEach(v=>{s+='<text x="'+X1(v)+'" y="286" text-anchor="middle">'+v+'</text>';});
+  [0,20,40,60,80,100].forEach(v=>{s+='<text x="30" y="'+(Y1(v)+4)+'" text-anchor="end">'+v+'</text>';});
+  s+='<text x="392" y="298" text-anchor="end">x₁</text><text x="42" y="14">x₂</text>';
+  for(let i=1;i<ep.length;i++)s+='<line x1="'+X1(ep[i-1].x[0])+'" y1="'+Y1(ep[i-1].x[1])+'" x2="'+X1(ep[i].x[0])+'" y2="'+Y1(ep[i].x[1])+'" style="stroke:var(--accent);stroke-width:3"/>';
+  ep.forEach(e=>{s+='<circle cx="'+X1(e.x[0])+'" cy="'+Y1(e.x[1])+'" r="5.5" style="fill:var(--accent)"/>';});
+  for(let i=1;i<ed.length;i++)s+='<line x1="'+X1(ed[i-1].x[0])+'" y1="'+Y1(ed[i-1].x[1])+'" x2="'+X1(ed[i].x[0])+'" y2="'+Y1(ed[i].x[1])+'" style="stroke:var(--warm);stroke-width:2.4;stroke-dasharray:5 4"/>';
+  ed.forEach(e=>{const x=X1(e.x[0]),y=Y1(e.x[1]);s+='<path d="M'+(x-6)+' '+(y-6)+'L'+(x+6)+' '+(y+6)+'M'+(x+6)+' '+(y-6)+'L'+(x-6)+' '+(y+6)+'" style="stroke:var(--warm);stroke-width:3;fill:none"/>';});
+  s+='<text class="l42-b" x="'+(X1(20)+10)+'" y="'+(Y1(60)-8)+'">(20, 60)</text>';
+  s+='<circle cx="52" cy="22" r="5" style="fill:var(--accent)"/><text x="62" y="26">primal: planes factibles</text><text x="212" y="26" style="fill:var(--warm);font-weight:700">✕</text><text x="226" y="26">dual: planes fuera del polígono</text>';
+  $('svg1').innerHTML=s;
+  // recta numérica
+  const X2=v=>30+340*v/3400;
+  const lo=Math.max(...ep.filter(e=>e.xf).map(e=>e.z)),hi=Math.min(...ed.filter(e=>e.yf).map(e=>e.w));
+  let t='<line x1="30" y1="150" x2="370" y2="150" style="stroke:var(--muted);stroke-width:1.5"/>';
+  for(let v=0;v<=3400;v+=500)t+='<line x1="'+X2(v)+'" y1="146" x2="'+X2(v)+'" y2="154" style="stroke:var(--muted)"/><text x="'+X2(v)+'" y="170" text-anchor="middle">'+nf(v,0)+'</text>';
+  if(hi>=lo-1e-9)t+='<rect x="'+X2(lo)+'" y="136" width="'+Math.max(2,X2(hi)-X2(lo))+'" height="28" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/>';
+  ep.filter(e=>e.xf).forEach(e=>{t+='<circle cx="'+X2(e.z)+'" cy="110" r="6" style="fill:var(--accent)"/><line x1="'+X2(e.z)+'" y1="116" x2="'+X2(e.z)+'" y2="146" style="stroke:var(--accent);stroke-dasharray:3 3"/>';});
+  ed.filter(e=>e.yf).forEach(e=>{t+='<circle cx="'+X2(e.w)+'" cy="206" r="6" style="fill:var(--warm)"/><line x1="'+X2(e.w)+'" y1="164" x2="'+X2(e.w)+'" y2="200" style="stroke:var(--warm);stroke-dasharray:3 3"/>';});
+  t+='<text x="30" y="84" class="l42-b">cota inferior (mejor plan factible): '+nf(lo,0)+'</text>';
+  t+='<text x="30" y="244" class="l42-b">cota superior (mejores precios factibles): '+nf(hi,0)+'</text>';
+  t+='<text x="30" y="274">brecha = '+nf(hi-lo,0)+' USD'+(hi-lo<1e-9?': las dos cotas se tocaron':'')+'</text>';
+  $('svg2').innerHTML=t;
+  $('atras').disabled=k===0;$('sig').disabled=k>=maxK();
+  let m='Pivote '+k+'. ';
+  m+='Primal: base '+cp.cols.map(j=>NOM[j]).join(', ')+', z = '+nf(cp.z,0)+' (x '+(cp.xf?'factible':'infactible')+', y '+(cp.yf?'factible':'infactible')+'). ';
+  m+='Dual: base '+cd.cols.map(j=>NOM[j]).join(', ')+', w = '+nf(cd.w,0)+' (y '+(cd.yf?'factible':'infactible')+', x '+(cd.xf?'factible':'infactible')+'). ';
+  m+='Brecha entre la cota superior y la inferior: '+nf(hi-lo,0)+' USD.';
+  if(hi-lo<1e-9)m+=' Se encontraron en '+nf(lo,0)+': es el óptimo del primal y del dual a la vez (dualidad fuerte).';
+  else m+=' Mientras la brecha sea positiva, la dualidad débil solo permite decir que el óptimo está entre '+nf(lo,0)+' y '+nf(hi,0)+'.';
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+$('sig').addEventListener('click',()=>{if(k<maxK()){k++;dibujar();}});
+$('atras').addEventListener('click',()=>{if(k>0){k--;dibujar();}});
+$('ini').addEventListener('click',()=>{k=0;dibujar();});
+$('pp').addEventListener('change',()=>{k=0;dibujar();});
+$('dd').addEventListener('change',()=>{k=0;dibujar();});
+dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="04-lab-1"]');
+const $=id=>raiz.querySelector('#l41-'+id);
+const nf=(n,d)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+const BASE=[100,80,40];
+const REC=[{nom:'armado',un:'h de armado',pr:'USD por hora-persona'},{nom:'muelle',un:'h de muelle',pr:'USD por hora de muelle'},{nom:'demanda de Caja Hogar',un:'palés de demanda de Caja Hogar',pr:'USD por palé'}];
+function restr(b){return [[2,1,b[0]],[1,1,b[1]],[1,0,b[2]],[-1,0,0],[0,-1,0]];}
+function resolver(b){
+  const R=restr(b);let mejor=null,vs=[];
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){
+    const d=R[i][0]*R[j][1]-R[j][0]*R[i][1];if(Math.abs(d)<1e-9)continue;
+    const x=(R[i][2]*R[j][1]-R[j][2]*R[i][1])/d,y=(R[i][0]*R[j][2]-R[j][0]*R[i][2])/d;
+    if(R.every(r=>r[0]*x+r[1]*y<=r[2]+1e-7)){vs.push([x,y]);const z=40*x+30*y;if(!mejor||z>mejor.z+1e-9)mejor={x:x,y:y,z:z};}
+  }
+  return {z:mejor?mejor.z:0,x:mejor?mejor.x:0,y:mejor?mejor.y:0,vs:vs};
+}
+function zde(k,v){const b=BASE.slice();b[k]=v;return resolver(b).z;}
+// tramos: pendiente en cada unidad [i, i+1]
+const tramos=[[],[],[]];
+for(let k=0;k<3;k++){for(let i=0;i<160;i++)tramos[k].push(Math.round((zde(k,i+1)-zde(k,i))*1000)/1000);}
+function rango(k,b){
+  let i=Math.min(159,Math.max(0,Math.floor(b)));
+  // en un quiebre exacto se toma el tramo de la derecha
+  const p=tramos[k][i];let lo=i,hi=i;
+  while(lo>0&&tramos[k][lo-1]===p)lo--;
+  while(hi<159&&tramos[k][hi+1]===p)hi++;
+  return {p:p,lo:lo,hi:hi+1,fin:hi===159,izq:(b===lo&&lo>0)?tramos[k][lo-1]:null};
+}
+const X1=v=>36+5.6*v,Y1=v=>310-2.6*v;
+function polig(b,res,k){
+  let s='';
+  const R=restr(b);
+  // polígono factible: ordenar por ángulo
+  const vs=res.vs.slice();
+  if(vs.length>=3){const cx=vs.reduce((a,v)=>a+v[0],0)/vs.length,cy=vs.reduce((a,v)=>a+v[1],0)/vs.length;vs.sort((p,q)=>Math.atan2(p[1]-cy,p[0]-cx)-Math.atan2(q[1]-cy,q[0]-cx));
+    s+='<polygon points="'+vs.map(v=>X1(v[0])+','+Y1(v[1])).join(' ')+'" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>';}
+  s+='<line x1="36" y1="310" x2="392" y2="310" style="stroke:var(--muted)"/><line x1="36" y1="310" x2="36" y2="14" style="stroke:var(--muted)"/>';
+  [0,10,20,30,40,50,60].forEach(v=>{s+='<text x="'+X1(v)+'" y="326" text-anchor="middle">'+v+'</text>';});
+  [0,20,40,60,80,100].forEach(v=>{s+='<text x="30" y="'+(Y1(v)+4)+'" text-anchor="end">'+v+'</text>';});
+  s+='<text x="392" y="338" text-anchor="end">x₁ (Caja Hogar)</text><text x="42" y="14">x₂ (Caja Negocio)</text>';
+  const nombres=['armado','muelle','demanda'],col=['var(--warm)','var(--accent)','var(--c-tra)'];
+  // rectas
+  const rec=[[2,1,R[0][2]],[1,1,R[1][2]],[1,0,R[2][2]]];
+  rec.forEach((r,i)=>{
+    let p,q;
+    if(r[1]===0){p=[r[2],0];q=[r[2],110];}
+    else{const xa=0,ya=r[2]/r[1];const xb=Math.min(62,r[2]/r[0]);const yb=(r[2]-r[0]*xb)/r[1];p=[xa,ya];q=[xb,yb];}
+    const sel=i===k;
+    s+='<line x1="'+X1(p[0])+'" y1="'+Y1(p[1])+'" x2="'+X1(q[0])+'" y2="'+Y1(q[1])+'" style="stroke:'+col[i]+';stroke-width:'+(sel?3.4:1.3)+';opacity:'+(sel?1:.7)+'"/>';
+  });
+  // ganancia
+  const z=res.z;
+  if(z>0){const xa=0,ya=z/30,xb=Math.min(62,z/40),yb=(z-40*xb)/30;s+='<line x1="'+X1(xa)+'" y1="'+Y1(ya)+'" x2="'+X1(xb)+'" y2="'+Y1(yb)+'" style="stroke:var(--c-fis);stroke-width:1.6;stroke-dasharray:5 4"/>';}
+  s+='<circle cx="'+X1(res.x)+'" cy="'+Y1(res.y)+'" r="8" style="fill:var(--accent);stroke:var(--card);stroke-width:2"/>';
+  const ax=res.x>35?'end':'start';
+  s+='<text class="l41-b" x="'+(X1(res.x)+(ax==='end'?-12:12))+'" y="'+(Y1(res.y)-10)+'" text-anchor="'+ax+'">('+nf(res.x,res.x%1?1:0)+', '+nf(res.y,res.y%1?1:0)+')</text>';
+  $('svg1').innerHTML=s;
+}
+const X2=v=>40+2.2*v,YZ=v=>150-130*v/3400,YP=v=>320-120*v/45;
+function curvas(k,b,res,rg){
+  let s='';
+  s+='<line x1="40" y1="150" x2="392" y2="150" style="stroke:var(--muted)"/><line x1="40" y1="20" x2="40" y2="150" style="stroke:var(--muted)"/>';
+  s+='<text x="44" y="14">z (USD)</text>';
+  [0,1000,2000,3000].forEach(v=>{s+='<text x="34" y="'+(YZ(v)+4)+'" text-anchor="end">'+nf(v,0)+'</text>';});
+  let pts='';for(let i=0;i<=160;i+=2)pts+=X2(i)+','+YZ(zde(k,i))+' ';
+  s+='<polyline points="'+pts+'" style="fill:none;stroke:var(--accent);stroke-width:3"/>';
+  const bz=zde(k,b),p=rg.p;
+  s+='<line x1="'+X2(Math.max(0,b-25))+'" y1="'+YZ(bz-p*(b-Math.max(0,b-25)))+'" x2="'+X2(Math.min(160,b+25))+'" y2="'+YZ(bz+p*(Math.min(160,b+25)-b))+'" style="stroke:var(--warm);stroke-width:2"/>';
+  s+='<circle cx="'+X2(b)+'" cy="'+YZ(bz)+'" r="6" style="fill:var(--warm);stroke:var(--card);stroke-width:2"/>';
+  s+='<line x1="'+X2(b)+'" y1="150" x2="'+X2(b)+'" y2="'+YP(0)+'" style="stroke:var(--line);stroke-dasharray:3 4"/>';
+  // precio por tramos
+  s+='<line x1="40" y1="320" x2="392" y2="320" style="stroke:var(--muted)"/><line x1="40" y1="190" x2="40" y2="320" style="stroke:var(--muted)"/>';
+  s+='<text x="44" y="186">precio sombra (USD por unidad)</text>';
+  [0,20,40].forEach(v=>{s+='<text x="34" y="'+(YP(v)+4)+'" text-anchor="end">'+v+'</text>';});
+  [0,40,80,120,160].forEach(v=>{s+='<text x="'+X2(v)+'" y="336" text-anchor="middle">'+v+'</text>';});
+  let i=0;
+  while(i<160){let j=i;while(j<159&&tramos[k][j+1]===tramos[k][i])j++;const pr=tramos[k][i];
+    const act=(rg.p===pr&&i===rg.lo);
+    s+='<line x1="'+X2(i)+'" y1="'+YP(pr)+'" x2="'+X2(j+1)+'" y2="'+YP(pr)+'" style="stroke:'+(act?'var(--warm)':'var(--c-apl)')+';stroke-width:'+(act?5:3.2)+'"/>';
+    s+='<text x="'+((X2(i)+X2(j+1))/2)+'" y="'+(YP(pr)-8)+'" text-anchor="middle" class="'+(act?'l41-b':'')+'">'+nf(pr,0)+'</text>';
+    i=j+1;}
+  s+='<circle cx="'+X2(b)+'" cy="'+YP(Math.max(0,rg.p))+'" r="6" style="fill:var(--warm);stroke:var(--card);stroke-width:2"/>';
+  $('svg2').innerHTML=s;
+}
+function dibujar(){
+  const k=+$('rec').value,b=+$('b').value;
+  const bb=BASE.slice();bb[k]=b;const res=resolver(bb);
+  $('b-o').textContent=nf(b,0)+' '+REC[k].un;
+  const rg=rango(k,b);
+  polig(bb,res,k);curvas(k,b,res,rg);
+  let m='Con '+nf(b,0)+' '+REC[k].un+', el plan es ('+nf(res.x,res.x%1?2:0)+', '+nf(res.y,res.y%1?2:0)+') con z = '+nf(res.z,res.z%1?1:0)+' USD. ';
+  if(rg.p===0)m+='El precio sombra es 0: sobra capacidad en ese recurso y una unidad más no vale nada (el rango sigue así hasta que la capacidad baje a '+nf(rg.lo,0)+').';
+  else m+='El precio sombra es '+nf(rg.p,0)+' '+REC[k].pr+': cada unidad más o menos mueve z en '+nf(rg.p,0)+' USD mientras la capacidad se quede entre '+nf(rg.lo,0)+' y '+(rg.fin?'más':nf(rg.hi,0))+'.';
+  if(b===rg.lo&&rg.lo>0)m+=' Estás justo en un quiebre: a la izquierda el precio es '+nf(tramos[k][rg.lo-1],0)+' y a la derecha '+nf(rg.p,0)+'.';
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+$('rec').addEventListener('change',()=>{const k=+$('rec').value;$('b').value=BASE[k];dibujar();});
+$('b').addEventListener('input',dibujar);
+dibujar();
+})();
+</script>
+</body>
+</html>

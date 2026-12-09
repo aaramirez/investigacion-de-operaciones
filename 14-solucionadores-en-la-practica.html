@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solucionadores en la práctica · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="solucionadores-en-la-practica">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 14 DE 14</span><h1>Solucionadores en la práctica y el plan completo de la distribuidora</h1><p class="lede">En 13 capítulos se modeló y se resolvió a mano cada decisión de la distribuidora: qué armar, qué almacenes abrir, por qué ruta, cuántas cuadrillas, cuánto pedir. En la práctica nadie programa un símplex ni un árbol de ramificación: se escribe el modelo en un lenguaje de modelado y se le entrega a un solucionador. Este capítulo muestra esa herramienta por dentro: cómo se lee su registro (cotas, brecha, nodos y tiempo), cuándo conviene la programación con restricciones, qué hacer cuando un modelo no escala y cómo comunicar la respuesta. Termina con un solo modelo que junta almacenes, transporte, turnos del muelle e inventario: 3.579 USD por día con Puerto abierto, 100 menos que la red actual y 70 más que el óptimo libre del capítulo 5.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Lenguajes de modelado: PuLP, Pyomo, JuMP y OR-Tools</h2><div class="analogia"><b>Imagínalo así</b><p>Un arquitecto dibuja los planos y una constructora los levanta. El arquitecto no pone ladrillos, y la constructora no decide cuántas habitaciones lleva la casa. Un <b>lenguaje de modelado</b> (<i>modeling language</i>) son los planos: se escriben variables, objetivo y restricciones con nombres y sumas legibles. El <b>solucionador</b> (<i>solver</i>) es la constructora: recibe el modelo y devuelve la mejor respuesta. Separar las dos tareas permite cambiar de constructora sin redibujar la casa.</p></div><div class="prose"><p>El modelo viaja en un archivo de texto en formato <b>LP</b> (<i>linear programming</i>, programación lineal) o <b>MPS</b> (<i>Mathematical Programming System</i>), y para horarios existe además el solucionador <b>CP-SAT</b> (<i>constraint programming with SAT</i>, programación con restricciones y satisfacibilidad booleana, <i>Boolean satisfiability</i>). Todo eso se explica en las secciones que siguen.</p><p>Un solucionador no entiende «qué almacenes abrir». Entiende una lista de variables, una función objetivo y una matriz de restricciones. Escribir esa matriz a mano, con 53 variables y 27 restricciones como las del plan completo de este capítulo, ya es una invitación a errores; con las 420 variables del reparto de las 20 tiendas, es imposible. El lenguaje de modelado traduce una descripción cercana al papel a esa matriz.</p></div><figure class="fig fig-flujo" id="14-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 330" style="min-width:760px" role="img" aria-label="Ciclo de trabajo con un solucionador en siete pasos: la decisión de negocio, el modelo con variables, objetivo y restricciones, su escritura en un lenguaje de modelado como PuLP, el archivo LP o MPS, el solucionador HiGHS o CP-SAT, el registro y la solución, y la comunicación con escenarios. Una flecha de vuelta indica que si la respuesta no cuadra con la realidad se corrige el modelo, no el solucionador." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m141-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m141-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m141-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m141-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m141-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m141-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m141-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL CICLO DE TRABAJO CON UN SOLUCIONADOR</text>
+<rect x="20" y="50" width="106" height="104" rx="10" class="d-sis"/>
+<text x="73" y="78" class="t t-s t-b" text-anchor="middle">1 Decisión</text>
+<text x="73" y="106" class="t t-xs" text-anchor="middle">qué almacenes</text>
+<text x="73" y="122" class="t t-xs" text-anchor="middle">abrir, cuántas</text>
+<text x="73" y="138" class="t t-xs" text-anchor="middle">cuadrillas</text>
+<line x1="127" y1="102" x2="139" y2="102" class="ln" marker-end="url(#m141-m)"/>
+<rect x="140" y="50" width="106" height="104" rx="10" class="c-enl"/>
+<text x="193" y="78" class="t t-s t-b" text-anchor="middle">2 Modelo</text>
+<text x="193" y="106" class="t t-xs" text-anchor="middle">variables, objetivo</text>
+<text x="193" y="122" class="t t-xs" text-anchor="middle">y restricciones</text>
+<line x1="247" y1="102" x2="259" y2="102" class="ln" marker-end="url(#m141-m)"/>
+<rect x="260" y="50" width="106" height="104" rx="10" class="c-tra"/>
+<text x="313" y="78" class="t t-s t-b" text-anchor="middle">3 Código</text>
+<text x="313" y="106" class="t t-xs" text-anchor="middle">PuLP, Pyomo, JuMP</text>
+<text x="313" y="122" class="t t-xs" text-anchor="middle">u OR-Tools</text>
+<line x1="367" y1="102" x2="379" y2="102" class="ln" marker-end="url(#m141-m)"/>
+<rect x="380" y="50" width="106" height="104" rx="10" class="c-red"/>
+<text x="433" y="78" class="t t-s t-b" text-anchor="middle">4 Archivo</text>
+<text x="433" y="106" class="t t-xs" text-anchor="middle">formato LP o MPS</text>
+<text x="433" y="122" class="t t-xs" text-anchor="middle">27 filas,</text>
+<text x="433" y="138" class="t t-xs" text-anchor="middle">53 columnas</text>
+<line x1="487" y1="102" x2="499" y2="102" class="ln" marker-end="url(#m141-m)"/>
+<rect x="500" y="50" width="106" height="104" rx="10" class="c-apl"/>
+<text x="553" y="78" class="t t-s t-b" text-anchor="middle">5 Solucionador</text>
+<text x="553" y="106" class="t t-xs" text-anchor="middle">HiGHS (MIP)</text>
+<text x="553" y="122" class="t t-xs" text-anchor="middle">o CP-SAT</text>
+<line x1="607" y1="102" x2="619" y2="102" class="ln" marker-end="url(#m141-m)"/>
+<rect x="620" y="50" width="106" height="104" rx="10" class="c-fis"/>
+<text x="673" y="78" class="t t-s t-b" text-anchor="middle">6 Registro</text>
+<text x="673" y="106" class="t t-xs" text-anchor="middle">cota, mejor</text>
+<text x="673" y="122" class="t t-xs" text-anchor="middle">solución, brecha,</text>
+<text x="673" y="138" class="t t-xs" text-anchor="middle">nodos y tiempo</text>
+<line x1="727" y1="102" x2="739" y2="102" class="ln" marker-end="url(#m141-m)"/>
+<rect x="740" y="50" width="106" height="104" rx="10" class="d-sis"/>
+<text x="793" y="78" class="t t-s t-b" text-anchor="middle">7 Respuesta</text>
+<text x="793" y="106" class="t t-xs" text-anchor="middle">escenarios y</text>
+<text x="793" y="122" class="t t-xs" text-anchor="middle">sensibilidad</text>
+<path d="M 793 156 L 793 210 L 193 210 L 193 158" class="ln" marker-end="url(#m141-w)"/>
+<text x="493" y="200" class="t t-xs t-m" text-anchor="middle">¿no cuadra con la realidad? Se corrige el modelo (unidades, restricciones que faltan), no el solucionador</text>
+<rect x="20" y="232" width="820" height="80" rx="8" class="caja"/>
+<text x="36" y="254" class="t t-b" text-anchor="start">Dónde está el trabajo humano</text>
+<text x="36" y="276" class="t t-s" text-anchor="start">Pasos 1, 2 y 7: entender el negocio, modelar con cuidado y leer la respuesta con criterio. Es lo que no se automatiza.</text>
+<text x="36" y="296" class="t t-s" text-anchor="start">Pasos 3 a 6: el lenguaje de modelado escribe el archivo y el solucionador hace la búsqueda; el registro dice qué tan lejos está de probar el óptimo.</text>
+</svg></div><figcaption><b>El ciclo de trabajo con un solucionador.</b> Siete pasos: la decisión de negocio, el modelo (variables, objetivo y restricciones), su escritura en un lenguaje de modelado como PuLP, el archivo LP o MPS, el solucionador (HiGHS, <i>High-performance Software for linear optimization</i>, o CP-SAT), el registro y la solución, y la comunicación con escenarios. Una flecha de regreso marca la regla de oro: si la respuesta no cuadra con la realidad, se corrige el modelo, no el solucionador.</figcaption></figure><div class="prose"><p>Los más usados en el mundo de Python y más allá:</p><ul><li><b>PuLP</b> (en Python): el más sencillo. Sirve para programas lineales y enteros; es el de las prácticas de los capítulos 5 y siguientes. La versión 4 crea las variables con <code>add_variable</code> y usa HiGHS por omisión.</li><li><b>Pyomo</b> (<i>Python Optimization Modeling Objects</i>, en Python): más completo, con modelos no lineales y estructuras por bloques. Más verboso.</li><li><b>JuMP</b> (<i>Julia for Mathematical Programming</i>, en el lenguaje Julia): modelado muy rápido y legible, con una notación casi igual a la matemática.</li><li><b>OR-Tools</b> (<i>Operations Research Tools</i>, de Google; Python, C++, Java y .NET): además de modelar programas lineales, trae sus propios solucionadores de ruteo y de <b>programación con restricciones</b>, de los que se habla en la sección 4.</li></ul><p>El mismo problema, escrito en PuLP 4. Es el plan de armado de los capítulos 1 a 4 (ganancia 40 y 30 por unidad, horas de armado, horas del muelle y un tope de demanda):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln">p = pulp.LpProblem("armado", pulp.LpMaximize)</span>
+<span class="ln">x1 = p.add_variable("x1", lowBound=0)</span>
+<span class="ln">x2 = p.add_variable("x2", lowBound=0)</span>
+<span class="ln">p += 40 * x1 + 30 * x2                 # ganancia</span>
+<span class="ln">p += 2 * x1 + x2 &lt;= 100, "armado"      # horas de armado</span>
+<span class="ln">p += x1 + x2 &lt;= 80, "muelle"           # horas del muelle</span>
+<span class="ln">p += x1 &lt;= 40, "demanda"               # tope de demanda</span>
+<span class="ln">p.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print(x1.value(), x2.value(), pulp.value(p.objective))   # 20.0 60.0 2600.0</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada lenguaje de modelado puede escribir el modelo en un archivo que cualquier solucionador sabe leer. Los dos formatos más conocidos son el <b>LP</b> (legible por una persona, con <code>Maximize</code>, <code>Subject To</code> y <code>Bounds</code>) y el <b>MPS</b> (<i>Mathematical Programming System</i>, de IBM en los años 60, columnar y compacto; es el que usan las competencias y los intercambios entre programas). En la sección siguiente se escriben y se leen.</p></div></section>
+<section><h2>Solucionadores: HiGHS, CBC y SCIP libres; Gurobi y CPLEX como ejemplos comerciales</h2><div class="prose"><p>Los lenguajes de modelado no resuelven nada: llaman a un solucionador. Estos son los del mercado, siempre como ejemplos: <b>HiGHS</b>, <b>CBC</b> (<i>COIN-OR Branch and Cut</i>) y <b>SCIP</b> (<i>Solving Constraint Integer Programs</i>), libres, y <b>Gurobi</b> y <b>CPLEX</b> (de IBM; el nombre viene de «simplex» escrito en C), comerciales.</p></div><figure class="fig fig-esquema" id="14-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:760px" role="img" aria-label="Mapa de herramientas en tres niveles. Arriba, los lenguajes de modelado: PuLP y Pyomo para Python, JuMP para Julia y OR-Tools para Python, C++, Java y .NET. En medio, los formatos de archivo LP y MPS que los conectan. Abajo, los solucionadores: libres como HiGHS, CBC y SCIP, comerciales como Gurobi y CPLEX, y el solucionador de restricciones CP-SAT de OR-Tools." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m142-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m142-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m142-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m142-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m142-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m142-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m142-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LENGUAJES DE MODELADO, FORMATOS Y SOLUCIONADORES</text>
+<text x="20" y="52" class="t t-b k-enl" text-anchor="start">Lenguajes de modelado</text>
+<rect x="20" y="62" width="196" height="70" rx="10" class="c-enl"/>
+<text x="118" y="86" class="t t-b" text-anchor="middle">PuLP</text>
+<text x="118" y="104" class="t t-xs" text-anchor="middle">Python</text>
+<text x="118" y="120" class="t t-xs t-m" text-anchor="middle">LP y MIP, sintaxis mínima</text>
+<rect x="228" y="62" width="196" height="70" rx="10" class="c-enl"/>
+<text x="326" y="86" class="t t-b" text-anchor="middle">Pyomo</text>
+<text x="326" y="104" class="t t-xs" text-anchor="middle">Python</text>
+<text x="326" y="120" class="t t-xs t-m" text-anchor="middle">LP, MIP y no lineales</text>
+<rect x="436" y="62" width="196" height="70" rx="10" class="c-enl"/>
+<text x="534" y="86" class="t t-b" text-anchor="middle">JuMP</text>
+<text x="534" y="104" class="t t-xs" text-anchor="middle">Julia</text>
+<text x="534" y="120" class="t t-xs t-m" text-anchor="middle">LP, MIP y no lineales</text>
+<rect x="644" y="62" width="196" height="70" rx="10" class="c-enl"/>
+<text x="742" y="86" class="t t-b" text-anchor="middle">OR-Tools</text>
+<text x="742" y="104" class="t t-xs" text-anchor="middle">Python, C++, Java, .NET</text>
+<text x="742" y="120" class="t t-xs t-m" text-anchor="middle">LP, MIP, CP-SAT y rutas</text>
+<text x="20" y="176" class="t t-b k-tra" text-anchor="start">Formatos de archivo</text>
+<rect x="20" y="186" width="820" height="44" rx="10" class="c-tra"/>
+<text x="430" y="207" class="t t-s t-b" text-anchor="middle">LP (texto legible, el que lee el laboratorio)  ·  MPS (el formato clásico, aceptado por todos)</text>
+<text x="430" y="222" class="t t-xs t-m" text-anchor="middle">plan_distribuidora.mps: 27 filas, 53 columnas y 111 coeficientes distintos de cero</text>
+<text x="20" y="268" class="t t-b k-apl" text-anchor="start">Solucionadores</text>
+<rect x="20" y="278" width="128" height="80" rx="10" class="c-apl"/>
+<text x="84" y="302" class="t t-b" text-anchor="middle">HiGHS</text>
+<text x="84" y="320" class="t t-xs" text-anchor="middle">libre (MIT)</text>
+<text x="84" y="336" class="t t-xs t-m" text-anchor="middle">LP y MIP</text>
+<rect x="158" y="278" width="128" height="80" rx="10" class="c-apl"/>
+<text x="222" y="302" class="t t-b" text-anchor="middle">CBC</text>
+<text x="222" y="320" class="t t-xs" text-anchor="middle">libre (EPL)</text>
+<text x="222" y="336" class="t t-xs t-m" text-anchor="middle">MIP, el de PuLP 3</text>
+<rect x="296" y="278" width="128" height="80" rx="10" class="c-apl"/>
+<text x="360" y="302" class="t t-b" text-anchor="middle">SCIP</text>
+<text x="360" y="320" class="t t-xs" text-anchor="middle">libre (Apache 2.0)</text>
+<text x="360" y="336" class="t t-xs t-m" text-anchor="middle">MIP y no lineales</text>
+<rect x="434" y="278" width="128" height="80" rx="10" class="c-fis"/>
+<text x="498" y="302" class="t t-b" text-anchor="middle">Gurobi</text>
+<text x="498" y="320" class="t t-xs" text-anchor="middle">comercial</text>
+<text x="498" y="336" class="t t-xs t-m" text-anchor="middle">LP, MIP, cuadráticos</text>
+<rect x="572" y="278" width="128" height="80" rx="10" class="c-fis"/>
+<text x="636" y="302" class="t t-b" text-anchor="middle">CPLEX</text>
+<text x="636" y="320" class="t t-xs" text-anchor="middle">comercial</text>
+<text x="636" y="336" class="t t-xs t-m" text-anchor="middle">LP, MIP, restricciones</text>
+<rect x="710" y="278" width="128" height="80" rx="10" class="c-red"/>
+<text x="774" y="302" class="t t-b" text-anchor="middle">CP-SAT</text>
+<text x="774" y="320" class="t t-xs" text-anchor="middle">libre (Apache 2.0)</text>
+<text x="774" y="336" class="t t-xs t-m" text-anchor="middle">turnos, horarios</text>
+<line x1="200" y1="133" x2="200" y2="184" class="ln" marker-end="url(#m142-m)"/>
+<line x1="326" y1="133" x2="326" y2="184" class="ln" marker-end="url(#m142-m)"/>
+<line x1="534" y1="133" x2="534" y2="184" class="ln" marker-end="url(#m142-m)"/>
+<line x1="742" y1="133" x2="742" y2="184" class="ln" marker-end="url(#m142-m)"/>
+<line x1="140" y1="231" x2="140" y2="276" class="ln" marker-end="url(#m142-m)"/>
+<line x1="270" y1="231" x2="270" y2="276" class="ln" marker-end="url(#m142-m)"/>
+<line x1="400" y1="231" x2="400" y2="276" class="ln" marker-end="url(#m142-m)"/>
+<line x1="540" y1="231" x2="540" y2="276" class="ln" marker-end="url(#m142-m)"/>
+<line x1="680" y1="231" x2="680" y2="276" class="ln" marker-end="url(#m142-m)"/>
+<text x="20" y="388" class="t t-xs t-m" text-anchor="start">Arriba se escribe el modelo, en medio se guarda y abajo se resuelve. CP-SAT, el último, modela con restricciones lógicas en vez de desigualdades.</text>
+<text x="20" y="408" class="t t-xs t-m" text-anchor="start">PuLP 4 trae HiGHS por omisión; hasta la versión 3 traía CBC. CP-SAT viene dentro de OR-Tools.</text>
+</svg></div><figcaption><b>Lenguajes, formatos y solucionadores.</b> Arriba, los lenguajes de modelado: PuLP y Pyomo (Python), JuMP (Julia) y OR-Tools (Python, C++, Java y .NET). En el medio, los formatos de archivo LP y MPS que los conectan. Abajo, los solucionadores: libres (HiGHS, CBC y SCIP), comerciales (Gurobi y CPLEX) y el solucionador de restricciones CP-SAT de OR-Tools.</figcaption></figure><div class="prose"><ul><li><b>HiGHS</b> (de la Universidad de Edimburgo): libre, con licencia MIT. Resuelve programas lineales, enteros y cuadráticos. Es el que PuLP 4 usa por omisión y el de las prácticas de este curso.</li><li><b>CBC</b>: libre; fue el solucionador por omisión de PuLP hasta la versión 3.</li><li><b>SCIP</b>: libre, flexible y muy usado en investigación.</li><li><b>Gurobi</b> y <b>CPLEX</b>: comerciales, con licencias de pago (gratis para estudiantes y universidades). Suelen ser mucho más rápidos que los libres en modelos grandes y difíciles, sobre todo en enteros: la competencia entre ellos mueve el estado del arte.</li></ul><p>Cuál usar es cuestión de tamaño y de presupuesto. Con unos cientos o miles de variables y una estructura sencilla, como el plan de la distribuidora, un libre basta. Con cientos de miles de variables enteras y pocos minutos para decidir, un comercial puede ser la diferencia entre una respuesta y ninguna. Como todos aceptan los mismos archivos, el modelo no cambia: se cambia el solucionador.</p><p>Para resolver un programa lineal chico no hace falta instalar nada: HiGHS está compilado a <b>WebAssembly</b> (<i>WebAssembly</i>, formato binario que los navegadores ejecutan a velocidad casi nativa) y corre dentro de la página.</p></div><div class="lab" id="14-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un editor de modelos en la página: escribe el modelo en formato LP, resuélvelo con HiGHS en WebAssembly y mira la solución</h3></div><p class="hint">Parte del plan de armado (ganancia 2.600 con 20 y 60 unidades) y pulsa «Resolver»: la primera vez descarga HiGHS. Mira los precios sombra: 10 y 20 en las restricciones que se agotan y 0 en la que sobra. Cambia el ejemplo a la compra de camiones o a la mochila y mira cómo las variables enteras se resuelven con ramificación y acotamiento. Prueba el modelo infactible y el no acotado, y activa el «respaldo» para ver el mismo resultado con un símplex propio de la página.</p><style>
+[id="14-lab-1"] select{width:min(26rem,100%) !important;max-width:100% !important}
+[id="14-lab-1"] .l141-ed{width:100%;box-sizing:border-box;min-height:15em;font:500 .86rem/1.45 var(--f-mono);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;resize:vertical;tab-size:2}
+[id="14-lab-1"] .l141-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="14-lab-1"] .l141-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="14-lab-1"] .l141-svg .m{fill:var(--muted)}
+[id="14-lab-1"] .l141-chk{display:flex;gap:8px;align-items:center;font:500 .86rem var(--f-display)}
+[id="14-lab-1"] .l141-log{max-height:14em;overflow:auto;margin:0;font:.78rem/1.35 var(--f-mono);background:var(--paper);border-radius:8px;padding:8px 10px;white-space:pre}
+[id="14-lab-1"] table.l141-t{border-collapse:collapse;width:100%;font:.85rem var(--f-mono)}
+[id="14-lab-1"] table.l141-t th,[id="14-lab-1"] table.l141-t td{padding:4px 8px;border-bottom:1px solid var(--line)}
+</style>
+<div class="opciones">
+  <label>Un modelo para empezar
+    <select id="l141-ej">
+      <option value="armado" selected>Plan de armado</option>
+      <option value="camiones">Compra de camiones</option>
+      <option value="mochila">Mochila de un camión</option>
+      <option value="infactible">Modelo imposible</option>
+      <option value="libre">Modelo sin límite</option>
+    </select>
+  </label>
+</div>
+<textarea class="l141-ed" id="l141-lp" spellcheck="false" aria-label="Modelo en formato LP"></textarea>
+<div class="btns" role="group" aria-label="Resolver el modelo">
+  <button type="button" class="primary" id="l141-go">Resolver</button>
+  <label class="l141-chk"><input type="checkbox" id="l141-resp"> Usar solo el respaldo en JavaScript (sin WebAssembly)</label>
+</div>
+<div class="readout texto" id="l141-out" aria-live="polite"></div>
+<svg class="l141-svg" id="l141-svg" viewBox="0 0 700 150" role="img" aria-label="Barras con el valor de cada variable de decisión en la solución del modelo"></svg>
+<div id="l141-tab"></div>
+<details><summary>Registro del solucionador</summary><pre class="l141-log" id="l141-log">(aún no se ha resuelto nada con HiGHS)</pre></details>
+<p class="hint">El modelo se escribe en el formato LP (el de CPLEX, que lee HiGHS): <code>Maximize</code> o <code>Minimize</code>, <code>Subject To</code>, <code>Bounds</code>, <code>General</code> para enteras y <code>Binary</code> para 0 o 1, y <code>End</code>. Al pulsar <b>Resolver</b> la página intenta cargar HiGHS compilado a WebAssembly (la versión 1.16.0 del paquete <code>highs</code>, desde jsDelivr): resuelve en tu navegador, sin enviar nada a ningún servidor. Si no hay red o el navegador no puede, usa un respaldo propio (símplex más ramificación y acotamiento, solo para modelos chicos) y lo dice en la lectura. Los precios sombra (la columna «dual») salen solo en modelos sin variables enteras.</p></div></section>
+<section><h2>Leer el registro del solucionador: cotas, brecha, nodos y tiempo</h2><div class="prose"><p>Un solucionador entero escribe un <b>registro</b> (<i>log</i>) mientras trabaja. Parece ruido, pero es la fuente más importante para saber cómo va y cuánto falta. Casi todos los registros tienen la misma forma, y la mejor manera de verla es con un problema difícil de verdad: el agente viajero de las 20 tiendas del capítulo 13, escrito con la formulación de Miller, Tucker y Zemlin (<i>Miller-Tucker-Zemlin formulation</i>, MTZ), que usa 420 variables binarias, una por tramo posible entre dos puntos. HiGHS lo recibe así (<code>MIP</code> es <i>mixed-integer programming</i>, programación entera mixta):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">MIP ruta has 422 rows; 440 cols; 1980 nonzeros; 420 integer variables (420 binary)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y mientras explora el árbol imprime una tabla. Estas son algunas filas de la corrida real (HiGHS 1.16, cuatro hilos):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">        Nodes      |    B&amp;B Tree     |            Objective Bounds              |</span>
+<span class="ln">Src  Proc. InQueue |  Leaves   Expl. | BestBound       BestSol              Gap |  ...  Time</span>
+<span class="ln"> L       0       0         0   0.00%   34.2283         46.4753           26.35%   ...  1.7s</span>
+<span class="ln"> L    1619      74       743  10.40%   37.82130583     40.7607            7.21%   ...  6.8s</span>
+<span class="ln"> L   14123     316      6472  49.89%   38.80013333     40.7119            4.70%   ...  18.2s</span>
+<span class="ln">Solving report</span>
+<span class="ln">  Status            Optimal</span>
+<span class="ln">  Primal bound      40.7119</span>
+<span class="ln">  Dual bound        40.70787</span>
+<span class="ln">  Gap               0.0099% (tolerance: 0.01%)</span>
+<span class="ln">  Nodes             22730</span>
+<span class="ln">  LP iterations     251561</span>
+<span class="ln">  Timing            30.73</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cuatro columnas cuentan la historia:</p><ul><li><b>BestSol</b> (<i>primal bound</i>, la <b>mejor solución</b>): el costo de la mejor ruta entera encontrada hasta ahora, la <b>incumbente</b> (<i>incumbent</i>). Solo baja. Aparece por primera vez en 46,48 km, a los 1,7 s.</li><li><b>BestBound</b> (<i>dual bound</i>, la <b>cota</b>): el mejor valor que el solucionador puede <b>demostrar</b> que no se puede superar; en un problema de minimizar, ninguna ruta es mejor que este número. Solo sube. Arranca en 22,88 km (la relajación lineal del modelo MTZ, muy floja) y ya vale 34,23 km en la primera fila del registro, a los 1,7 s, después de agregar <b>cortes</b> (<i>cuts</i>: desigualdades que recortan la relajación sin quitar ninguna solución entera, <a href="06-ramificacion-y-acotamiento.html">capítulo 6</a>).</li><li><b>Gap</b> (la <b>brecha</b>): la distancia entre las dos, en porcentaje, <span class="math">\text{brecha} = (\text{BestSol} - \text{BestBound})/\text{BestSol}</span>. Es la garantía: la mejor ruta que se tiene está a lo sumo a esa brecha del óptimo.</li><li><b>Nodos</b> y <b>tiempo</b>: cuántos subproblemas del árbol de ramificación y acotamiento del <a href="06-ramificacion-y-acotamiento.html">capítulo 6</a> se exploraron y cuánto se tardó. Al final: 22.730 nodos y 251.561 iteraciones del símplex en unos 31 s.</li></ul></div><figure class="fig fig-esquema" id="14-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:760px" role="img" aria-label="Registro real de HiGHS resolviendo el agente viajero de las 20 tiendas con la formulación MTZ, de 420 variables binarias. La mejor solución baja de 46,48 km a los 1,7 s hasta 40,76 km a los 6,8 s y 40,71 km a los 18,2 s; la cota inferior sube de 22,88 km a 40,71 km. La brecha cae de 26 % a 0,01 % a los 30,7 s. La ruta óptima aparece mucho antes de que el solucionador pueda probar que es óptima." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m143-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m143-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m143-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m143-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m143-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m143-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m143-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL REGISTRO DEL SOLUCIONADOR: LA COTA SUBE, LA MEJOR SOLUCIÓN BAJA, Y LA BRECHA SE CIERRA</text>
+<rect x="70" y="50" width="560" height="330" rx="4" class="caja"/>
+<line x1="70" y1="380" x2="630" y2="380" class="ln" style="opacity:.25"/>
+<text x="62" y="384" class="t t-xs t-m" text-anchor="end">20</text>
+<line x1="70" y1="270" x2="630" y2="270" class="ln" style="opacity:.25"/>
+<text x="62" y="274" class="t t-xs t-m" text-anchor="end">30</text>
+<line x1="70" y1="160" x2="630" y2="160" class="ln" style="opacity:.25"/>
+<text x="62" y="164" class="t t-xs t-m" text-anchor="end">40</text>
+<line x1="70" y1="50" x2="630" y2="50" class="ln" style="opacity:.25"/>
+<text x="62" y="54" class="t t-xs t-m" text-anchor="end">50</text>
+<text x="70" y="396" class="t t-xs t-m" text-anchor="middle">0</text>
+<text x="157.5" y="396" class="t t-xs t-m" text-anchor="middle">5</text>
+<text x="245" y="396" class="t t-xs t-m" text-anchor="middle">10</text>
+<text x="332.5" y="396" class="t t-xs t-m" text-anchor="middle">15</text>
+<text x="420" y="396" class="t t-xs t-m" text-anchor="middle">20</text>
+<text x="507.5" y="396" class="t t-xs t-m" text-anchor="middle">25</text>
+<text x="595" y="396" class="t t-xs t-m" text-anchor="middle">30</text>
+<text x="350" y="414" class="t t-xs t-m" text-anchor="middle">tiempo de cálculo (s)</text>
+<text x="62" y="40" class="t t-xs t-m" text-anchor="end">km</text>
+<path d="M 99.8,88.8 L 147.0,88.8 L 147.0,92.3 L 147.0,92.3 L 147.0,95.5 L 147.0,95.5 L 147.0,96.0 L 147.0,96.0 L 147.0,96.3 L 147.0,96.3 L 147.0,113.1 L 147.0,113.1 L 147.0,113.5 L 155.8,113.5 L 155.8,122.3 L 189.0,122.3 L 189.0,133.3 L 189.0,133.3 L 189.0,151.6 L 276.5,151.6 L 276.5,151.6 L 388.5,151.6 L 388.5,152.2 L 477.8,152.2 L 477.8,152.2 L 567.0,152.2 L 567.0,152.2 L 607.2,152.2 L 607.2,152.2 L 607.2,152.2 L 607.2,152.2 L 607.2,152.2 L 607.2,165.2 L 567.0,165.2 L 567.0,170.0 L 477.8,170.0 L 477.8,173.2 L 388.5,173.2 L 388.5,176.7 L 276.5,176.7 L 276.5,184.0 L 189.0,184.0 L 189.0,184.0 L 189.0,184.0 L 189.0,184.0 L 155.8,184.0 L 155.8,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,199.8 L 147.0,223.5 L 99.8,223.5 L 99.8,348.3 L 70.0,348.3 Z" class="c-tra" style="opacity:.45;stroke:none"/>
+<polyline points="99.8,88.8 147.0,88.8 147.0,92.3 147.0,92.3 147.0,95.5 147.0,95.5 147.0,96.0 147.0,96.0 147.0,96.3 147.0,96.3 147.0,113.1 147.0,113.1 147.0,113.5 155.8,113.5 155.8,122.3 189.0,122.3 189.0,133.3 189.0,133.3 189.0,151.6 276.5,151.6 276.5,151.6 388.5,151.6 388.5,152.2 477.8,152.2 477.8,152.2 567.0,152.2 567.0,152.2 607.2,152.2 607.2,152.2 607.2,152.2" class="ln s-apl" style="stroke-width:2.6"/>
+<polyline points="70.0,348.3 99.8,348.3 99.8,223.5 147.0,223.5 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 147.0,199.8 155.8,199.8 155.8,184.0 189.0,184.0 189.0,184.0 189.0,184.0 189.0,184.0 276.5,184.0 276.5,176.7 388.5,176.7 388.5,173.2 477.8,173.2 477.8,170.0 567.0,170.0 567.0,165.2 607.2,165.2 607.2,152.2 607.2,152.2" class="ln s-enl" style="stroke-width:2.6"/>
+<line x1="70" y1="152.19" x2="630" y2="152.19" class="ln ln-d s-fis" style="stroke-width:1.4"/>
+<text x="638" y="156.19" class="t t-xs t-b k-fis" text-anchor="start">40,71 km</text>
+<text x="638" y="169.19" class="t t-xs t-m" text-anchor="start">(2-opt: 0 s)</text>
+<circle cx="99.75" cy="88.7717" r="5" class="c-apl"/>
+<text x="108.75" y="80.7717" class="t t-xs t-b k-apl" text-anchor="start">1,7 s: primera solución, 46,48 km (brecha 26 %)</text>
+<circle cx="189" cy="151.632" r="5" class="c-apl"/>
+<text x="197" y="127.632" class="t t-xs t-b k-apl" text-anchor="start">6,8 s: 40,76 km; solo 0,1 % sobre el óptimo, pero la brecha dice 7,2 %</text>
+<circle cx="388.5" cy="152.169" r="5" class="c-apl"/>
+<text x="396.5" y="114.169" class="t t-xs t-b k-apl" text-anchor="start">18,2 s: ya tiene la solución óptima</text>
+<circle cx="607.25" cy="152.213" r="5" class="c-enl"/>
+<text x="599.25" y="186.213" class="t t-xs t-b k-enl" text-anchor="end">30,7 s: brecha 0,01 %, se detiene</text>
+<text x="280" y="201.6" class="t t-s t-b k-enl" text-anchor="start">cota inferior</text>
+<text x="157.5" y="257.8" class="t t-s t-b k-tra" text-anchor="middle">brecha</text>
+<rect x="700" y="70" width="14" height="14" rx="3" class="c-apl"/>
+<text x="722" y="82" class="t t-xs t-b" text-anchor="start">mejor solución</text>
+<text x="722" y="96" class="t t-xs t-m" text-anchor="start">(incumbente)</text>
+<rect x="700" y="116" width="14" height="14" rx="3" class="c-enl"/>
+<text x="722" y="128" class="t t-xs t-b" text-anchor="start">cota inferior</text>
+<text x="722" y="142" class="t t-xs t-m" text-anchor="start">(lo mejor que podría ser)</text>
+<rect x="700" y="162" width="14" height="14" rx="3" class="c-tra"/>
+<text x="722" y="174" class="t t-xs t-b" text-anchor="start">brecha</text>
+<text x="722" y="188" class="t t-xs t-m" text-anchor="start">(mejor − cota) / mejor</text>
+<text x="700" y="230" class="t t-xs" text-anchor="start">22.730 nodos,</text>
+<text x="700" y="244" class="t t-xs" text-anchor="start">251.561 iteraciones</text>
+<text x="700" y="258" class="t t-xs" text-anchor="start">del símplex en el</text>
+<text x="700" y="272" class="t t-xs" text-anchor="start">equipo de referencia</text>
+<text x="20" y="436" class="t t-xs t-m" text-anchor="start">El solucionador no sabe que la ruta de 40,71 km ya es la óptima: necesita subir la cota hasta alcanzarla.</text>
+<text x="20" y="452" class="t t-xs t-m" text-anchor="start">Parar a los 6,8 s habría dado una ruta casi perfecta, pero sin garantía de serlo.</text>
+</svg></div><figcaption><b>El registro de HiGHS como una gráfica.</b> La mejor solución baja de 46,48 km (1,7 s) a 40,76 km (6,8 s) y a 40,71 km (18,2 s); la cota inferior sube de 22,88 km a 40,71 km; la brecha cae de 26 % a 0,01 % a los 30,7 s. La ruta óptima aparece mucho antes de que el solucionador pueda <b>probar</b> que es óptima.</figcaption></figure><div class="prose"><p>Eso último es lo que más sorprende al leer registros. La ruta de 40,71 km, la misma que el 2-opt del <a href="13-heuristicas-y-metaheuristicas.html">capítulo 13</a> halló en milisegundos, aparece a los 18 s; los 12 s siguientes se gastan en subir la cota hasta tocarla y <b>demostrar</b> que no hay otra mejor. El solucionador se detiene cuando la brecha baja de la tolerancia (<code>mip_rel_gap</code>, por omisión 0,01 %), o cuando se acaba el tiempo (<code>time_limit</code>).</p><p>Ese par de controles es una decisión de negocio y no un detalle técnico. Si se acepta una brecha del 5 %, el solucionador se habría detenido a los 18 s; con el 10 %, a los 7 s con una ruta que ya estaba a 0,12 % del óptimo, pero sin poder asegurarlo. Si hay un límite de tiempo antes de que aparezca una solución, el solucionador devuelve el error y no una ruta: por eso conviene darle una buena solución de partida (el 2-opt, por ejemplo).</p></div><div class="lab" id="14-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cambia el límite de tiempo y la brecha permitida y mira la calidad de la solución que devuelve el solucionador</h3></div><p class="hint">Reproduce el registro real de la corrida del agente viajero. Parte con 60 s y brecha de 0,01 %: llega al óptimo de 40,71 km en 30,7 s. Baja el tiempo a 1 s y mira que no hay ninguna ruta; a 10 s la ruta es 0,12 % más larga que la óptima pero la brecha dice 7,21 %. Sube la brecha permitida al 5 % y mira cuánto tiempo se ahorra.</p><style>
+[id="14-lab-2"] select{width:min(26rem,100%) !important;max-width:100% !important}
+[id="14-lab-2"] .l142-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="14-lab-2"] .l142-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="14-lab-2"] .l142-svg .m{fill:var(--muted)}
+[id="14-lab-2"] table.l142-t{border-collapse:collapse;width:100%;font:.8rem var(--f-mono)}
+[id="14-lab-2"] table.l142-t th,[id="14-lab-2"] table.l142-t td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}
+[id="14-lab-2"] table.l142-t th:first-child,[id="14-lab-2"] table.l142-t td:first-child{text-align:left}
+[id="14-lab-2"] table.l142-t tr.l142-fuera td{opacity:.35}
+[id="14-lab-2"] .l142-scroll{overflow-x:auto}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="l142-t">Límite de tiempo (time_limit)</label><output id="l142-t-o"></output><input type="range" id="l142-t" min="1" max="60" step="1" value="60"></div>
+</div>
+<div class="opciones">
+  <label>Brecha relativa permitida (mip_rel_gap)
+    <select id="l142-g">
+      <option value="25">25 %</option>
+      <option value="10">10 %</option>
+      <option value="5">5 %</option>
+      <option value="1">1 %</option>
+      <option value="0.1">0,1 %</option>
+      <option value="0.01" selected>0,01 % (HiGHS)</option>
+    </select>
+  </label>
+</div>
+<svg class="l142-svg" id="l142-svg" viewBox="0 0 700 300" role="img" aria-label="Curvas de la mejor solución y de la cota inferior de HiGHS en el tiempo, para el agente viajero de las 20 tiendas, con una línea vertical en el instante en que el solucionador se detiene según el límite de tiempo y la brecha elegidos"></svg>
+<div class="legend"><span><i style="background:var(--c-apl)"></i>mejor solución (incumbente)</span><span><i style="background:var(--accent)"></i>cota inferior</span><span><i style="background:var(--good)"></i>óptimo: 40,71 km</span><span><i style="background:var(--warm)"></i>instante en que se detiene</span></div>
+<div class="readout texto" id="l142-out" aria-live="polite"></div>
+<div class="l142-scroll" id="l142-tab"></div>
+<p class="hint">Es el registro real de una corrida de HiGHS 1.16 (cuatro hilos) sobre el modelo del agente viajero de las 20 tiendas con la formulación MTZ: 420 variables binarias y 422 restricciones. Cada fila es una línea de la tabla que HiGHS imprime mientras trabaja. Los instantes de parada se aproximan con esas líneas: el solucionador se detiene en la primera fila en que la brecha baja de lo permitido o el tiempo llega al límite. En otra máquina los tiempos cambian, pero la forma de las curvas es la misma. El óptimo (40,71 km) lo encuentra el 2-opt del capítulo 13 en milisegundos; el solucionador tarda 30 segundos en <i>demostrarlo</i>.</p></div></section>
+<section><h2>Programación con restricciones y CP-SAT para turnos y horarios</h2><div class="prose"><p>La programación lineal entera es muy buena cuando el costo y las restricciones son sumas. Pero hay problemas donde lo difícil no es el costo sino la <b>factibilidad</b>: armar el horario de la semana de siete cuadrillas, con turnos que cubran cada hora, dos días libres seguidos, un máximo de cinco días y reglas de descanso. Para eso existe la <b>programación con restricciones</b> (<i>constraint programming</i>, CP): se declaran variables que toman valores de un conjunto pequeño (aquí, «¿esta cuadrilla trabaja el martes en el turno de la mañana, sí o no?») y reglas lógicas entre ellas, y el solucionador busca asignaciones que las cumplan todas.</p><p>El solucionador de OR-Tools se llama <b>CP-SAT</b>. Combina las dos ideas: propaga las restricciones como la programación con restricciones y aprende de sus fracasos como un solucionador de <b>satisfacibilidad booleana</b> (SAT; el problema SAT se trata en <a href="https://aaramirez.github.io/teoria-de-la-computacion/12-np-completitud.html" target="_blank" rel="noopener">Teoría de la computación</a>). Es muy bueno en horarios, turnos, asignaciones y rutas con muchas reglas lógicas, donde un lineal entero con <span class="math">M</span> grandes se vuelve un lío.</p><p>El muelle de carga abre de 6:00 a 18:00. El capítulo 10, <a href="10-teoria-de-colas.html">«Teoría de colas: esperas, servidores y turnos»</a>, calculó cuántas cuadrillas hacen falta cada hora (1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2, 1: 27 cuadrilla-horas por día). Hay tres turnos: mañana (6 a 12), central (9 a 17) y tarde (12 a 18), y cada cuadrilla cuesta 25 USD por hora. El capítulo 5, <a href="05-programacion-entera.html">«Programación entera: modelar con variables binarias»</a>, resolvió un día; aquí se resuelve la <b>semana</b>, con 7 cuadrillas.</p></div><figure class="fig fig-esquema" id="14-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:760px" role="img" aria-label="Horario semanal de siete cuadrillas del muelle de carga calculado con CP-SAT: una tabla de cuadrillas por días con los turnos de mañana (6 a 12), central (9 a 17) y tarde (12 a 18), dos días libres seguidos por cuadrilla, y a la derecha la cobertura de un día frente a las cuadrillas necesarias hora por hora, que el horario cumple con 32 cuadrilla-horas." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m144-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m144-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m144-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m144-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m144-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m144-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m144-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">TURNOS DE UNA SEMANA CON CP-SAT (7 CUADRILLAS, 224 CUADRILLA-HORAS, 5.600 USD)</text>
+<text x="116" y="66" class="t t-xs t-b t-m" text-anchor="middle">lun</text>
+<text x="168" y="66" class="t t-xs t-b t-m" text-anchor="middle">mar</text>
+<text x="220" y="66" class="t t-xs t-b t-m" text-anchor="middle">mié</text>
+<text x="272" y="66" class="t t-xs t-b t-m" text-anchor="middle">jue</text>
+<text x="324" y="66" class="t t-xs t-b t-m" text-anchor="middle">vie</text>
+<text x="376" y="66" class="t t-xs t-b t-m" text-anchor="middle">sáb</text>
+<text x="428" y="66" class="t t-xs t-b t-m" text-anchor="middle">dom</text>
+<text x="82" y="100" class="t t-xs t-b" text-anchor="end">Cuadrilla 1</text>
+<rect x="92" y="78" width="48" height="36" rx="5" class="c-fis"/>
+<text x="116" y="101" class="t t-b" text-anchor="middle">M</text>
+<rect x="144" y="78" width="48" height="36" rx="5" class="c-fis"/>
+<text x="168" y="101" class="t t-b" text-anchor="middle">M</text>
+<rect x="196" y="78" width="48" height="36" rx="5" class="c-tra"/>
+<text x="220" y="101" class="t t-b" text-anchor="middle">C</text>
+<rect x="248" y="78" width="48" height="36" rx="5" class="c-apl"/>
+<text x="272" y="101" class="t t-b" text-anchor="middle">T</text>
+<rect x="300" y="78" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="324" y="100" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="352" y="78" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="376" y="100" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="404" y="78" width="48" height="36" rx="5" class="c-apl"/>
+<text x="428" y="101" class="t t-b" text-anchor="middle">T</text>
+<text x="82" y="140" class="t t-xs t-b" text-anchor="end">Cuadrilla 2</text>
+<rect x="92" y="118" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="116" y="140" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="144" y="118" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="168" y="140" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="196" y="118" width="48" height="36" rx="5" class="c-apl"/>
+<text x="220" y="141" class="t t-b" text-anchor="middle">T</text>
+<rect x="248" y="118" width="48" height="36" rx="5" class="c-tra"/>
+<text x="272" y="141" class="t t-b" text-anchor="middle">C</text>
+<rect x="300" y="118" width="48" height="36" rx="5" class="c-tra"/>
+<text x="324" y="141" class="t t-b" text-anchor="middle">C</text>
+<rect x="352" y="118" width="48" height="36" rx="5" class="c-apl"/>
+<text x="376" y="141" class="t t-b" text-anchor="middle">T</text>
+<rect x="404" y="118" width="48" height="36" rx="5" class="c-fis"/>
+<text x="428" y="141" class="t t-b" text-anchor="middle">M</text>
+<text x="82" y="180" class="t t-xs t-b" text-anchor="end">Cuadrilla 3</text>
+<rect x="92" y="158" width="48" height="36" rx="5" class="c-apl"/>
+<text x="116" y="181" class="t t-b" text-anchor="middle">T</text>
+<rect x="144" y="158" width="48" height="36" rx="5" class="c-tra"/>
+<text x="168" y="181" class="t t-b" text-anchor="middle">C</text>
+<rect x="196" y="158" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="220" y="180" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="248" y="158" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="272" y="180" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="300" y="158" width="48" height="36" rx="5" class="c-fis"/>
+<text x="324" y="181" class="t t-b" text-anchor="middle">M</text>
+<rect x="352" y="158" width="48" height="36" rx="5" class="c-apl"/>
+<text x="376" y="181" class="t t-b" text-anchor="middle">T</text>
+<rect x="404" y="158" width="48" height="36" rx="5" class="c-tra"/>
+<text x="428" y="181" class="t t-b" text-anchor="middle">C</text>
+<text x="82" y="220" class="t t-xs t-b" text-anchor="end">Cuadrilla 4</text>
+<rect x="92" y="198" width="48" height="36" rx="5" class="c-fis"/>
+<text x="116" y="221" class="t t-b" text-anchor="middle">M</text>
+<rect x="144" y="198" width="48" height="36" rx="5" class="c-fis"/>
+<text x="168" y="221" class="t t-b" text-anchor="middle">M</text>
+<rect x="196" y="198" width="48" height="36" rx="5" class="c-fis"/>
+<text x="220" y="221" class="t t-b" text-anchor="middle">M</text>
+<rect x="248" y="198" width="48" height="36" rx="5" class="c-apl"/>
+<text x="272" y="221" class="t t-b" text-anchor="middle">T</text>
+<rect x="300" y="198" width="48" height="36" rx="5" class="c-apl"/>
+<text x="324" y="221" class="t t-b" text-anchor="middle">T</text>
+<rect x="352" y="198" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="376" y="220" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="404" y="198" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="428" y="220" class="t t-xs t-m" text-anchor="middle">libre</text>
+<text x="82" y="260" class="t t-xs t-b" text-anchor="end">Cuadrilla 5</text>
+<rect x="92" y="238" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="116" y="260" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="144" y="238" width="48" height="36" rx="5" class="c-apl"/>
+<text x="168" y="261" class="t t-b" text-anchor="middle">T</text>
+<rect x="196" y="238" width="48" height="36" rx="5" class="c-fis"/>
+<text x="220" y="261" class="t t-b" text-anchor="middle">M</text>
+<rect x="248" y="238" width="48" height="36" rx="5" class="c-fis"/>
+<text x="272" y="261" class="t t-b" text-anchor="middle">M</text>
+<rect x="300" y="238" width="48" height="36" rx="5" class="c-apl"/>
+<text x="324" y="261" class="t t-b" text-anchor="middle">T</text>
+<rect x="352" y="238" width="48" height="36" rx="5" class="c-fis"/>
+<text x="376" y="261" class="t t-b" text-anchor="middle">M</text>
+<rect x="404" y="238" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="428" y="260" class="t t-xs t-m" text-anchor="middle">libre</text>
+<text x="82" y="300" class="t t-xs t-b" text-anchor="end">Cuadrilla 6</text>
+<rect x="92" y="278" width="48" height="36" rx="5" class="c-tra"/>
+<text x="116" y="301" class="t t-b" text-anchor="middle">C</text>
+<rect x="144" y="278" width="48" height="36" rx="5" class="c-apl"/>
+<text x="168" y="301" class="t t-b" text-anchor="middle">T</text>
+<rect x="196" y="278" width="48" height="36" rx="5" class="c-apl"/>
+<text x="220" y="301" class="t t-b" text-anchor="middle">T</text>
+<rect x="248" y="278" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="272" y="300" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="300" y="278" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="324" y="300" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="352" y="278" width="48" height="36" rx="5" class="c-fis"/>
+<text x="376" y="301" class="t t-b" text-anchor="middle">M</text>
+<rect x="404" y="278" width="48" height="36" rx="5" class="c-fis"/>
+<text x="428" y="301" class="t t-b" text-anchor="middle">M</text>
+<text x="82" y="340" class="t t-xs t-b" text-anchor="end">Cuadrilla 7</text>
+<rect x="92" y="318" width="48" height="36" rx="5" class="c-apl"/>
+<text x="116" y="341" class="t t-b" text-anchor="middle">T</text>
+<rect x="144" y="318" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="168" y="340" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="196" y="318" width="48" height="36" rx="5" class="caja" style="opacity:.5"/>
+<text x="220" y="340" class="t t-xs t-m" text-anchor="middle">libre</text>
+<rect x="248" y="318" width="48" height="36" rx="5" class="c-fis"/>
+<text x="272" y="341" class="t t-b" text-anchor="middle">M</text>
+<rect x="300" y="318" width="48" height="36" rx="5" class="c-fis"/>
+<text x="324" y="341" class="t t-b" text-anchor="middle">M</text>
+<rect x="352" y="318" width="48" height="36" rx="5" class="c-tra"/>
+<text x="376" y="341" class="t t-b" text-anchor="middle">C</text>
+<rect x="404" y="318" width="48" height="36" rx="5" class="c-apl"/>
+<text x="428" y="341" class="t t-b" text-anchor="middle">T</text>
+<rect x="90" y="378" width="14" height="14" rx="3" class="c-fis"/>
+<text x="110" y="389" class="t t-xs t-b" text-anchor="start">M Mañana</text>
+<text x="110" y="403" class="t t-xs t-m" text-anchor="start">6:00 a 12:00 (6 h)</text>
+<rect x="210" y="378" width="14" height="14" rx="3" class="c-tra"/>
+<text x="230" y="389" class="t t-xs t-b" text-anchor="start">C Central</text>
+<text x="230" y="403" class="t t-xs t-m" text-anchor="start">9:00 a 17:00 (8 h)</text>
+<rect x="330" y="378" width="14" height="14" rx="3" class="c-apl"/>
+<text x="350" y="389" class="t t-xs t-b" text-anchor="start">T Tarde</text>
+<text x="350" y="403" class="t t-xs t-m" text-anchor="start">12:00 a 18:00 (6 h)</text>
+<text x="520" y="64" class="t t-b" text-anchor="start">Cobertura del lunes, hora por hora</text>
+<rect x="520" y="96" width="310" height="220" rx="4" class="caja"/>
+<line x1="520" y1="316" x2="830" y2="316" class="ln" style="opacity:.2"/>
+<text x="514" y="320" class="t t-xs t-m" text-anchor="end">0</text>
+<line x1="520" y1="272" x2="830" y2="272" class="ln" style="opacity:.2"/>
+<text x="514" y="276" class="t t-xs t-m" text-anchor="end">1</text>
+<line x1="520" y1="228" x2="830" y2="228" class="ln" style="opacity:.2"/>
+<text x="514" y="232" class="t t-xs t-m" text-anchor="end">2</text>
+<line x1="520" y1="184" x2="830" y2="184" class="ln" style="opacity:.2"/>
+<text x="514" y="188" class="t t-xs t-m" text-anchor="end">3</text>
+<line x1="520" y1="140" x2="830" y2="140" class="ln" style="opacity:.2"/>
+<text x="514" y="144" class="t t-xs t-m" text-anchor="end">4</text>
+<line x1="520" y1="96" x2="830" y2="96" class="ln" style="opacity:.2"/>
+<text x="514" y="100" class="t t-xs t-m" text-anchor="end">5</text>
+<rect x="523" y="228" width="19.8333" height="88" rx="2" class="c-fis"/>
+<rect x="523" y="272" width="19.8333" height="44" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="532.917" y="330" class="t t-xs t-m" text-anchor="middle">6</text>
+<rect x="548.833" y="228" width="19.8333" height="88" rx="2" class="c-fis"/>
+<rect x="548.833" y="228" width="19.8333" height="88" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="558.75" y="330" class="t t-xs t-m" text-anchor="middle">7</text>
+<rect x="574.667" y="228" width="19.8333" height="88" rx="2" class="c-fis"/>
+<rect x="574.667" y="228" width="19.8333" height="88" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="584.583" y="330" class="t t-xs t-m" text-anchor="middle">8</text>
+<rect x="600.5" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="600.5" y="184" width="19.8333" height="132" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="610.417" y="330" class="t t-xs t-m" text-anchor="middle">9</text>
+<rect x="626.333" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="626.333" y="184" width="19.8333" height="132" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="636.25" y="330" class="t t-xs t-m" text-anchor="middle">10</text>
+<rect x="652.167" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="652.167" y="184" width="19.8333" height="132" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="662.083" y="330" class="t t-xs t-m" text-anchor="middle">11</text>
+<rect x="678" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="678" y="228" width="19.8333" height="88" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="687.917" y="330" class="t t-xs t-m" text-anchor="middle">12</text>
+<rect x="703.833" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="703.833" y="228" width="19.8333" height="88" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="713.75" y="330" class="t t-xs t-m" text-anchor="middle">13</text>
+<rect x="729.667" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="729.667" y="184" width="19.8333" height="132" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="739.583" y="330" class="t t-xs t-m" text-anchor="middle">14</text>
+<rect x="755.5" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="755.5" y="184" width="19.8333" height="132" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="765.417" y="330" class="t t-xs t-m" text-anchor="middle">15</text>
+<rect x="781.333" y="184" width="19.8333" height="132" rx="2" class="c-fis"/>
+<rect x="781.333" y="228" width="19.8333" height="88" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="791.25" y="330" class="t t-xs t-m" text-anchor="middle">16</text>
+<rect x="807.167" y="228" width="19.8333" height="88" rx="2" class="c-fis"/>
+<rect x="807.167" y="272" width="19.8333" height="44" rx="2" class="caja" style="fill:none;stroke-width:2;stroke:var(--warm)"/>
+<text x="817.083" y="330" class="t t-xs t-m" text-anchor="middle">17</text>
+<text x="675" y="348" class="t t-xs t-m" text-anchor="middle">hora del día</text>
+<rect x="520" y="350" width="14" height="14" rx="3" class="c-fis"/>
+<text x="540" y="362" class="t t-xs" text-anchor="start">cuadrillas que trabajan</text>
+<rect x="680" y="350" width="14" height="14" rx="3" class="caja" style="fill:none;stroke:var(--warm);stroke-width:2"/>
+<text x="700" y="362" class="t t-xs" text-anchor="start">cuadrillas necesarias</text>
+<text x="520" y="386" class="t t-xs t-m" text-anchor="start">Se necesitan 27 cuadrilla-horas por día;</text>
+<text x="520" y="402" class="t t-xs t-m" text-anchor="start">con los tres turnos fijos se pagan 32 (el lunes).</text>
+<text x="20" y="428" class="t t-xs t-m" text-anchor="start">Los turnos fijos cuestan 125 USD más por día que el ideal de 27 cuadrilla-horas (675 USD): ese es el precio de que la gente entre y salga a horas normales.</text>
+</svg></div><figcaption><b>El horario semanal del muelle.</b> A la izquierda, una tabla de siete cuadrillas por siete días con los turnos de mañana (M), central (C) y tarde (T) y dos días libres seguidos por cuadrilla. A la derecha, la cobertura de un día frente a las cuadrillas necesarias hora por hora: el horario cumple, con 32 cuadrilla-horas por día frente a las 27 del ideal.</figcaption></figure><div class="prose"><p>Por qué 32 y no 27: los turnos son de 6, 8 y 6 horas, así que una cuadrilla no puede entrar «solo a la hora pico». El modelo elige los turnos y paga por horas completas. El óptimo que encuentra CP-SAT cuesta <b>224 cuadrilla-horas por semana, 5.600 USD</b>: 32 por día, 800 USD por día, frente a los 675 que costarían 27 cuadrilla-horas, que ningún turno de 6 horas o más permite alcanzar.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Arma con CP-SAT los turnos de una semana del muelle de carga</h3></div><p>Vas a escribir el modelo de turnos con OR-Tools, correrlo con y sin una regla de descanso y mirar cuántas soluciones factibles encuentra antes de probar la óptima. Necesitas la carpeta <code>operaciones</code> de los capítulos anteriores; si no la tienes, los comandos la crean. El programa solo calcula e imprime.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install ortools pulp highspy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install ortools pulp highspy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda el programa como <code>turnos_muelle.py</code>. Cada variable <code>x[k, d, t]</code> vale 1 si la cuadrilla <span class="math">k</span> trabaja el día <span class="math">d</span> en el turno <span class="math">t</span>; la función <code>Registro</code> imprime cada solución factible que encuentra CP-SAT.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Turnos de una semana del muelle de carga con CP-SAT (OR-Tools).</span>
+<span class="ln"></span>
+<span class="ln">Uso: python turnos_muelle.py            (sin regla de descanso)</span>
+<span class="ln">     python turnos_muelle.py --descanso (con la regla: tras un turno de tarde no hay turno de mañana)</span>
+<span class="ln">"""</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">from ortools.sat.python import cp_model</span>
+<span class="ln"></span>
+<span class="ln">CON_DESCANSO = "--descanso" in sys.argv</span>
+<span class="ln"></span>
+<span class="ln"># Cuadrillas necesarias por hora de 6:00 a 18:00 (las del modelo de colas del capítulo 10)</span>
+<span class="ln">NECESARIAS = [1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2, 1]</span>
+<span class="ln">TURNOS = {"M": (6, 12), "C": (9, 17), "T": (12, 18)}  # mañana, central, tarde: (entra, sale)</span>
+<span class="ln">DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]</span>
+<span class="ln">K = int(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 7   # cuadrillas disponibles</span>
+<span class="ln">MAX_DIAS = 5       # una cuadrilla trabaja a lo sumo 5 días por semana</span>
+<span class="ln">USD_HORA = 25</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def usd(v):</span>
+<span class="ln">    return f"{v:,.0f}".replace(",", ".")</span>
+<span class="ln"></span>
+<span class="ln"># Días que cada cuadrilla pide libres (cuadrilla, día): se cumplen si se puede; cada uno incumplido cuesta 1 punto</span>
+<span class="ln">PEDIDOS = [(0, 4), (0, 5), (1, 0), (1, 1), (2, 2), (3, 5), (3, 6), (4, 0), (5, 3), (5, 4), (6, 1), (6, 2), (2, 6), (4, 6)]</span>
+<span class="ln"></span>
+<span class="ln">m = cp_model.CpModel()</span>
+<span class="ln">x = {(k, d, t): m.new_bool_var(f"x_{k}_{d}_{t}") for k in range(K) for d in range(7) for t in TURNOS}</span>
+<span class="ln"></span>
+<span class="ln">for k in range(K):</span>
+<span class="ln">    for d in range(7):</span>
+<span class="ln">        m.add_at_most_one(x[k, d, t] for t in TURNOS)          # un turno por día</span>
+<span class="ln">    m.add(sum(x[k, d, t] for d in range(7) for t in TURNOS) &lt;= MAX_DIAS)</span>
+<span class="ln">    # los dos días libres van seguidos (la semana es circular: del domingo al lunes cuenta)</span>
+<span class="ln">    libre = [m.new_bool_var(f"libre_{k}_{d}") for d in range(7)]</span>
+<span class="ln">    for d in range(7):</span>
+<span class="ln">        m.add(sum(x[k, d, t] for t in TURNOS) == 0).only_enforce_if(libre[d])</span>
+<span class="ln">        m.add(sum(x[k, d, t] for t in TURNOS) == 1).only_enforce_if(libre[d].negated())</span>
+<span class="ln">    seguidos = [m.new_bool_var(f"seg_{k}_{d}") for d in range(7)]</span>
+<span class="ln">    for d in range(7):</span>
+<span class="ln">        m.add_bool_and([libre[d], libre[(d + 1) % 7]]).only_enforce_if(seguidos[d])</span>
+<span class="ln">    m.add_bool_or(seguidos)</span>
+<span class="ln">    if CON_DESCANSO:</span>
+<span class="ln">        for d in range(6):</span>
+<span class="ln">            m.add(x[k, d, "T"] + x[k, d + 1, "M"] &lt;= 1)         # de tarde no se pasa a mañana</span>
+<span class="ln"></span>
+<span class="ln">for d in range(7):</span>
+<span class="ln">    for h in range(12):</span>
+<span class="ln">        hora = h + 6</span>
+<span class="ln">        m.add(sum(x[k, d, t] for k in range(K) for t, (a, b) in TURNOS.items() if a &lt;= hora &lt; b) &gt;= NECESARIAS[h])</span>
+<span class="ln"></span>
+<span class="ln"># Costo: horas pagadas por 25 USD; de desempate, repartir las tardes y atender los pedidos de días libres</span>
+<span class="ln">horas = sum(x[k, d, t] * (b - a) for k in range(K) for d in range(7) for t, (a, b) in TURNOS.items())</span>
+<span class="ln">dias_k = [sum(x[k, d, t] for d in range(7) for t in TURNOS) for k in range(K)]</span>
+<span class="ln">pedidos_fallidos = sum(x[k, d, t] for k, d in PEDIDOS if k &lt; K for t in TURNOS)</span>
+<span class="ln">tardes_k = [sum(x[k, d, "T"] for d in range(7)) for k in range(K)]</span>
+<span class="ln">mayor = m.new_int_var(0, 7, "mayor")</span>
+<span class="ln">for k in range(K):</span>
+<span class="ln">    m.add(tardes_k[k] &lt;= mayor)</span>
+<span class="ln">m.minimize(USD_HORA * 100 * horas + 10 * mayor + pedidos_fallidos)  # primero el costo, luego repartir las tardes, luego los pedidos</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class Registro(cp_model.CpSolverSolutionCallback):</span>
+<span class="ln">    def __init__(self):</span>
+<span class="ln">        super().__init__()</span>
+<span class="ln">        self.n = 0</span>
+<span class="ln"></span>
+<span class="ln">    def on_solution_callback(self):</span>
+<span class="ln">        self.n += 1</span>
+<span class="ln">        print(f"  solución factible n.º {self.n} a los {self.wall_time:.2f} s: "</span>
+<span class="ln">              f"{usd(self.value(horas) * USD_HORA)} USD, tardes de la más cargada {self.value(mayor)}, "</span>
+<span class="ln">              f"pedidos incumplidos {self.value(pedidos_fallidos)}")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">s = cp_model.CpSolver()</span>
+<span class="ln">s.parameters.max_time_in_seconds = 60</span>
+<span class="ln">s.parameters.num_workers = 1</span>
+<span class="ln">s.parameters.random_seed = 1</span>
+<span class="ln">reg = Registro()</span>
+<span class="ln">estado = s.solve(m, reg)</span>
+<span class="ln">print(s.status_name(estado), f"en {s.wall_time:.2f} s,", reg.n, "soluciones factibles encontradas")</span>
+<span class="ln">if estado in (cp_model.OPTIMAL, cp_model.FEASIBLE):</span>
+<span class="ln">    h = sum(s.value(x[k, d, t]) * (b - a) for k in range(K) for d in range(7) for t, (a, b) in TURNOS.items())</span>
+<span class="ln">    print(f"{h} cuadrilla-horas por semana = {usd(h * USD_HORA)} USD; ninguna cuadrilla pasa de {s.value(mayor)} tardes; pedidos sin cumplir: {s.value(pedidos_fallidos)}")</span>
+<span class="ln">    for k in range(K):</span>
+<span class="ln">        fila = []</span>
+<span class="ln">        for d in range(7):</span>
+<span class="ln">            t = next((t for t in TURNOS if s.value(x[k, d, t])), "-")</span>
+<span class="ln">            fila.append(t)</span>
+<span class="ln">        print(f"  Cuadrilla {k + 1}:", " ".join(f"{DIAS[d]}={f}" for d, f in enumerate(fila)))</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 90 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python turnos_muelle.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python turnos_muelle.py --descanso</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python turnos_muelle.py --k 6</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python turnos_muelle.py --k 8</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 turnos_muelle.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 turnos_muelle.py --descanso</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 turnos_muelle.py --k 6</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 turnos_muelle.py --k 8</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre sin argumentos y cuenta las líneas «solución factible n.º».</span></li><li><span>Corre con <code>--descanso</code>, que agrega la regla «tras un turno de tarde no hay turno de mañana al día siguiente», y compara el tiempo.</span></li><li><span>Corre con <code>--k 6</code> (6 cuadrillas) y mira qué responde el solucionador. Después con <code>--k 8</code>.</span></li></ol><p><b>Qué observar:</b> sin la regla, CP-SAT encuentra <b>3 soluciones factibles</b> (con 5, 3 y 1 pedidos de día libre incumplidos) antes de probar que la tercera es la óptima, en una fracción de segundo; todas cuestan lo mismo, 5.600 USD, y lo que mejora es el desempate (los pedidos de días libres). Con <code>--descanso</code> encuentra también 3 soluciones y el mismo costo, pero suele tardar más, aunque en la primera ejecución puede ser al revés: la regla recorta el espacio de búsqueda, pero lo hace más difícil de explorar. Con 6 cuadrillas responde <code>INFEASIBLE</code> en una décima de segundo: no hay horario posible. Con 8 cuadrillas todas las peticiones de días libres se cumplen. Los tiempos cambian de un computador a otro y de una corrida a otra, pero el orden se mantiene.</p></div><div class="prose"><p>Un detalle de método: CP-SAT trabaja con enteros. Por eso el programa multiplica el costo por 100 y suma los desempates como términos pequeños del mismo objetivo; es la forma de decir «primero el costo, después repartir las tardes, después los pedidos» sin tres corridas.</p></div></section>
+<section><h2>Modelos que no escalan: reformular, descomponer y la generación de columnas</h2><div class="prose"><p>A veces el modelo es correcto y el solucionador no termina. Hay tres cosas por probar antes de comprar una licencia.</p><p><b>Reformular.</b> Dos modelos del mismo problema pueden tener tamaños de árbol muy distintos. El capítulo 5 mostró cómo agregar <span class="math">x_{ad} \le D_d\,y_a</span> en la localización de almacenes cierra la brecha de la relajación; la regla es la misma: <b>una formulación más fuerte</b> (<i>tighter formulation</i>) vale más que un computador más rápido. El agente viajero con MTZ de la sección 3, por ejemplo, tiene una relajación muy débil (la cota arranca en 22,88 y solo llega a 34,23 tras los cortes, contra el óptimo de 40,71) y por eso necesita 22.730 nodos; las formulaciones con cortes de subciclos son mucho más fuertes.</p><p><b>Descomponer.</b> Muchos problemas grandes son varios problemas pequeños pegados por unas pocas restricciones. Si se separan, se resuelven por pedazos y se coordinan. Eso hace la <b>generación de columnas</b> (<i>column generation</i>) con el reparto de las 20 tiendas en camiones de 8 palés (4 tiendas por ruta): en vez de decidir tienda por tienda, se decide <b>qué rutas completas</b> usar. Hay 6.195 rutas posibles (conjuntos de hasta 4 tiendas), demasiadas para escribirlas todas en un modelo grande, pero no hace falta:</p><ol class="steps"><li><span>El <b>maestro restringido</b> (<i>restricted master problem</i>) arranca con unas pocas rutas (aquí 20, una por tienda) y elige cuáles usar para cubrir cada tienda una vez al menor costo.</span></li><li><span>De ese modelo salen los <b>precios duales</b> del capítulo 4, uno por tienda: cuánto vale cubrirla.</span></li><li><span>El <b>subproblema de precios</b> (<i>pricing problem</i>) busca la ruta cuyo costo, menos lo que valen sus tiendas, sea más negativo: el <b>costo reducido</b> (<i>reduced cost</i>), igual que en el símplex del capítulo 3. Si es negativo, esa ruta mejoraría el maestro: se agrega como columna y se repite. Cuando ya no hay ninguna negativa, el maestro lineal es óptimo.</span></li></ol></div><figure class="fig fig-flujo" id="14-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 450" style="min-width:760px" role="img" aria-label="Generación de columnas para el reparto con camiones de 8 palés. Un maestro restringido con pocas rutas calcula precios duales por tienda; un subproblema de precios busca la ruta de menor costo reducido; si es negativo se agrega al maestro y se repite. Con 20 rutas iniciales se llega a 89 columnas de 6.195 posibles y a una cota de 78,04 km; el óptimo entero es 79,56 km, y resolver solo con las columnas generadas daría 88,49 km." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m145-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m145-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m145-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m145-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m145-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m145-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m145-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">GENERACIÓN DE COLUMNAS: NO ENUMERAR TODAS LAS RUTAS, SOLO LAS QUE HACEN FALTA</text>
+<rect x="40" y="60" width="250" height="80" rx="10" class="c-enl"/>
+<text x="165" y="86" class="t t-b" text-anchor="middle">Maestro restringido</text>
+<text x="165" y="106" class="t t-xs" text-anchor="middle">elegir rutas que cubran</text>
+<text x="165" y="122" class="t t-xs" text-anchor="middle">cada tienda una vez (LP)</text>
+<rect x="40" y="250" width="250" height="80" rx="10" class="c-red"/>
+<text x="165" y="276" class="t t-b" text-anchor="middle">Subproblema de precios</text>
+<text x="165" y="296" class="t t-xs" text-anchor="middle">la ruta de menor costo reducido</text>
+<text x="165" y="312" class="t t-xs t-mono" text-anchor="middle">costo − Σ π de sus tiendas</text>
+<line x1="130" y1="142" x2="130" y2="248" class="ln s-enl" marker-end="url(#m145-enl)" style="stroke-width:2"/>
+<text x="122" y="196" class="t t-xs k-enl" text-anchor="end">precios duales π</text>
+<line x1="200" y1="248" x2="200" y2="142" class="ln s-red" marker-end="url(#m145-red)" style="stroke-width:2"/>
+<text x="208" y="190" class="t t-xs k-red" text-anchor="start">ruta nueva con</text>
+<text x="208" y="204" class="t t-xs k-red" text-anchor="start">costo reducido &lt; 0</text>
+<line x1="292" y1="100" x2="568" y2="100" class="ln" marker-end="url(#m145-m)"/>
+<text x="430" y="84" class="t t-xs t-m" text-anchor="middle">cuando no queda ninguna ruta con</text>
+<text x="430" y="122" class="t t-xs t-m" text-anchor="middle">costo reducido negativo, el LP está resuelto</text>
+<rect x="570" y="60" width="270" height="80" rx="10" class="c-fis"/>
+<text x="705" y="86" class="t t-b" text-anchor="middle">Cota del LP: 78,04 km</text>
+<text x="705" y="106" class="t t-xs" text-anchor="middle">con 89 columnas de 6.195</text>
+<text x="705" y="122" class="t t-xs t-m" text-anchor="middle">(69 generadas + 20 iniciales)</text>
+<rect x="380" y="160" width="460" height="196" rx="8" class="caja"/>
+<text x="396" y="184" class="t t-b" text-anchor="start">Qué pasa con el entero (4 tiendas por ruta)</text>
+<text x="396" y="214" class="t t-s" text-anchor="start">cota del LP con generación de columnas</text>
+<text x="826" y="214" class="t t-s t-b t-mono k-fis" text-anchor="end">78,04 km</text>
+<text x="396" y="242" class="t t-s" text-anchor="start">entero con solo las 89 columnas</text>
+<text x="826" y="242" class="t t-s t-b t-mono k-apl" text-anchor="end">88,49 km</text>
+<text x="396" y="270" class="t t-s" text-anchor="start">entero con las 6.195 columnas (HiGHS)</text>
+<text x="826" y="270" class="t t-s t-b t-mono k-enl" text-anchor="end">79,56 km</text>
+<text x="396" y="298" class="t t-s" text-anchor="start">genético / ahorros de Clarke y Wright</text>
+<text x="826" y="298" class="t t-s t-b t-mono k-tra" text-anchor="end">79,56 / 79,70</text>
+<text x="396" y="326" class="t t-xs t-m" text-anchor="start">La cota queda 1,9 % bajo el óptimo, pero para el entero</text>
+<text x="396" y="340" class="t t-xs t-m" text-anchor="start">hay que seguir: ramificar y generar columnas.</text>
+<text x="20" y="396" class="t t-s" text-anchor="start">Con 20 tiendas se pueden listar las 6.195 rutas de hasta 4 tiendas. Con 200 tiendas y camiones de 20 paradas ya no cabrían en ninguna memoria:</text>
+<text x="20" y="416" class="t t-s" text-anchor="start">ahí la generación de columnas (y su versión entera, ramificar y generar, o branch-and-price) es una de las pocas opciones de método exacto.</text>
+</svg></div><figcaption><b>Generación de columnas.</b> Un maestro restringido con pocas rutas calcula precios duales por tienda; un subproblema de precios busca la ruta de menor costo reducido; si es negativo se agrega al maestro y se repite. Con 20 rutas iniciales se llega a 89 columnas (69 generadas) de las 6.195 posibles, con una cota de 78,04 km; el óptimo entero es 79,56 km. Resolver como entero solo con las columnas generadas daría 88,49 km.</figcaption></figure><div class="prose"><p>En 70 iteraciones, el método llegó a una cota de <b>78,04 km</b> usando 89 de las 6.195 rutas. La cota lineal no es la solución entera, pero se acerca a ella: el óptimo entero con todas las rutas es 79,56 km, la misma que dio el algoritmo genético y OR-Tools en el capítulo 13. Fíjate también en esto: si se resuelve como entero <b>solo con las columnas generadas</b>, el resultado es 88,49 km, 11 % peor. Las columnas que sirvieron para la cota lineal no son las del plan entero. Para tener garantía se necesita <b>ramificar y generar columnas a la vez</b> (<i>branch and price</i>, ramificación y precio). El <i>branch and price</i> se usa en rutas, en horarios de tripulaciones y en otros problemas con muchísimas rutas o patrones posibles; los sistemas de reparto del día a día suelen usar heurísticas y búsqueda local, como las del capítulo 13. Para el ruteo exacto existe también el <i>branch and cut</i>, y los mejores métodos combinan cortes y precios. Todo eso se sale del curso.</p><p><b>Aceptar menos.</b> Cuando nada de eso alcanza, se vuelve al capítulo 13: una heurística da una buena solución y el solucionador, con un límite de tiempo, la mejora o la acota.</p></div></section>
+<section><h2>Comunicar la solución: escenarios, sensibilidad y lo que el modelo no sabe</h2><div class="prose"><p>Un modelo no se entrega con un número; se entrega con un plan, sus supuestos y lo que pasa si cambian. Tres ideas para hacerlo.</p><p><b>La respuesta con su contexto.</b> «Abrir Puerto, La Vega y San Rafael» no es una recomendación hasta que se compara con lo que hay: la red actual (Puerto, La Vega y Bellavista) cuesta 3.679 USD por día; el plan, con Puerto abierto por decisión del negocio (se explica en la sección 7), 3.579. El ahorro de 100 USD por día (unos 24.000 al año con 240 días hábiles) es la cifra que entiende un gerente.</p><p><b>Escenarios</b> (<i>scenarios</i>): se vuelve a correr el modelo con los datos cambiados. Con el plan de la distribuidora (sección 7):</p><div class="tbl"><table><thead><tr><th>Escenario</th><th>Costo del plan (USD/día)</th></tr></thead><tbody><tr><td>Demanda <span class="math">\times 0{,}9</span></td><td>3.493,6</td></tr><tr><td>Plan base</td><td>3.579</td></tr><tr><td>Demanda <span class="math">\times 1{,}1</span></td><td>4.150,2</td></tr><tr><td>Demanda <span class="math">\times 1{,}2</span></td><td>4.300,2</td></tr><tr><td>Demanda <span class="math">\times 1{,}3</span></td><td>4.607,6</td></tr><tr><td>Demanda <span class="math">\times 1{,}5</span></td><td>5.094</td></tr><tr><td>Se cierra La Vega</td><td>4.007</td></tr><tr><td>Se cierra San Rafael</td><td>3.679</td></tr><tr><td>Transporte a 1 USD por palé-km</td><td>3.242</td></tr><tr><td>Transporte a 3 USD por palé-km</td><td>3.916</td></tr></tbody></table></div><p>El costo <b>no crece parejo</b> con la demanda: de 0,9 a 1,0 sube 85, de 1,0 a 1,1 sube 571. Es el salto de abrir otro almacén cuando se acaba la capacidad.</p><p><b>La sensibilidad en lugar del precio sombra.</b> En un programa lineal, el precio sombra del capítulo 4 dice cuánto cuesta un palé más de capacidad. Un modelo entero no tiene precios sombra de verdad, porque no es una función suave de los datos. En el plan de la distribuidora, un palé más de demanda en un barrio no cuesta 2 USD por kilómetro: cuesta entre <b>428 y 446 USD</b>, porque lleva el plan a un punto donde hace falta abrir otro almacén. Quien lea «cada palé cuesta 428» y lo multiplique por el volumen se equivoca. Hay que volver a resolver.</p><p><b>Lo que el modelo no sabe.</b> Cada plan es tan bueno como sus supuestos. El del plan completo supone que las avenidas son las del mapa, que el costo del transporte es 2 USD por palé y kilómetro, que Puerto debe estar abierto (el muelle y el armado de las cajas están allí) y que los 240 días hábiles al año son los de siempre. Sin forzar Puerto, el modelo prefiere La Vega, Centro y San Rafael por 3.509 USD por día: forzarlo cuesta 70 USD diarios, y el ahorro frente a la red actual sería de 170 y no de 100. Esa cifra es información: la <b>decisión de mantener Puerto abierto tiene un precio</b>, y la tiene el negocio, no el modelo. Una regla práctica: junto con la respuesta, entregar <b>los tres supuestos que más la mueven</b> y el escenario en que dejaría de ser la mejor.</p></div></section>
+<section><h2>Proyecto: el plan de la distribuidora, con almacenes, rutas, turnos e inventario</h2><div class="prose"><p>El curso termina con un solo modelo que junta cuatro decisiones que se resolvieron por separado, cada una en su capítulo:</p><ul><li><b>Almacenes</b> (capítulo 5, <a href="05-programacion-entera.html">«Programación entera: modelar con variables binarias»</a>): qué almacenes abrir entre Puerto, La Vega, Bellavista, Centro y San Rafael, con su costo fijo y su capacidad y con una regla que el capítulo 5 no tenía: Puerto siempre se abre (se explica más abajo).</li><li><b>Transporte</b> (capítulo 7, <a href="07-transporte-y-asignacion.html">«Problemas en redes: transporte, transbordo y asignación»</a>): cuántos palés lleva cada almacén a cada barrio, a 2 USD por palé y kilómetro.</li><li><b>Turnos del muelle</b> (capítulo 10, <a href="10-teoria-de-colas.html">«Teoría de colas: esperas, servidores y turnos»</a>): cuántas cuadrillas entran en cada turno para cubrir las necesidades de cada hora.</li><li><b>Inventario</b> (capítulo 11, <a href="11-inventarios.html">«Modelos de inventario»</a>): el tamaño de pedido de la Caja Hogar, entre 100, 150, 200, 300 y 400 unidades (1.200 USD por año con 200, que dividido entre los 240 días hábiles da 5 USD por día).</li></ul><p>Las cuatro decisiones comparten una sola función objetivo, el <b>costo por día</b>, así que se suman y un solo solucionador las decide a la vez. No hay restricciones que las unan (el modelo no hace que los turnos dependan de los almacenes), y así se vuelve más fácil de leer, aunque sea menos realista. Un modelo más fino ligaría el volumen de cada almacén con las necesidades de cuadrillas. Es una buena extensión.</p><p><b>Una regla que el capítulo 5 no tenía.</b> Aquí Puerto es obligatorio (en el código de la práctica, <code>abre["P"] == 1</code>): allí están el muelle del capítulo 10, el armado y la Caja Hogar, y el negocio no lo cerraría. Sin esa regla, el óptimo libre del capítulo 5 abre La Vega, Centro y San Rafael por 2.704 USD por día; con Puerto obligatorio, lo mejor es Puerto, La Vega y San Rafael, 2.774. La conciliación completa es: 2.704 (óptimo libre) → 2.774 (con Puerto obligatorio) → más 800 de turnos y 5 de inventario → <b>3.579</b>. La red actual hace lo mismo: 2.874 + 805 = 3.679. Con la regla el ahorro es de 100 USD por día; sin ella habría sido de 170 (3.679 − 3.509), y la regla cuesta 70.</p><p>Tres cifras se parecen a otras del curso, y conviene aclarar por qué. El transporte de 674 coincide con el del capítulo <a href="07-transporte-y-asignacion.html">7</a> por simetría: San Rafael y Bellavista despachan sus 40 palés al mismo costo (152 USD cada uno), aunque los flujos son otros. Los 800 USD de turnos (32 cuadrilla-horas, con turnos de 6, 8 y 6 horas, como en la sección 4) no son los 675 del capítulo <a href="10-teoria-de-colas.html">10</a> (27 cuadrilla-horas, cuadrillas que entran y salen hora por hora) ni las 36 cuadrilla-horas del capítulo <a href="05-programacion-entera.html">5</a> (turnos de 6 horas que arrancan a cualquier hora): cada uno parte de otra regla de turnos. Y el inventario, 5 USD por día, sale de la tabla del capítulo <a href="11-inventarios.html">11</a> y no interactúa con el resto.</p></div><figure class="fig fig-esquema" id="14-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 460" style="min-width:760px" role="img" aria-label="El plan completo de la distribuidora. Cuatro piezas en un solo modelo: abrir Puerto, La Vega y San Rafael cuesta 2.100 USD por día de costo fijo, el transporte 674, los turnos del muelle 800 y el inventario de la Caja Hogar 5, para un total de 3.579 USD por día. Con la red actual (Puerto, La Vega y Bellavista) serían 3.679, así que el plan ahorra 100 USD por día. El reparto de las 20 tiendas desde Puerto mide 40,71 km." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m146-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="m146-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="m146-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="m146-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="m146-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="m146-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="m146-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL PLAN DE LA DISTRIBUIDORA: CUATRO PIEZAS EN UN SOLO MODELO (USD POR DÍA)</text>
+<rect x="20" y="44" width="196" height="112" rx="10" class="c-enl"/>
+<text x="118" y="68" class="t t-b" text-anchor="middle">Almacenes</text>
+<text x="118" y="84" class="t t-xs t-m" text-anchor="middle">capítulo 5</text>
+<text x="118" y="106" class="t t-xs" text-anchor="middle">abrir Puerto, La Vega</text>
+<text x="118" y="120" class="t t-xs" text-anchor="middle">y San Rafael</text>
+<text x="118" y="144" class="t t-b t-mono" text-anchor="middle">2.100 USD/día</text>
+<rect x="228" y="44" width="196" height="112" rx="10" class="c-tra"/>
+<text x="326" y="68" class="t t-b" text-anchor="middle">Transporte</text>
+<text x="326" y="84" class="t t-xs t-m" text-anchor="middle">capítulo 7</text>
+<text x="326" y="106" class="t t-xs" text-anchor="middle">2 USD por palé y km,</text>
+<text x="326" y="120" class="t t-xs" text-anchor="middle">150 palés al día</text>
+<text x="326" y="144" class="t t-b t-mono" text-anchor="middle">674 USD/día</text>
+<rect x="436" y="44" width="196" height="112" rx="10" class="c-fis"/>
+<text x="534" y="68" class="t t-b" text-anchor="middle">Muelle</text>
+<text x="534" y="84" class="t t-xs t-m" text-anchor="middle">capítulo 10 + CP-SAT</text>
+<text x="534" y="106" class="t t-xs" text-anchor="middle">2 + 1 + 2 cuadrillas</text>
+<text x="534" y="120" class="t t-xs" text-anchor="middle">por turno: 32 h</text>
+<text x="534" y="144" class="t t-b t-mono" text-anchor="middle">800 USD/día</text>
+<rect x="644" y="44" width="196" height="112" rx="10" class="c-apl"/>
+<text x="742" y="68" class="t t-b" text-anchor="middle">Inventario</text>
+<text x="742" y="84" class="t t-xs t-m" text-anchor="middle">capítulo 11</text>
+<text x="742" y="106" class="t t-xs" text-anchor="middle">Caja Hogar:</text>
+<text x="742" y="120" class="t t-xs" text-anchor="middle">Q = 200 (1.200 al año)</text>
+<text x="742" y="144" class="t t-b t-mono" text-anchor="middle">5 USD/día</text>
+<text x="160" y="217" class="t t-s t-b" text-anchor="end">Plan nuevo</text>
+<rect x="170" y="196" width="340.541" height="30" rx="2" class="c-enl"/>
+<rect x="510.541" y="196" width="109.297" height="30" rx="2" class="c-tra"/>
+<rect x="619.838" y="196" width="129.73" height="30" rx="2" class="c-fis"/>
+<rect x="749.568" y="196" width="0.810811" height="30" rx="2" class="c-apl"/>
+<text x="160" y="267" class="t t-s t-b" text-anchor="end">Red actual</text>
+<rect x="170" y="246" width="356.757" height="30" rx="2" class="c-enl"/>
+<rect x="526.757" y="246" width="109.297" height="30" rx="2" class="c-tra"/>
+<rect x="636.054" y="246" width="129.73" height="30" rx="2" class="c-fis"/>
+<rect x="765.784" y="246" width="0.810811" height="30" rx="2" class="c-apl"/>
+<text x="758.378" y="216" class="t t-b t-mono" text-anchor="start">3.579</text>
+<text x="774.595" y="266" class="t t-b t-mono" text-anchor="start">3.679</text>
+<text x="340.27" y="190" class="t t-xs t-m" text-anchor="middle">fijo de los almacenes</text>
+<text x="565.189" y="190" class="t t-xs t-m" text-anchor="middle">transporte</text>
+<text x="684.703" y="190" class="t t-xs t-m" text-anchor="middle">muelle</text>
+<text x="348.378" y="296" class="t t-xs t-m" text-anchor="middle">2.200 con Puerto, La Vega y Bellavista</text>
+<rect x="20" y="322" width="820" height="110" rx="8" class="caja"/>
+<text x="36" y="346" class="t t-b" text-anchor="start">Lo que el plan dice y lo que no</text>
+<text x="36" y="368" class="t t-s" text-anchor="start">Cambiar Bellavista por San Rafael ahorra 100 USD por día: el transporte es el mismo (674) y el costo fijo baja de 600 a 500.</text>
+<text x="36" y="388" class="t t-s" text-anchor="start">Obligar a que Puerto siga abierto (por su muelle) cuesta 70 USD por día: sin la regla serían 3.509 y el ahorro, 170.</text>
+<text x="36" y="408" class="t t-s" text-anchor="start">El reparto a las 20 tiendas (40,71 km desde Puerto, capítulo 13) no entra en el modelo: lo resuelve una heurística aparte.</text>
+</svg></div><figcaption><b>El plan completo.</b> Cuatro piezas en un solo modelo: abrir Puerto, La Vega y San Rafael cuesta 2.100 USD por día de costo fijo; el transporte, 674; los turnos del muelle, 800; el inventario de la Caja Hogar, 5. Total: 3.579 USD por día con Puerto obligatorio. La red actual (Puerto, La Vega y Bellavista) cuesta 3.679, así que el plan ahorra 100 USD por día; sin obligar a Puerto serían 3.509 y el ahorro, 170. El reparto de las 20 tiendas desde Puerto mide 40,71 km (capítulo 13).</figcaption></figure><div class="prose"><p>El modelo tiene 53 variables y 27 restricciones, y HiGHS lo resuelve en un solo nodo del árbol: los 3.579 USD por día se desglosan en 2.100 de costo fijo, 674 de transporte, 800 de turnos (2 cuadrillas de mañana, 1 central y 2 de tarde) y 5 de inventario (pedir 200 unidades por vez, la opción de 1.200 USD por año de los 240 días). El reparto de las 20 tiendas, con 40,71 km, se calcula aparte con las heurísticas del <a href="13-heuristicas-y-metaheuristicas.html">capítulo 13</a> o con el modelo MTZ de la sección 3.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Escribe el plan de la distribuidora con PuLP, expórtalo a MPS y resuélvelo con HiGHS mostrando el registro</h3></div><p>Vas a escribir el modelo del plan con PuLP 4, guardarlo en un archivo MPS, leerlo con HiGHS y ver su registro línea por línea. Hay una advertencia sobre las herramientas: <b><code>pip install highspy</code> instala la biblioteca de Python de HiGHS, pero no el programa <code>highs</code> para la terminal</b>; ese ejecutable viene con el código del proyecto o con conda, y no es necesario aquí. Lo que se usa es <code>highspy</code>, que lee el mismo archivo MPS y escribe el mismo registro. Necesitas la carpeta <code>operaciones</code> y su entorno virtual de la práctica anterior.</p><p>Guarda el programa como <code>plan_distribuidora.py</code>. Con <code>--ruta</code> en lugar del plan se exporta el agente viajero de las 20 tiendas, que tiene el registro largo de la sección 3.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""El plan de la distribuidora en un solo modelo (PuLP 4), exportado a MPS y resuelto con HiGHS (highspy).</span>
+<span class="ln"></span>
+<span class="ln">Uso: python plan_distribuidora.py          modelo del plan (almacenes, transporte, muelle e inventario)</span>
+<span class="ln">     python plan_distribuidora.py --ruta   modelo del reparto de las 20 tiendas (agente viajero, formulación MTZ)</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">import highspy</span>
+<span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln"># --- Datos de la distribuidora (capítulos 5, 7, 10 y 11) -------------------------------------------------------</span>
+<span class="ln">KM = {("C", "P"): 3, ("C", "M"): 2, ("C", "V"): 4, ("C", "D"): 5, ("P", "M"): 4, ("P", "B"): 6, ("M", "V"): 3,</span>
+<span class="ln">      ("V", "D"): 2, ("V", "R"): 4, ("D", "E"): 3, ("R", "E"): 5, ("R", "B"): 2, ("E", "B"): 6, ("M", "R"): 7}</span>
+<span class="ln">BARRIOS = ["C", "P", "M", "V", "D", "R", "E", "B"]</span>
+<span class="ln">DEMANDA = {"C": 30, "P": 14, "M": 21, "V": 14, "D": 21, "R": 14, "E": 18, "B": 18}   # palés por día</span>
+<span class="ln">ALMACEN = {"P": (900, 60), "V": (700, 50), "B": (600, 40), "C": (1000, 70), "R": (500, 40)}  # USD/día fijo, palés/día</span>
+<span class="ln">USD_PALE_KM = 2</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def distancias():</span>
+<span class="ln">    """Ruta más corta entre barrios por las avenidas (Floyd-Warshall, 8 barrios)."""</span>
+<span class="ln">    d = {(a, b): (0 if a == b else math.inf) for a in BARRIOS for b in BARRIOS}</span>
+<span class="ln">    for (a, b), km in KM.items():</span>
+<span class="ln">        d[a, b] = d[b, a] = km</span>
+<span class="ln">    for k in BARRIOS:</span>
+<span class="ln">        for i in BARRIOS:</span>
+<span class="ln">            for j in BARRIOS:</span>
+<span class="ln">                d[i, j] = min(d[i, j], d[i, k] + d[k, j])</span>
+<span class="ln">    return d</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def modelo_plan():</span>
+<span class="ln">    dist = distancias()</span>
+<span class="ln">    p = pulp.LpProblem("plan_distribuidora", pulp.LpMinimize)</span>
+<span class="ln"></span>
+<span class="ln">    # 1) Almacenes y transporte: qué almacenes abrir y cuántos palés lleva cada uno a cada barrio</span>
+<span class="ln">    abre = {a: p.add_variable(f"abre_{a}", cat="Binary") for a in ALMACEN}</span>
+<span class="ln">    lleva = {(a, b): p.add_variable(f"lleva_{a}_{b}", lowBound=0) for a in ALMACEN for b in BARRIOS}</span>
+<span class="ln">    for b in BARRIOS:</span>
+<span class="ln">        p += pulp.lpSum(lleva[a, b] for a in ALMACEN) == DEMANDA[b], f"demanda_{b}"</span>
+<span class="ln">    for a, (_, cap) in ALMACEN.items():</span>
+<span class="ln">        p += pulp.lpSum(lleva[a, b] for b in BARRIOS) &lt;= cap * abre[a], f"capacidad_{a}"</span>
+<span class="ln">    p += abre["P"] == 1, "puerto_abierto"          # el muelle y el armado de las cajas están en Puerto</span>
+<span class="ln"></span>
+<span class="ln">    # 2) Turnos del muelle: cuántas cuadrillas entran en cada turno (6:00 a 18:00; 25 USD por cuadrilla-hora)</span>
+<span class="ln">    necesarias = [1, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2, 1]</span>
+<span class="ln">    turnos = {"M": (6, 12), "C": (9, 17), "T": (12, 18)}</span>
+<span class="ln">    entra = {t: p.add_variable(f"turno_{t}", lowBound=0, cat="Integer") for t in turnos}</span>
+<span class="ln">    for h, n in enumerate(necesarias):</span>
+<span class="ln">        p += pulp.lpSum(entra[t] for t, (a, b) in turnos.items() if a &lt;= h + 6 &lt; b) &gt;= n, f"cuadrillas_{h + 6}h"</span>
+<span class="ln"></span>
+<span class="ln">    # 3) Inventario de la Caja Hogar: el tamaño de pedido entre las opciones del capítulo 11</span>
+<span class="ln">    opciones = {100: 1500, 150: 1250, 200: 1200, 300: 1300, 400: 1500}   # USD por año de cada Q</span>
+<span class="ln">    pide = {q: p.add_variable(f"pide_{q}", cat="Binary") for q in opciones}</span>
+<span class="ln">    p += pulp.lpSum(pide.values()) == 1, "un_solo_Q"</span>
+<span class="ln"></span>
+<span class="ln">    fijo = pulp.lpSum(ALMACEN[a][0] * abre[a] for a in ALMACEN)</span>
+<span class="ln">    transporte = pulp.lpSum(USD_PALE_KM * dist[a, b] * lleva[a, b] for a in ALMACEN for b in BARRIOS)</span>
+<span class="ln">    muelle = pulp.lpSum(25 * (b - a) * entra[t] for t, (a, b) in turnos.items())</span>
+<span class="ln">    inventario = pulp.lpSum(opciones[q] / 240 * pide[q] for q in opciones)   # 240 días hábiles al año</span>
+<span class="ln">    p += fijo + transporte + muelle + inventario</span>
+<span class="ln">    return p, dict(abre=abre, lleva=lleva, entra=entra, pide=pide, fijo=fijo, transporte=transporte,</span>
+<span class="ln">                   muelle=muelle, inventario=inventario)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def modelo_ruta():</span>
+<span class="ln">    """Agente viajero con las 20 tiendas y el Almacén Puerto (formulación de Miller, Tucker y Zemlin)."""</span>
+<span class="ln">    barrio = {"C": (2.6, 4.6), "P": (1.8, 1.4), "M": (5.8, 2.6), "V": (5.8, 5.8), "D": (3.4, 7.8),</span>
+<span class="ln">              "R": (9.4, 4.2), "E": (9.8, 7.8), "B": (12.2, 1.4)}</span>
+<span class="ln">    tiendas = {"C": 4, "P": 2, "M": 3, "V": 2, "D": 3, "R": 2, "E": 2, "B": 2}</span>
+<span class="ln">    corrimiento = [(-0.5, -0.4), (0.6, -0.3), (-0.3, 0.6), (0.5, 0.5)]</span>
+<span class="ln">    pts = [(1.8, 1.4)]</span>
+<span class="ln">    for b, k in tiendas.items():</span>
+<span class="ln">        for i in range(k):</span>
+<span class="ln">            pts.append((round(barrio[b][0] + corrimiento[i][0], 1), round(barrio[b][1] + corrimiento[i][1], 1)))</span>
+<span class="ln">    n = len(pts)</span>
+<span class="ln">    p = pulp.LpProblem("ruta_reparto", pulp.LpMinimize)</span>
+<span class="ln">    x = {(i, j): p.add_variable(f"e_{i}_{j}", cat="Binary") for i in range(n) for j in range(n) if i != j}</span>
+<span class="ln">    u = {i: p.add_variable(f"u_{i}", 1, n - 1) for i in range(1, n)}</span>
+<span class="ln">    p += pulp.lpSum(round(math.dist(pts[i], pts[j]), 4) * x[i, j] for i, j in x)</span>
+<span class="ln">    for i in range(n):</span>
+<span class="ln">        p += pulp.lpSum(x[i, j] for j in range(n) if j != i) == 1</span>
+<span class="ln">        p += pulp.lpSum(x[j, i] for j in range(n) if j != i) == 1</span>
+<span class="ln">    for i in range(1, n):</span>
+<span class="ln">        for j in range(1, n):</span>
+<span class="ln">            if i != j:</span>
+<span class="ln">                p += u[i] - u[j] + (n - 1) * x[i, j] &lt;= n - 2</span>
+<span class="ln">    return p, None</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    ruta = "--ruta" in sys.argv</span>
+<span class="ln">    problema, v = modelo_ruta() if ruta else modelo_plan()</span>
+<span class="ln">    archivo = "ruta_reparto.mps" if ruta else "plan_distribuidora.mps"</span>
+<span class="ln">    problema.writeMPS(archivo)</span>
+<span class="ln">    print(f"Modelo escrito en {archivo}")</span>
+<span class="ln"></span>
+<span class="ln">    h = highspy.Highs()                    # HiGHS por dentro: es lo que PuLP 4 usa por omisión</span>
+<span class="ln">    h.readModel(archivo)</span>
+<span class="ln">    h.setOptionValue("log_to_console", True)   # el registro del solucionador, línea por línea</span>
+<span class="ln">    h.run()</span>
+<span class="ln">    info = h.getInfo()</span>
+<span class="ln">    print(f"\nEstado: {h.modelStatusToString(h.getModelStatus())}; objetivo {info.objective_function_value:.2f}; "</span>
+<span class="ln">          f"brecha {info.mip_gap:.4%}; nodos {info.mip_node_count}")</span>
+<span class="ln"></span>
+<span class="ln">    if not ruta:</span>
+<span class="ln">        sol = h.getSolution().col_value</span>
+<span class="ln">        nombres = [h.getColName(i)[1] for i in range(h.getNumCol())]</span>
+<span class="ln">        val = dict(zip(nombres, sol))</span>
+<span class="ln">        print("Almacenes abiertos:", [a for a in ALMACEN if val[f"abre_{a}"] &gt; 0.5])</span>
+<span class="ln">        print("Cuadrillas por turno (M, C, T):", [round(val[f"turno_{t}"]) for t in "MCT"])</span>
+<span class="ln">        print("Tamaño de pedido Q:", [q for q in (100, 150, 200, 300, 400) if val[f"pide_{q}"] &gt; 0.5])</span>
+<span class="ln">        print("Envíos (almacén -&gt; barrio: palés):",</span>
+<span class="ln">              {f"{a}-&gt;{b}": round(val[f"lleva_{a}_{b}"]) for a in ALMACEN for b in BARRIOS if val[f"lleva_{a}_{b}"] &gt; 1e-6})</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 115 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python plan_distribuidora.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python plan_distribuidora.py --ruta</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 plan_distribuidora.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 plan_distribuidora.py --ruta</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre <code>plan_distribuidora.py</code> y abre <code>plan_distribuidora.mps</code> con un editor de texto: son las secciones <code>ROWS</code>, <code>COLUMNS</code>, <code>RHS</code> y <code>BOUNDS</code> del modelo.</span></li><li><span>Mira el registro que HiGHS imprime y busca <code>Nodes</code>, <code>LP iterations</code>, <code>Primal bound</code> y <code>Dual bound</code>.</span></li><li><span>Corre con <code>--ruta</code> (tarda de medio minuto a un par de minutos). Observa las columnas <code>BestBound</code>, <code>BestSol</code> y <code>Gap</code> mientras se acercan.</span></li><li><span>Cambia en el código <code>USD_PALE_KM = 2</code> por 3 y vuelve a correr el plan.</span></li></ol><p><b>Qué observar:</b> el plan tiene 27 filas, 53 columnas y 111 elementos no nulos; HiGHS lo resuelve en 1 nodo y 27 iteraciones del símplex, y el registro termina con <code>Status Optimal</code>, <code>Primal bound 3579</code>, <code>Dual bound 3579</code> y <code>Gap 0%</code>: la brecha se cierra en la raíz, sin ramificar. Imprime Puerto, La Vega y San Rafael abiertos, 2, 1 y 2 cuadrillas en los turnos M, C y T, y pedidos de 200. Con <code>--ruta</code> el registro es largo: la columna <code>BestSol</code> baja de 46,48 a 40,71 y <code>BestBound</code> sube de 22,88 a 40,71; la fila final trae <code>Gap 0.0099% (tolerance: 0.01%)</code>, cerca de 22.730 nodos y 30 segundos, o más en un computador más lento. Con 3 USD por palé-kilómetro el plan sube a 3.916 USD por día. HiGHS 1.16 escribe el punto decimal; en el texto va la coma.</p></div><div class="caso"><b>Un caso real</b><p><b>Un plan que se vuelve a correr cada semana.</b> Un operador de distribución de la región guarda su modelo de red de almacenes como un archivo y un guion que lo regenera con los datos de la semana: demanda por barrio, costos y capacidades. Cada lunes se resuelve en segundos, se compara con el plan de la semana anterior y se revisan los escenarios de cierres. Lo que le importa a la gerencia no es el solucionador, sino que el modelo esté bien escrito y que alguien lea el registro: si la brecha no cierra, se sabe antes de que alguien se pregunte por qué el plan no se aplica.</p></div><div class="ml"><b>En la práctica</b><p><b>Del modelo a la herramienta.</b> El trabajo humano está en tres lugares: escribir el modelo (qué se decide, qué se minimiza, qué no puede pasar), leer el registro (cuánto falta de verdad) y comunicar la respuesta (con escenarios y supuestos). El algoritmo lo hace el solucionador, y se cambia por otro sin tocar el modelo. Por eso conviene guardar el modelo en un archivo LP o MPS, con un nombre que diga qué decide cada variable: dentro de un año nadie recordará qué era <code>x_17</code>.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un <b>lenguaje de modelado</b> (PuLP, Pyomo, JuMP, OR-Tools) escribe variables, objetivo y restricciones, y un <b>solucionador</b> (HiGHS, CBC, SCIP; Gurobi y CPLEX en el mundo comercial) los resuelve; se separan para poder cambiar uno sin tocar el otro. El <b>registro</b> del solucionador muestra la mejor solución que baja, la cota que sube y la brecha entre las dos, que es la garantía de calidad: la ruta óptima de las 20 tiendas apareció a los 18 s, pero demostrarlo tomó 31. Para horarios y turnos con reglas lógicas conviene <b>CP-SAT</b>; para modelos que no escalan, reformular con una formulación más fuerte o descomponer con <b>generación de columnas</b>. Y la respuesta no es un número: es un plan comparado con lo que hay (3.579 contra 3.679 USD por día, con Puerto abierto: 70 más que el óptimo libre del capítulo 5), con escenarios (la demanda, los cierres, el costo del transporte) y con los supuestos que más lo mueven. Modela con cuidado y deja el algoritmo al solucionador: el trabajo humano está en el modelo y en leer la respuesta.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre un lenguaje de modelado y un solucionador?</summary><p>El lenguaje escribe el modelo (variables, objetivo, restricciones) de forma legible; el solucionador lo resuelve. Se pueden cambiar por separado: el mismo modelo en PuLP corre con HiGHS, CBC, Gurobi o CPLEX.</p></details><details><summary><code>pip install highspy</code> ¿instala el programa <code>highs</code> para la terminal?</summary><p>No: instala la biblioteca de Python. El ejecutable <code>highs</code> viene con el código del proyecto o con conda; en las prácticas se usa <code>highspy</code> para leer el MPS y ver el registro.</p></details><details><summary>En un problema de minimizar, el registro muestra BestBound 38,80 y BestSol 40,71. ¿Qué se sabe del óptimo y cuál es la brecha?</summary><p>El óptimo está entre 38,80 y 40,71 km. La brecha es <span class="math">(40{,}71 - 38{,}80)/40{,}71 \approx 4{,}7\ \%</span>.</p></details><details><summary>¿Por qué la ruta óptima puede aparecer en el registro mucho antes de que el solucionador se detenga?</summary><p>Porque para detenerse hay que <b>demostrar</b> que no hay una mejor, es decir, subir la cota hasta alcanzar la mejor solución; encontrarla y probarla son trabajos distintos.</p></details><details><summary>¿Qué pasa si se fija un límite de tiempo de 1 segundo en el agente viajero de las 20 tiendas con MTZ?</summary><p>Se acaba el tiempo antes de la primera solución entera (aparece a los 1,7 s): el solucionador devuelve la cota pero ninguna ruta. Conviene darle una solución de partida.</p></details><details><summary>Con 6 cuadrillas, CP-SAT responde <code>INFEASIBLE</code>. ¿Qué significa y qué se hace?</summary><p>Que ningún horario cumple todas las reglas con 6 cuadrillas. Hay que contratar más (con 7 hay solución), relajar una regla o pedir menos cobertura.</p></details><details><summary>¿En qué se parece y en qué se diferencia CP-SAT de un solucionador lineal entero como HiGHS?</summary><p>HiGHS resuelve relajaciones lineales y ramifica; CP-SAT propaga reglas lógicas entre variables y aprende de sus fracasos, como un solucionador SAT. CP-SAT gana cuando lo difícil es cumplir reglas (horarios, turnos) más que minimizar una suma de costos.</p></details><details><summary>En un modelo entero, ¿se puede usar el costo de un palé más como un precio sombra?</summary><p>No. Las variables enteras hacen que el costo salte (aquí, entre 428 y 446 USD por palé, porque obliga a abrir otro almacén); hay que volver a resolver el modelo con el dato cambiado.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son los cortes de Gomory y el <i>branch and cut</i>, y cuándo se prefiere frente a <i>branch and price</i> para el ruteo exacto?<small>Pista: busca «Gomory cuts branch and cut versus branch and price vehicle routing».</small></li><li>¿Qué es la descomposición de Benders y cuándo es mejor que la generación de columnas?<small>Pista: busca «Benders decomposition mixed integer programming».</small></li><li>¿Qué son MIPLIB y las comparativas de solucionadores de Mittelmann, y qué dicen de los libres frente a los comerciales?<small>Pista: busca «MIPLIB benchmark Mittelmann MIP solvers».</small></li><li>¿Qué hace el <i>presolve</i> de un solucionador antes de ramificar y por qué un buen presolve cambia el tiempo de resolución?<small>Pista: busca «MIP presolve techniques».</small></li><li>¿Qué es un arranque en caliente (<i>warm start</i>) y cómo se le entrega una solución inicial a un solucionador?<small>Pista: busca «warm start MIP solver initial solution».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://ergo-code.github.io/HiGHS/" target="_blank" rel="noopener">Documentación de HiGHS <small>el solucionador libre de las prácticas y su registro, en inglés</small></a><a class="vid" href="https://coin-or.github.io/pulp/" target="_blank" rel="noopener">Documentación de PuLP <small>la biblioteca de modelado de las prácticas, en inglés</small></a><a class="vid" href="https://developers.google.com/optimization/cp" target="_blank" rel="noopener">Programación con restricciones en OR-Tools <small>CP-SAT y sus ejemplos de turnos, en inglés</small></a><a class="vid" href="https://www.pyomo.org/" target="_blank" rel="noopener">Documentación de Pyomo <small>el lenguaje de modelado más completo de Python, en inglés</small></a><a class="vid" href="https://jump.dev/JuMP.jl/stable/" target="_blank" rel="noopener">Documentación de JuMP <small>el lenguaje de modelado de Julia, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Column_generation" target="_blank" rel="noopener">Wikipedia, «Column generation» <small>la técnica de la sección 5, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/MPS_%28format%29" target="_blank" rel="noopener">Wikipedia, «MPS (format)» <small>el formato de archivo de los modelos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="14-lab-1"]');
+const $=id=>raiz.querySelector('#l141-'+id);
+function nf(x,d){var s=Number(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');}
+function num(x){var d=Math.abs(x-Math.round(x))<1e-7?0:3;return nf(Math.abs(x)<1e-9?0:x,d);}
+const EJ={
+armado:'\\ Plan semanal de armado de la distribuidora\nMaximize\n ganancia: 40 x1 + 30 x2\nSubject To\n armado: 2 x1 + x2 <= 100\n muelle: x1 + x2 <= 80\n demanda: x1 <= 40\nBounds\n x1 >= 0\n x2 >= 0\nEnd\n',
+camiones:'\\ Compra de camiones: palés por viaje con presupuesto y estacionamiento\nMaximize\n viaje: 8 G + 5 P\nSubject To\n presupuesto: 9 G + 5 P <= 45\n estacionamiento: G + P <= 6\nBounds\n G >= 0\n P >= 0\nGeneral\n G P\nEnd\n',
+mochila:'\\ Mochila de un camión de 10 palés\nMaximize\n valor: 40 bebidas + 25 limpieza + 45 abarrotes + 22 lacteos + 9 snacks\nSubject To\n camion: 4 bebidas + 3 limpieza + 5 abarrotes + 2 lacteos + 1 snacks <= 10\nBinary\n bebidas limpieza abarrotes lacteos snacks\nEnd\n',
+infactible:'\\ Imposible: se piden al menos 90 horas de muelle y solo hay 80\nMaximize\n ganancia: 40 x1 + 30 x2\nSubject To\n armado: 2 x1 + x2 <= 100\n minimo: x1 + x2 >= 90\n muelle: x1 + x2 <= 80\nEnd\n',
+libre:'\\ Sin límite: falta la restricción de armado\nMaximize\n ganancia: 40 x1 + 30 x2\nSubject To\n demanda: x1 <= 40\nEnd\n'};
+/* ---------- lector del formato LP (subconjunto) ---------- */
+function expr(s){var t={},re=/([+-]?)\s*(\d*\.?\d+(?:[eE][+-]?\d+)?)?\s*\*?\s*([A-Za-z_][\w.\[\]]*)?/g,mm;
+  while((mm=re.exec(s))!==null){if(mm[0]===''){re.lastIndex++;continue;}if(!mm[2]&&!mm[3])continue;
+    if(!mm[3])throw new Error('hay un número suelto sin variable: «'+mm[0].trim()+'»');
+    var c=(mm[1]==='-'?-1:1)*(mm[2]?parseFloat(mm[2]):1);t[mm[3]]=(t[mm[3]]||0)+c;}
+  return t;}
+function parsear(txt){
+  var lines=txt.replace(/\r/g,'').split('\n').map(function(l){return l.replace(/\\.*$/,'').trim();}).filter(Boolean);
+  var sec=null,obj='',m={max:true,cons:[],lb:{},ub:{},ent:{},orden:[]},buf='';
+  function ver(n){if(m.orden.indexOf(n)<0)m.orden.push(n);}
+  lines.forEach(function(l){
+    var low=l.toLowerCase();
+    if(/^(maximi[sz]e|max)$/.test(low)){sec='obj';m.max=true;return;}
+    if(/^(minimi[sz]e|min)$/.test(low)){sec='obj';m.max=false;return;}
+    if(/^(subject to|such that|s\.t\.|st)$/.test(low)){sec='st';return;}
+    if(/^bounds?$/.test(low)){sec='bd';return;}
+    if(/^(generals?|gen|integers?)$/.test(low)){sec='gen';return;}
+    if(/^(binary|binaries|bin)$/.test(low)){sec='bin';return;}
+    if(/^end$/.test(low)){sec='fin';return;}
+    if(sec==='obj')obj+=' '+l;
+    else if(sec==='st'){buf+=' '+l;if(/(<=|>=|=<|=>|<|>|=)\s*[-+]?[\d.]+(?:[eE][-+]?\d+)?\s*$/.test(buf)){
+      var nombre='',b=buf.trim(),mn=/^([A-Za-z_][\w.]*)\s*:\s*(.*)$/.exec(b);if(mn){nombre=mn[1];b=mn[2];}
+      var p=/^(.*?)(<=|>=|=<|=>|<|>|=)\s*([-+]?[\d.]+(?:[eE][-+]?\d+)?)\s*$/.exec(b);
+      var op=p[2]==='<'||p[2]==='=<'?'<=':(p[2]==='>'||p[2]==='=>'?'>=':p[2]);
+      m.cons.push({nombre:nombre||('R'+m.cons.length),a:expr(p[1]),op:op,b:parseFloat(p[3])});buf='';}}
+    else if(sec==='bd'){
+      var fr=/^(\S+)\s+free$/i.exec(l);if(fr){m.lb[fr[1]]=-Infinity;m.ub[fr[1]]=Infinity;ver(fr[1]);return;}
+      var q=l.split(/\s*(<=|>=|=<|=>|<|>|=)\s*/);
+      function val(s){s=s.toLowerCase();if(/^[-+]?inf(inity)?$/.test(s))return s[0]==='-'?-Infinity:Infinity;return parseFloat(s);}
+      function esnum(s){return !isNaN(parseFloat(s))||/inf/i.test(s);}
+      if(q.length===3){var a=q[0],o=q[1],c=q[2];o=o==='=<'?'<=':(o==='=>'?'>=':(o==='<'?'<=':(o==='>'?'>=':o)));
+        if(esnum(a)&&!esnum(c)){var x=c,v=val(a);ver(x);if(o==='<=')m.lb[x]=v;else if(o==='>=')m.ub[x]=v;else{m.lb[x]=v;m.ub[x]=v;}}
+        else{var x2=a,v2=val(c);ver(x2);if(o==='<=')m.ub[x2]=v2;else if(o==='>=')m.lb[x2]=v2;else{m.lb[x2]=v2;m.ub[x2]=v2;}}}
+      else if(q.length===5){var x3=q[2];ver(x3);m.lb[x3]=val(q[0]);m.ub[x3]=val(q[4]);}
+      else throw new Error('no entiendo la línea de Bounds: «'+l+'»');}
+    else if(sec==='gen'||sec==='bin'){l.split(/\s+/).forEach(function(n){m.ent[n]=1;ver(n);if(sec==='bin'){m.lb[n]=0;m.ub[n]=1;}});}
+  });
+  var o2=obj.trim(),mo=/^([A-Za-z_][\w.]*)\s*:\s*(.*)$/.exec(o2);if(mo)o2=mo[2];
+  m.obj=expr(o2);
+  if(!Object.keys(m.obj).length)throw new Error('falta la función objetivo (Maximize o Minimize)');
+  Object.keys(m.obj).forEach(ver);m.cons.forEach(function(r){Object.keys(r.a).forEach(ver);});
+  m.vars=m.orden;return m;}
+/* ---------- respaldo: símplex de dos fases + ramificación y acotamiento ---------- */
+function lpMax(M,lb,ub){
+  var n=M.vars.length,cols=[],sh=[],EPS=1e-9,INF=Infinity;
+  for(var j=0;j<n;j++){if(lb[j]===-INF){cols.push({j:j,s:1});cols.push({j:j,s:-1});sh.push(0);}else{cols.push({j:j,s:1});sh.push(lb[j]);}}
+  var nc=cols.length,rows=[];
+  M.cons.forEach(function(r,ri){var a=new Array(nc).fill(0),b=r.b;for(var j=0;j<n;j++)b-=(r.a[j]||0)*sh[j];cols.forEach(function(c,k){a[k]=(r.a[c.j]||0)*c.s;});rows.push({a:a,op:r.op,b:b,o:ri});});
+  for(var j2=0;j2<n;j2++)if(ub[j2]<INF){var a2=new Array(nc).fill(0);cols.forEach(function(c,k){if(c.j===j2)a2[k]=c.s;});rows.push({a:a2,op:'<=',b:ub[j2]-sh[j2],o:-1});}
+  var m=rows.length,flip=[],extra=0,tipo=[];
+  rows.forEach(function(r,i){flip[i]=1;if(r.b<0){r.a=r.a.map(function(v){return -v;});r.b=-r.b;r.op=r.op==='<='?'>=':(r.op==='>='?'<=':'=');flip[i]=-1;}
+    tipo[i]=r.op;if(r.op!=='=')extra++;});
+  var nart=0;rows.forEach(function(r){if(r.op!=='<=')nart++;});
+  var W=nc+extra+nart,T=[],base=[],ident=[],si=nc,ai=nc+extra,esArt={};
+  for(var i=0;i<m;i++){var f=new Array(W+1).fill(0);for(var k=0;k<nc;k++)f[k]=rows[i].a[k];f[W]=rows[i].b;
+    if(rows[i].op==='<='){f[si]=1;base[i]=si;ident[i]=si;si++;}
+    else if(rows[i].op==='>='){f[si]=-1;si++;f[ai]=1;base[i]=ai;ident[i]=ai;esArt[ai]=1;ai++;}
+    else{f[ai]=1;base[i]=ai;ident[i]=ai;esArt[ai]=1;ai++;}
+    T.push(f);}
+  function pivotar(r,c,z){var p=T[r][c];for(var k=0;k<=W;k++)T[r][k]/=p;
+    for(var i=0;i<m;i++)if(i!==r&&Math.abs(T[i][c])>EPS){var f=T[i][c];for(var k=0;k<=W;k++)T[i][k]-=f*T[r][k];}
+    if(Math.abs(z[c])>EPS){var f2=z[c];for(var k=0;k<=W;k++)z[k]-=f2*T[r][k];}base[r]=c;}
+  function iterar(z,prohibido){for(var it=0;it<5000;it++){var e=-1;for(var k=0;k<W;k++)if(z[k]<-EPS&&!(prohibido&&esArt[k])){e=k;break;}
+      if(e<0)return 'ok';var r=-1,mr=INF;for(var i=0;i<m;i++)if(T[i][e]>EPS){var q=T[i][W]/T[i][e];if(q<mr-EPS||(Math.abs(q-mr)<=EPS&&base[i]<base[r])){mr=q;r=i;}}
+      if(r<0)return 'sin cota';pivotar(r,e,z);}return 'ciclo';}
+  var z1=new Array(W+1).fill(0);for(var a3 in esArt)z1[a3]=1;
+  for(var i3=0;i3<m;i3++)if(esArt[base[i3]])for(var k3=0;k3<=W;k3++)z1[k3]-=T[i3][k3];
+  if(nart>0){iterar(z1,false);if(-z1[W]>1e-7)return {estado:'Infeasible'};
+    for(var i4=0;i4<m;i4++)if(esArt[base[i4]]){var c4=-1;for(var k4=0;k4<nc+extra;k4++)if(Math.abs(T[i4][k4])>1e-7){c4=k4;break;}if(c4>=0)pivotar(i4,c4,z1);}}
+  var z=new Array(W+1).fill(0);cols.forEach(function(c,k){z[k]=-M.c[c.j]*c.s;});
+  for(var i5=0;i5<m;i5++)if(Math.abs(z[base[i5]])>EPS){var f5=z[base[i5]];for(var k5=0;k5<=W;k5++)z[k5]-=f5*T[i5][k5];}
+  var res=iterar(z,true);if(res==='sin cota')return {estado:'Unbounded'};if(res!=='ok')return {estado:'Error'};
+  var val=new Array(W).fill(0);for(var i6=0;i6<m;i6++)val[base[i6]]=T[i6][W];
+  var x=new Array(n).fill(0);for(var j7=0;j7<n;j7++)x[j7]=sh[j7];cols.forEach(function(c,k){x[c.j]+=c.s*val[k];});
+  var obj=0;for(var j8=0;j8<n;j8++)obj+=M.c[j8]*x[j8];
+  var dual=new Array(M.cons.length).fill(0);for(var i7=0;i7<m;i7++)if(rows[i7].o>=0)dual[rows[i7].o]=flip[i7]*z[ident[i7]];
+  return {estado:'Optimal',x:x,obj:obj,dual:dual};}
+function respaldo(P){
+  var n=P.vars.length,idx={};P.vars.forEach(function(v,i){idx[v]=i;});
+  var c=P.vars.map(function(v){return (P.obj[v]||0)*(P.max?1:-1);});
+  var M={vars:P.vars,c:c,cons:P.cons.map(function(r){var a=[];P.vars.forEach(function(v,i){a[i]=r.a[v]||0;});return {a:a,op:r.op,b:r.b};})};
+  var lb=P.vars.map(function(v){return v in P.lb?P.lb[v]:0;}),ub=P.vars.map(function(v){return v in P.ub?P.ub[v]:Infinity;});
+  var ent=P.vars.map(function(v){return !!P.ent[v];});
+  var raiz0=lpMax(M,lb,ub);if(raiz0.estado!=='Optimal')return {estado:raiz0.estado};
+  if(!ent.some(Boolean)){return {estado:'Optimal',x:raiz0.x,obj:(P.max?1:-1)*raiz0.obj,dual:raiz0.dual.map(function(d){return (P.max?1:-1)*d;}),nodos:1};}
+  var mejor=null,nodos=0,pila=[{lb:lb,ub:ub}];
+  while(pila.length&&nodos<20000){var nd=pila.pop();nodos++;var r=lpMax(M,nd.lb,nd.ub);if(r.estado!=='Optimal')continue;
+    if(mejor&&r.obj<=mejor.obj+1e-7)continue;
+    var f=-1,fv=0;for(var j=0;j<n;j++)if(ent[j]){var fr=Math.abs(r.x[j]-Math.round(r.x[j]));if(fr>1e-6&&fr>fv){fv=fr;f=j;}}
+    if(f<0){mejor={x:r.x.map(function(v,j){return ent[j]?Math.round(v):v;}),obj:r.obj};continue;}
+    var l1=nd.lb.slice(),u1=nd.ub.slice();u1[f]=Math.floor(r.x[f]);var l2=nd.lb.slice(),u2=nd.ub.slice();l2[f]=Math.ceil(r.x[f]);
+    pila.push({lb:l2,ub:u2});pila.push({lb:l1,ub:u1});}
+  if(!mejor)return {estado:'Infeasible'};
+  return {estado:'Optimal',x:mejor.x,obj:(P.max?1:-1)*mejor.obj,dual:null,nodos:nodos};}
+/* ---------- HiGHS en WebAssembly ---------- */
+let promesa=null,registro=[];
+function cargarHighs(){
+  if(promesa)return promesa;
+  promesa=new Promise(function(res){var fin=false;function ok(v){if(!fin){fin=true;res(v);}}
+    try{var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/highs@1.16.0/build/highs.js';s.async=true;
+      s.onload=function(){try{if(typeof window.Module!=='function'){ok(null);return;}
+        var p=window.Module({locateFile:function(f){return 'https://cdn.jsdelivr.net/npm/highs@1.16.0/build/'+f;},print:function(l){registro.push(l);},printErr:function(l){registro.push(l);}});
+        Promise.resolve(p).then(ok,function(){ok(null);});}catch(e){ok(null);}};
+      s.onerror=function(){ok(null);};document.head.appendChild(s);setTimeout(function(){ok(null);},20000);}catch(e){ok(null);}});
+  return promesa;}
+function conHighs(h,txt,P){registro.length=0;var r=h.solve(txt,{output_flag:true});
+  var x=P.vars.map(function(v){return r.Columns&&r.Columns[v]?r.Columns[v].Primal:0;});
+  var dual=null,filas=null;if(r.Rows){filas=r.Rows.map(function(f){return {nombre:f.Name,act:f.Primal,dual:f.Dual};});}
+  var hayEnt=Object.keys(P.ent).length>0;
+  return {estado:r.Status,x:x,obj:r.ObjectiveValue,filas:filas,dual:hayEnt?null:filas};}
+/* ---------- salida ---------- */
+const ESTADO={Optimal:'óptimo encontrado',Infeasible:'infactible: ninguna solución cumple todas las restricciones',Unbounded:'no acotado: la función objetivo puede crecer sin límite','Primal infeasible or unbounded':'infactible o no acotado',Error:'error numérico'};
+function mostrar(P,r,motor){
+  var txt='';
+  if(r.estado==='Optimal'){txt='<b>'+(P.max?'Máximo':'Mínimo')+' = '+num(r.obj)+'</b>. '+P.vars.map(function(v,i){return v+' = '+num(r.x[i]);}).join(', ')+'. ';}
+  else txt='<b>'+(ESTADO[r.estado]||r.estado)+'</b>. ';
+  txt+=motor;
+  $('out').innerHTML='<span>'+txt+'</span>';
+  var s='',w=700;
+  if(r.estado==='Optimal'){var mx=Math.max.apply(null,r.x.map(Math.abs).concat([1e-9])),alto=Math.min(P.vars.length,6);
+    P.vars.slice(0,6).forEach(function(v,i){var y=14+i*22,bw=440*Math.abs(r.x[i])/mx;
+      s+='<text x="150" y="'+(y+14)+'" text-anchor="end" style="font-size:12px">'+v+'</text><rect x="158" y="'+y+'" width="'+Math.max(bw,2)+'" height="16" rx="3" style="fill:var(--c-enl-s);stroke:var(--c-enl)"/><text x="'+(166+bw)+'" y="'+(y+13)+'" style="font-size:12px;font-weight:700">'+num(r.x[i])+'</text>';});
+    $('svg').setAttribute('viewBox','0 0 '+w+' '+(28+alto*22));}
+  else{s='<text x="20" y="40" style="font-size:13px" class="m">Sin solución que dibujar: '+(ESTADO[r.estado]||r.estado)+'.</text>';$('svg').setAttribute('viewBox','0 0 700 70');}
+  $('svg').innerHTML=s;
+  var t='';
+  if(r.estado==='Optimal'){
+    t='<table class="l141-t"><tr><th>Restricción</th><th>Lado izquierdo</th><th>Límite</th><th>Precio sombra</th></tr>';
+    P.cons.forEach(function(c,i){var act=0;P.vars.forEach(function(v,j){act+=(c.a[v]||0)*r.x[j];});
+      var d=(r.filas&&r.filas[i]&&r.dual)?r.filas[i].dual:(r.dual&&!r.filas?r.dual[i]:null);
+      t+='<tr><td>'+c.nombre+'</td><td>'+num(act)+'</td><td>'+c.op+' '+num(c.b)+'</td><td>'+(d===null||d===undefined?'—':num(d))+'</td></tr>';});
+    t+='</table>';}
+  $('tab').innerHTML=t;
+}
+let tarea=0,highs=null;
+function resolver(sinRed){
+  var txt=$('lp').value,P;
+  try{P=parsear(txt);}catch(e){$('out').innerHTML='<span><b>No se pudo leer el modelo:</b> '+String(e.message).replace(/</g,'&lt;')+'.</span>';$('svg').innerHTML='';$('tab').innerHTML='';return;}
+  var mi=++tarea;
+  function conRespaldo(aviso){var r;try{r=respaldo(P);}catch(e){$('out').innerHTML='<span><b>El respaldo tampoco pudo resolverlo:</b> '+String(e.message).replace(/</g,'&lt;')+'.</span>';return;}
+    mostrar(P,r,aviso+' Resuelto con el respaldo propio en JavaScript (símplex de dos fases'+(r.nodos>1?' y ramificación y acotamiento, '+nf(r.nodos,0)+' nodos':'')+').');}
+  function usar(h){var r;try{r=conHighs(h,txt,P);}catch(e){var msg=String(e&&e.message||e);$('out').innerHTML='<span><b>HiGHS no pudo con el modelo:</b> '+msg.replace(/</g,'&lt;')+'. Prueba el respaldo.</span>';return;}
+    $('log').textContent=registro.join('\n')||'(HiGHS no escribió registro)';
+    var ver=h.version&&h.version.string?h.version.string:'';mostrar(P,r,'Resuelto con HiGHS '+ver+' en WebAssembly, dentro de tu navegador.');}
+  if($('resp').checked){conRespaldo('');return;}
+  if(highs){usar(highs);return;}
+  if(sinRed){conRespaldo('Al abrir la página y al cambiar de ejemplo se usa el respaldo; pulsa «Resolver» para cargar HiGHS.');return;}
+  $('out').innerHTML='<span>Cargando HiGHS (WebAssembly) desde jsDelivr…</span>';
+  cargarHighs().then(function(h){if(mi!==tarea)return;
+    if(!h){conRespaldo('HiGHS no se pudo cargar (¿sin red?).');return;}
+    highs=h;try{usar(h);}catch(e){conRespaldo('HiGHS falló al mostrar el resultado.');}},function(){conRespaldo('HiGHS no se pudo cargar.');});
+}
+$('go').addEventListener('click',function(){resolver(false);});
+$('resp').addEventListener('change',function(){resolver(true);});
+$('ej').addEventListener('change',function(){$('lp').value=EJ[$('ej').value];resolver(true);});
+$('lp').value=EJ.armado;
+resolver(true);
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="14-lab-2"]');
+const $=id=>raiz.querySelector('#l142-'+id);
+function nf(x,d){var s=Number(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');}
+const LOG=[{"src":"","nodos":0,"cola":0,"cota":0.0,"mejor":null,"gap":"inf","t":0.0},{"src":"","nodos":0,"cola":0,"cota":22.878115,"mejor":null,"gap":"inf","t":0.0},{"src":"L","nodos":0,"cola":0,"cota":34.2283,"mejor":46.4753,"gap":"26.35%","t":1.7},{"src":"B","nodos":407,"cola":32,"cota":36.381635,"mejor":46.1588,"gap":"21.18%","t":4.4},{"src":"B","nodos":407,"cola":31,"cota":36.381635,"mejor":45.8598,"gap":"20.67%","t":4.4},{"src":"T","nodos":407,"cola":30,"cota":36.381635,"mejor":45.8209,"gap":"20.60%","t":4.4},{"src":"B","nodos":407,"cola":30,"cota":36.381635,"mejor":45.7868,"gap":"20.54%","t":4.4},{"src":"B","nodos":407,"cola":24,"cota":36.381635,"mejor":44.2649,"gap":"17.81%","t":4.4},{"src":"B","nodos":407,"cola":24,"cota":36.381635,"mejor":44.2308,"gap":"17.75%","t":4.4},{"src":"B","nodos":808,"cola":45,"cota":37.81784083,"mejor":43.4283,"gap":"12.92%","t":4.9},{"src":"L","nodos":1619,"cola":91,"cota":37.82130583,"mejor":42.4274,"gap":"10.86%","t":6.8},{"src":"L","nodos":1619,"cola":74,"cota":37.82130583,"mejor":40.7607,"gap":"7.21%","t":6.8},{"src":"","nodos":7788,"cola":220,"cota":38.48222545,"mejor":40.7607,"gap":"5.59%","t":11.8},{"src":"L","nodos":14123,"cola":316,"cota":38.80013333,"mejor":40.7119,"gap":"4.70%","t":18.2},{"src":"","nodos":18549,"cola":275,"cota":39.09122167,"mejor":40.7119,"gap":"3.98%","t":23.3},{"src":"","nodos":21959,"cola":156,"cota":39.52575,"mejor":40.7119,"gap":"2.91%","t":28.4},{"src":"","nodos":22730,"cola":0,"cota":40.70787,"mejor":40.7119,"gap":"0.01%","t":30.7}];
+const OPT=40.7119;
+function brecha(r){return r.mejor===null?null:100*(r.mejor-r.cota)/Math.abs(r.mejor);}
+function dibujar(){
+  const lim=+$('t').value,tol=+$('g').value;$('t-o').textContent=lim+' s';
+  // instante de parada: la primera fila con brecha <= tol, o el límite de tiempo
+  let parada=null,motivo='tiempo',fila=null;
+  for(const r of LOG){const b=brecha(r);if(r.t>lim)break;fila=r;if(b!==null&&b<=tol+1e-9){parada=r.t;motivo='brecha';break;}}
+  if(parada===null){parada=Math.min(lim,LOG[LOG.length-1].t);if(lim>=LOG[LOG.length-1].t)motivo='fin';}
+  const vistas=LOG.filter(r=>r.t<=parada+1e-9&&(motivo!=='brecha'||LOG.indexOf(r)<=LOG.indexOf(fila)));
+  const ult=vistas[vistas.length-1],ultMejor=vistas.filter(r=>r.mejor!==null).pop();
+  // gráfica
+  const gx0=50,gy0=16,gw=620,gh=230,ymin=20,ymax=50,xmax=60;
+  const gx=t=>gx0+gw*t/xmax,gy=v=>gy0+gh*(1-(v-ymin)/(ymax-ymin));
+  let s='<rect x="'+gx0+'" y="'+gy0+'" width="'+gw+'" height="'+gh+'" style="fill:var(--card);stroke:var(--line)"/>';
+  [20,30,40,50].forEach(v=>{s+='<line x1="'+gx0+'" y1="'+gy(v)+'" x2="'+(gx0+gw)+'" y2="'+gy(v)+'" style="stroke:var(--line);opacity:.6"/><text x="'+(gx0-6)+'" y="'+(gy(v)+4)+'" text-anchor="end" class="m" style="font-size:11px">'+v+'</text>';});
+  for(let t=0;t<=60;t+=10)s+='<text x="'+gx(t)+'" y="'+(gy0+gh+15)+'" text-anchor="middle" class="m" style="font-size:11px">'+t+'</text>';
+  s+='<text x="'+(gx0+gw/2)+'" y="'+(gy0+gh+32)+'" text-anchor="middle" class="m" style="font-size:11px">segundos</text><text x="4" y="12" class="m" style="font-size:11px">km</text>';
+  s+='<line x1="'+gx0+'" y1="'+gy(OPT)+'" x2="'+(gx0+gw)+'" y2="'+gy(OPT)+'" style="stroke:var(--good);stroke-width:1.6;stroke-dasharray:5 4"/>';
+  function esc(vals){const pts=[];vals.forEach((p,i)=>{if(i)pts.push([p[0],vals[i-1][1]]);pts.push(p);});const u=vals[vals.length-1];pts.push([Math.max(parada,u[0]),u[1]]);return pts.map(p=>gx(Math.min(p[0],parada)).toFixed(1)+','+gy(p[1]).toFixed(1)).join(' ');}
+  const cota=vistas.filter(r=>r.cota>1).map(r=>[r.t,r.cota]),mej=vistas.filter(r=>r.mejor!==null).map(r=>[r.t,r.mejor]);
+  if(cota.length)s+='<polyline points="'+esc(cota)+'" style="fill:none;stroke:var(--accent);stroke-width:2.6"/>';
+  if(mej.length)s+='<polyline points="'+esc(mej)+'" style="fill:none;stroke:var(--c-apl);stroke-width:2.6"/>';
+  s+='<line x1="'+gx(parada)+'" y1="'+gy0+'" x2="'+gx(parada)+'" y2="'+(gy0+gh)+'" style="stroke:var(--warm);stroke-width:1.6"/>';
+  $('svg').innerHTML=s;
+  // lectura
+  const b=ult?brecha(ult):null;
+  let txt;
+  if(!ultMejor){txt='Con un límite de '+lim+' s el solucionador se detiene <b>sin ninguna solución</b>: la primera aparece a los '+nf(LOG.filter(r=>r.mejor!==null)[0].t,1)+' s. La cota inferior es '+nf(ult?ult.cota:0,2)+' km. Un límite de tiempo sin solución factible no sirve de nada: hay que dar más tiempo o una ruta de partida (por ejemplo, la de 2-opt).';}
+  else{const sob=100*(ultMejor.mejor-OPT)/OPT;
+    txt='Se detiene a los <b>'+nf(parada,1)+' s</b> '+(motivo==='brecha'?'porque la brecha ('+nf(b,2)+' %) ya no supera el '+nf(tol,2)+' % permitido':(motivo==='fin'?'porque probó la optimalidad (brecha '+nf(b,2)+' %)':'porque se acabó el tiempo'))+'. Devuelve una ruta de <b>'+nf(ultMejor.mejor,2)+' km</b>, con cota inferior '+nf(ult.cota,2)+' km y brecha '+nf(b,2)+' %. '+(sob<0.005?'Es la ruta óptima.':'Es un '+nf(sob,2)+' % más larga que la óptima (40,71 km), aunque el solucionador solo puede decir que no está a más de '+nf(b,2)+' % de la mejor posible.');}
+  $('out').innerHTML='<span>'+txt+'</span>';
+  // tabla
+  let t='<table class="l142-t"><tr><th>Tiempo</th><th>Nodos</th><th>Cota</th><th>Mejor solución</th><th>Brecha</th></tr>';
+  LOG.forEach(r=>{const fuera=vistas.indexOf(r)<0,g=brecha(r);t+='<tr'+(fuera?' class="l142-fuera"':'')+'><td>'+nf(r.t,1)+' s</td><td>'+nf(r.nodos,0)+'</td><td>'+nf(r.cota,2)+'</td><td>'+(r.mejor===null?'—':nf(r.mejor,2))+'</td><td>'+(g===null?'—':nf(g,2)+' %')+'</td></tr>';});
+  $('tab').innerHTML=t+'</table>';
+}
+$('t').addEventListener('input',dibujar);$('g').addEventListener('change',dibujar);
+dibujar();
+})();
+</script>
+</body>
+</html>

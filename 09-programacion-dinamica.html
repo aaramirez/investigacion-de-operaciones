@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Programación dinámica · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="programacion-dinamica">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 14</span><h1>Programación dinámica: decidir por etapas</h1><p class="lede">Un camión de la distribuidora cuesta 60 mil USD nuevo y cada año opera más caro. ¿Se vende al año, a los dos, a los tres? Hay 16 maneras de decidirlo en cinco años y 536.870.912 en treinta, pero una tabla de 10 casillas, llenada desde el final hacia el principio, da la mejor: 90 mil USD. Este capítulo enseña esa idea, el principio de optimalidad de Bellman, y la usa en tres decisiones de la distribuidora: cuándo reemplazar un camión, cuánto producir cada mes y qué cargar en un camión de 10 palés.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Etapas, estados, decisiones y la función de valor</h2><div class="prose"><p>Hasta aquí las decisiones del curso se tomaron de una vez: cuánto armar de cada caja (capítulos <a href="02-programacion-lineal.html">2</a> a <a href="04-dualidad-y-sensibilidad.html">4</a>), qué camiones comprar (<a href="05-programacion-entera.html">5</a>), qué enviar a cada barrio (<a href="07-transporte-y-asignacion.html">7</a>). Muchas decisiones, en cambio, son una <b>secuencia</b>: lo que se decide hoy cambia lo que se puede decidir mañana. La distribuidora tiene un camión que compró nuevo por 60 mil USD y debe decidir, cada fin de año, si lo conserva o lo vende para comprar otro. Cuanto más viejo, más cuesta operarlo y menos vale en reventa:</p><div class="tbl"><table><thead><tr><th>Edad al empezar el año</th><th>Costo de operar ese año (miles USD)</th><th>Edad al vender</th><th>Reventa (miles USD)</th></tr></thead><tbody><tr><td>0 (nuevo)</td><td>5</td><td>1 año</td><td>45</td></tr><tr><td>1 año</td><td>7</td><td>2 años</td><td>36</td></tr><tr><td>2 años</td><td>10</td><td>3 años</td><td>28</td></tr><tr><td>3 años</td><td>14</td><td>4 años</td><td>21</td></tr><tr><td>4 años</td><td>19</td><td>5 años</td><td>15</td></tr></tbody></table></div><p>El <b>horizonte</b> (<i>horizon</i>) es de cinco años; al terminar el quinto, el camión que se tenga se vende. ¿Qué política de reemplazo cuesta menos en total? Con cuatro puntos de decisión (los finales de los años 1 a 4) y dos opciones en cada uno hay <span class="math">2^4 = 16</span> políticas: se podrían probar todas. Con treinta años serían <span class="math">2^{29} = 536.870.912</span>. La <b>programación dinámica</b> (<i>dynamic programming</i>) evita esa explosión con una observación simple: lo que importa de todo el pasado es solo <b>la edad del camión</b>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un viaje en carretera con paradas. Para saber cuál es la mejor manera de llegar a la capital, no hace falta mirar todos los caminos posibles desde tu casa: basta que, en cada pueblo, sepas cuál es la mejor manera de seguir desde ahí. Empieza por los pueblos pegados a la capital (la respuesta es obvia), después los que les siguen, y así hacia atrás hasta tu casa. Un GPS (<i>Global Positioning System</i>, sistema de posicionamiento global) hace exactamente esto cuando recalcula la ruta desde cualquier esquina en que te equivocaste.</p></div><div class="prose"><p>Los ingredientes de un problema de programación dinámica son cinco, y conviene nombrarlos antes de calcular:</p><ul><li><b>Etapas</b> (<i>stages</i>), <span class="math">t = 1, 2, \dots, T</span>: los momentos en que se decide. Aquí, el final de cada año.</li><li><b>Estado</b> (<i>state</i>), <span class="math">s</span>: lo mínimo que hay que saber en la etapa <span class="math">t</span> para decidir bien. Aquí, la edad <span class="math">e</span> del camión. El estado resume el pasado: no importa cómo se llegó a «tres años de edad».</li><li><b>Decisión</b> (<i>decision</i>, <i>action</i>), <span class="math">x</span>: lo que se elige en cada estado. Aquí, <i>conservar</i> o <i>reemplazar</i>.</li><li><b>Transición</b> (<i>transition</i>): a qué estado se pasa. Conservar lleva de edad <span class="math">e</span> a <span class="math">e+1</span>; reemplazar lleva a la edad 1 (el camión nuevo ya operó un año).</li><li><b>Costo de la etapa</b> <span class="math">c(t, s, x)</span>: lo que cuesta esa decisión ese año. Conservar cuesta operar el año siguiente; reemplazar cuesta <span class="math">60 - \text{reventa} + 5</span>.</li></ul><p>La pieza central es la <b>función de valor</b> (<i>value function</i>) <span class="math">V_t(s)</span>: el costo mínimo de todo lo que falta, desde la etapa <span class="math">t</span> en el estado <span class="math">s</span> hasta el final. Si se conoce <span class="math">V_{t+1}</span>, la de la etapa <span class="math">t</span> sale de comparar las decisiones posibles:</p><div class="math-display">V_t(s) = \min_{x} \Big\{ c(t, s, x) + V_{t+1}\big(g(t, s, x)\big) \Big\}, \qquad V_T(s) = \text{valor final de } s</div><p>donde <span class="math">g</span> es la función de transición. En el camión, el valor final es el ingreso por vender: <span class="math">V_5(e) = -\text{reventa}(e)</span> (un costo negativo es un ingreso). Un ejemplo con las cuentas a la vista: al final del año 4, con un camión de 3 años, conservar cuesta <span class="math">14 + V_5(4) = 14 - 21 = -7</span> y reemplazar cuesta <span class="math">(60 - 28 + 5) + V_5(1) = 37 - 45 = -8</span>. Gana reemplazar por un mil: <span class="math">V_4(3) = -8</span>.</p></div><figure class="fig fig-esquema" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 880 466" style="min-width:760px" role="img" aria-label="Red de etapas del reemplazo de un camión. Columnas: el final de cada año, de 1 a 5. Filas: la edad del camión, de 1 a 5 años. Cada nodo muestra el costo mínimo desde ahí hasta el final del quinto año, V. Desde cada nodo salen dos flechas: conservar, que pasa a la edad siguiente en el año siguiente, y reemplazar, que vuelve a la edad 1. El camino óptimo desde el camión nuevo conserva en los finales de los años 1 y 2, reemplaza al final del año 3 y conserva al final del año 4, con costo total de 90 mil dólares." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s091-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s091-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s091-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s091-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s091-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s091-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL REEMPLAZO COMO UNA RED POR ETAPAS (COSTOS EN MILES DE USD)</text>
+<text x="120" y="50" class="t t-s t-b" text-anchor="middle">final del año 1</text>
+<text x="285" y="50" class="t t-s t-b" text-anchor="middle">final del año 2</text>
+<text x="450" y="50" class="t t-s t-b" text-anchor="middle">final del año 3</text>
+<text x="615" y="50" class="t t-s t-b" text-anchor="middle">final del año 4</text>
+<text x="780" y="50" class="t t-s t-b" text-anchor="middle">final del año 5 (se vende)</text>
+<text x="24" y="89" class="t t-s t-m" text-anchor="start">1 año</text>
+<text x="24" y="151" class="t t-s t-m" text-anchor="start">2 años</text>
+<text x="24" y="213" class="t t-s t-m" text-anchor="start">3 años</text>
+<text x="24" y="275" class="t t-s t-m" text-anchor="start">4 años</text>
+<text x="24" y="337" class="t t-s t-m" text-anchor="start">5 años</text>
+<line x1="168" y1="85" x2="234" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="333" y1="85" x2="399" y2="147" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="333" y1="85" x2="399" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="333" y1="147" x2="399" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="498" y1="85" x2="564" y2="147" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="498" y1="85" x2="564" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="498" y1="147" x2="564" y2="209" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="498" y1="147" x2="564" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="498" y1="209" x2="564" y2="271" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="663" y1="85" x2="729" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="663" y1="147" x2="729" y2="209" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="663" y1="147" x2="729" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="663" y1="209" x2="729" y2="271" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="663" y1="209" x2="729" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="663" y1="271" x2="729" y2="333" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="663" y1="271" x2="729" y2="85" class="ln" style="stroke:var(--line);stroke-width:1.2"/>
+<line x1="168" y1="85" x2="234" y2="147" class="ln s-enl" marker-end="url(#s091-enl)" style="stroke-width:3"/>
+<text x="206.5" y="108" class="t t-s t-b k-enl" text-anchor="middle">+7</text>
+<line x1="333" y1="147" x2="399" y2="209" class="ln s-enl" marker-end="url(#s091-enl)" style="stroke-width:3"/>
+<text x="371.5" y="170" class="t t-s t-b k-enl" text-anchor="middle">+10</text>
+<line x1="498" y1="209" x2="564" y2="85" class="ln s-apl" marker-end="url(#s091-apl)" style="stroke-width:3"/>
+<text x="518.5" y="149" class="t t-s t-b k-apl" text-anchor="middle">+37</text>
+<line x1="663" y1="85" x2="729" y2="147" class="ln s-enl" marker-end="url(#s091-enl)" style="stroke-width:3"/>
+<text x="701.5" y="108" class="t t-s t-b k-enl" text-anchor="middle">+7</text>
+<rect x="72" y="65" width="96" height="40" rx="7" class="c-enl"/>
+<text x="120" y="82" class="t t-b" text-anchor="middle">V = 25</text>
+<text x="120" y="97" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">conservar</text>
+<rect x="237" y="65" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="285" y="82" class="t t-b" text-anchor="middle">V = 7</text>
+<text x="285" y="97" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">conservar</text>
+<rect x="237" y="127" width="96" height="40" rx="7" class="c-enl"/>
+<text x="285" y="144" class="t t-b" text-anchor="middle">V = 18</text>
+<text x="285" y="159" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">conservar</text>
+<rect x="402" y="65" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="450" y="82" class="t t-b" text-anchor="middle">V = -11</text>
+<text x="450" y="97" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">conservar</text>
+<rect x="402" y="127" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="450" y="144" class="t t-b" text-anchor="middle">V = 0</text>
+<text x="450" y="159" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">reemplazar</text>
+<rect x="402" y="189" width="96" height="40" rx="7" class="c-apl"/>
+<text x="450" y="206" class="t t-b" text-anchor="middle">V = 8</text>
+<text x="450" y="221" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">reemplazar</text>
+<rect x="567" y="65" width="96" height="40" rx="7" class="c-enl"/>
+<text x="615" y="82" class="t t-b" text-anchor="middle">V = -29</text>
+<text x="615" y="97" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">conservar</text>
+<rect x="567" y="127" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="615" y="144" class="t t-b" text-anchor="middle">V = -18</text>
+<text x="615" y="159" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">conservar</text>
+<rect x="567" y="189" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="615" y="206" class="t t-b" text-anchor="middle">V = -8</text>
+<text x="615" y="221" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">reemplazar</text>
+<rect x="567" y="251" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="615" y="268" class="t t-b" text-anchor="middle">V = -1</text>
+<text x="615" y="283" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">reemplazar</text>
+<rect x="732" y="65" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="780" y="82" class="t t-b" text-anchor="middle">V = -45</text>
+<text x="780" y="97" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">vender</text>
+<rect x="732" y="127" width="96" height="40" rx="7" class="c-enl"/>
+<text x="780" y="144" class="t t-b" text-anchor="middle">V = -36</text>
+<text x="780" y="159" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">vender</text>
+<rect x="732" y="189" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="780" y="206" class="t t-b" text-anchor="middle">V = -28</text>
+<text x="780" y="221" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">vender</text>
+<rect x="732" y="251" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="780" y="268" class="t t-b" text-anchor="middle">V = -21</text>
+<text x="780" y="283" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">vender</text>
+<rect x="732" y="313" width="96" height="40" rx="7" class="caja" style="opacity:.9"/>
+<text x="780" y="330" class="t t-b" text-anchor="middle">V = -15</text>
+<text x="780" y="345" class="t t-xs t-m" text-anchor="middle" style="letter-spacing:0">vender</text>
+<text x="20" y="408" class="t t-s t-m" text-anchor="start">Verde: conservar. Rosa: reemplazar. El número sobre cada flecha es lo que cuesta esa decisión (miles de USD). Cada V es el costo mínimo desde ese nodo hasta el</text>
+<text x="20" y="425" class="t t-s t-m" text-anchor="start">final; el costo total es 60 + 5 + V(1, 1) = 60 + 5 + 25 = 90.</text>
+<text x="20" y="446" class="t t-s t-m" text-anchor="start">En V(2, 2) conservar y reemplazar cuestan lo mismo (18): hay otro camino óptimo, que reemplaza al final del año 2.</text>
+</svg></div><figcaption><b>El reemplazo como una red por etapas.</b> Cada columna es el final de un año y cada fila, la edad del camión; el número de cada nodo es <span class="math">V</span>, el costo mínimo desde ahí hasta el final (en miles de USD). De cada nodo salen dos flechas: conservar (pasa a la edad siguiente) y reemplazar (vuelve a la edad 1). En color, el camino óptimo desde un camión nuevo: conservar dos años, reemplazar al final del tercero y conservar el cuarto. Cuesta 60 + 5 + 25 = 90.</figcaption></figure><div class="prose"><p>Con cinco años la red tiene <span class="math">1 + 2 + 3 + 4 = 10</span> nodos de decisión, no 16 caminos que recorrer uno por uno. Con treinta años, como la edad no pasa de 5, la tabla tendría a lo sumo <span class="math">5 \times 29 = 145</span> estados, frente a los <span class="math">2^{29}</span> caminos. La programación dinámica cambia el número de caminos, que crece de forma exponencial (<span class="math">2^T</span>), por el número de estados, que crece de forma lineal con el horizonte.</p></div></section>
+<section><h2>El principio de optimalidad de Bellman (1957)</h2><div class="prose"><p>Richard Bellman formuló la idea en la década de 1950 mientras trabajaba en RAND (<i>Research and Development</i>, un centro de investigación de Estados Unidos), y la publicó como libro en 1957 (<i>Dynamic Programming</i>). Su enunciado original es una frase: una política óptima tiene la propiedad de que, cualquiera sea el estado inicial y la primera decisión, las decisiones que siguen forman una política óptima para el estado que resulta. Es la afirmación del GPS: si la mejor ruta de tu casa a la capital pasa por cierto pueblo, el tramo que sigue de ese pueblo a la capital es la mejor ruta <i>desde ese pueblo</i>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un tendero reparte las ventas del año entre sus empleados y les pide a cada uno el mejor plan posible para su parte. Si alguno de los planes del tramo de diciembre se pudiera mejorar sin tocar lo ya decidido en enero a noviembre, el plan completo del año también mejoraría. Por eso nadie necesita revisar el año entero cada vez que mejora un tramo: se mejora cada tramo por separado, empezando por el último.</p></div><div class="prose"><p>Conviene enunciarlo con la precisión de un teorema, porque de él depende todo el método.</p></div><div class="enunciado enunciado-teorema" id="c9-bellman"><p class="enunciado-t"><b>Teorema 9.1</b> <span class="nombre">(ecuación de Bellman para horizonte finito)</span></p><p>Sea <span class="math">V_t(s)</span> el costo mínimo, sobre todas las políticas, de las etapas <span class="math">t, t+1, \dots, T</span> cuando la etapa <span class="math">t</span> empieza en el estado <span class="math">s</span>, con costo final <span class="math">V_T(s)</span> conocido. Si el costo total es la suma de los costos de las etapas y el estado siguiente depende solo del estado y la decisión actuales, entonces para <span class="math">t &lt; T</span></p><div class="math-display">V_t(s) = \min_{x}\Big\{ c(t,s,x) + V_{t+1}\big(g(t,s,x)\big)\Big\}.</div><p>Además, una política que en cada <span class="math">(t, s)</span> elige un <span class="math">x</span> que alcanza el mínimo es óptima desde cualquier estado.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c9-bellman">Teorema 9.1</a></summary><p>Fija <span class="math">(t, s)</span> y una decisión inicial <span class="math">x</span>, que lleva al estado <span class="math">s' = g(t, s, x)</span>. Cualquier política que empiece con <span class="math">x</span> cuesta <span class="math">c(t,s,x)</span> más el costo de lo que hace desde <span class="math">(t+1, s')</span>. Por definición de <span class="math">V_{t+1}</span>, ese resto cuesta al menos <span class="math">V_{t+1}(s')</span>; así que toda política que empieza con <span class="math">x</span> cuesta al menos <span class="math">c(t,s,x) + V_{t+1}(s')</span>. Por otro lado, la política que hace <span class="math">x</span> y después sigue la mejor política desde <span class="math">(t+1, s')</span> cuesta <i>exactamente</i> <span class="math">c(t,s,x) + V_{t+1}(s')</span>. Entonces el mínimo de las políticas que empiezan con <span class="math">x</span> vale esa cantidad. Minimizar sobre <span class="math">x</span> da la ecuación. Para la última afirmación, por inducción hacia atrás: si desde <span class="math">t+1</span> la política elegida cuesta <span class="math">V_{t+1}</span> en todo estado, desde <span class="math">t</span> cuesta <span class="math">c + V_{t+1}(s')</span> con el <span class="math">x</span> que alcanza el mínimo, que es <span class="math">V_t(s)</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Dos condiciones sostienen la demostración, y son también los dos límites del método. La primera es la <b>aditividad</b> (<i>additivity</i>): el costo total es una suma de costos por etapa (o una función que se puede calcular así, como un producto o un máximo). La segunda es la <b>propiedad de Markov</b> (<i>Markov property</i>) del estado: el futuro depende del pasado solo a través del estado. Si el precio de reventa dependiera del número de reparaciones que tuvo el camión, la edad no bastaría: habría que <b>ampliar el estado</b> (<i>state augmentation</i>) a (edad, reparaciones). Eso siempre se puede hacer, pero cada dato que se agrega multiplica el número de estados, y eso es el tema de la última sección.</p></div><figure class="fig fig-esquema" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 404" style="min-width:760px" role="img" aria-label="Principio de optimalidad de Bellman con el camión. Un camino de 90 mil dólares va del inicio hasta el final del año 3 con costo 82 y de ahí al final del horizonte con costo 8. Si el segundo tramo no fuera el mejor desde ese punto, por ejemplo si costara 13 en vez de 8, se podría cambiar solo ese tramo y bajar el costo total, lo cual contradice que el camino fuera óptimo." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s093-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s093-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s093-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s093-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s093-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s093-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL PRINCIPIO DE OPTIMALIDAD: EL RESTO DE UN CAMINO ÓPTIMO ES ÓPTIMO</text>
+<circle cx="70" cy="190" r="30" class="c-red"/>
+<text x="70" y="194" class="t t-s t-b" text-anchor="middle">inicio</text>
+<circle cx="430" cy="190" r="44" class="c-enl"/>
+<text x="430" y="186" class="t t-xs t-b" text-anchor="middle" style="letter-spacing:0">final del año 3</text>
+<text x="430" y="202" class="t t-s t-b" text-anchor="middle">edad 3</text>
+<circle cx="790" cy="190" r="30" class="c-red"/>
+<text x="790" y="194" class="t t-s t-b" text-anchor="middle">final</text>
+<line x1="100" y1="190" x2="384" y2="190" class="ln s-red" marker-end="url(#s093-red)" style="stroke-width:3"/>
+<text x="247" y="174" class="t t-s t-b k-red" text-anchor="middle">tramo 1: costo 82</text>
+<line x1="474" y1="190" x2="757" y2="190" class="ln s-enl" marker-end="url(#s093-enl)" style="stroke-width:4"/>
+<text x="610" y="174" class="t t-s t-b k-enl" text-anchor="middle">tramo 2 óptimo desde aquí: costo 8</text>
+<path d="M466 222 Q610 292 762 216" class="ln s-apl" marker-end="url(#s093-apl)" style="stroke-width:2;stroke-dasharray:6 4"/>
+<text x="610" y="288" class="t t-s t-b k-apl" text-anchor="middle">otra manera de seguir: costo 13</text>
+<rect x="20" y="40" width="820" height="70" rx="8" class="caja"/>
+<text x="34" y="62" class="t t-s" text-anchor="start">Si el camino óptimo (costo total 82 + 8 = 90) pasa por «final del año 3, edad 3», entonces el tramo que sigue es el mejor posible desde ese punto. Si</text>
+<text x="34" y="79" class="t t-s" text-anchor="start">hubiera otro tramo más barato, bastaría cambiarlo para abaratar todo el camino, y entonces el original no habría sido óptimo.</text>
+<rect x="20" y="300" width="820" height="90" rx="8" class="caja"/>
+<text x="34" y="322" class="t t-s" text-anchor="start">Con el tramo de 13 el total sería 82 + 13 = 95 &gt; 90. Por eso la tabla de V solo necesita, en cada nodo, la mejor continuación: V(3, 3) = 8.</text>
+<text x="34" y="343" class="t t-s t-m" text-anchor="start">Bellman (1957): una política óptima tiene la propiedad de que, sea cual sea el estado inicial y la primera decisión, las decisiones restantes son óptimas</text>
+<text x="34" y="360" class="t t-s t-m" text-anchor="start">para el estado que resulta.</text>
+</svg></div><figcaption><b>El principio de optimalidad con el camión.</b> Un camino óptimo de 90 mil USD llega al final del año 3 con un camión de tres años, habiendo gastado 82, y desde ahí le faltan 8. Si desde ese nodo hubiera otra manera de seguir más barata, se la podría pegar al primer tramo y bajar el total; como no la hay, el segundo tramo debe ser el mejor posible desde ahí. Con un segundo tramo de 13 (por ejemplo, conservar un año más) el total sería 95.</figcaption></figure></section>
+<section><h2>Recursión hacia atrás y hacia adelante</h2><div class="prose"><p>La ecuación del teorema se evalúa en un orden obligado: para calcular la etapa <span class="math">t</span> hace falta haber calculado la <span class="math">t+1</span>. Eso es la <b>recursión hacia atrás</b> (<i>backward recursion</i>): se empieza por el final, donde la respuesta se conoce, y se retrocede etapa por etapa llenando la tabla. Para el camión:</p><div class="tbl"><table><thead><tr><th>Edad</th><th>V₅ (se vende)</th><th>V₄</th><th>V₃</th><th>V₂</th><th>V₁</th></tr></thead><tbody><tr><td>1 año</td><td>−45</td><td>−29 conservar</td><td>−11 conservar</td><td>7 conservar</td><td>25 conservar</td></tr><tr><td>2 años</td><td>−36</td><td>−18 conservar</td><td>0 reemplazar</td><td>18 conservar</td><td></td></tr><tr><td>3 años</td><td>−28</td><td>−8 reemplazar</td><td>8 reemplazar</td><td></td><td></td></tr><tr><td>4 años</td><td>−21</td><td>−1 reemplazar</td><td></td><td></td><td></td></tr><tr><td>5 años</td><td>−15</td><td></td><td></td><td></td><td></td></tr></tbody></table></div></div><figure class="fig fig-flujo" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 880 426" style="min-width:760px" role="img" aria-label="Recursión hacia atrás del reemplazo de un camión, en siete pasos. Paso 1: V del final del año 5 es menos la reventa, de menos 45 a menos 15. Pasos 2 a 5: se llena V para los finales de los años 4, 3, 2 y 1, comparando conservar con reemplazar. Paso 6: se suman la compra, 60, y el primer año, 5, a V(1, 1) = 25 y da 90. Paso 7: se lee la política hacia adelante: conservar, conservar, reemplazar, conservar." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s092-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s092-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s092-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s092-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s092-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s092-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RECURSIÓN HACIA ATRÁS: SE LLENA LA TABLA DESDE EL FINAL</text>
+<rect x="20" y="50" width="150" height="214" rx="8" class="caja"/>
+<text x="95" y="72" class="t t-s t-b" text-anchor="middle">1 · Fin del horizonte</text>
+<rect x="28" y="82" width="134" height="26" rx="5" class="caja"/>
+<text x="36" y="100" class="t t-s" text-anchor="start">1 año</text>
+<text x="156" y="100" class="t t-s t-b" text-anchor="end">-45  vende</text>
+<rect x="28" y="114" width="134" height="26" rx="5" class="caja"/>
+<text x="36" y="132" class="t t-s" text-anchor="start">2 años</text>
+<text x="156" y="132" class="t t-s t-b" text-anchor="end">-36  vende</text>
+<rect x="28" y="146" width="134" height="26" rx="5" class="caja"/>
+<text x="36" y="164" class="t t-s" text-anchor="start">3 años</text>
+<text x="156" y="164" class="t t-s t-b" text-anchor="end">-28  vende</text>
+<rect x="28" y="178" width="134" height="26" rx="5" class="caja"/>
+<text x="36" y="196" class="t t-s" text-anchor="start">4 años</text>
+<text x="156" y="196" class="t t-s t-b" text-anchor="end">-21  vende</text>
+<rect x="28" y="210" width="134" height="26" rx="5" class="caja"/>
+<text x="36" y="228" class="t t-s" text-anchor="start">5 años</text>
+<text x="156" y="228" class="t t-s t-b" text-anchor="end">-15  vende</text>
+<line x1="172" y1="157" x2="190" y2="157" class="ln" marker-end="url(#s092-m)"/>
+<rect x="192" y="50" width="150" height="214" rx="8" class="caja"/>
+<text x="267" y="72" class="t t-s t-b" text-anchor="middle">2 · Final del año 4</text>
+<rect x="200" y="82" width="134" height="26" rx="5" class="c-enl"/>
+<text x="208" y="100" class="t t-s" text-anchor="start">1 año</text>
+<text x="328" y="100" class="t t-s t-b" text-anchor="end">-29  C</text>
+<rect x="200" y="114" width="134" height="26" rx="5" class="c-enl"/>
+<text x="208" y="132" class="t t-s" text-anchor="start">2 años</text>
+<text x="328" y="132" class="t t-s t-b" text-anchor="end">-18  C</text>
+<rect x="200" y="146" width="134" height="26" rx="5" class="c-apl"/>
+<text x="208" y="164" class="t t-s" text-anchor="start">3 años</text>
+<text x="328" y="164" class="t t-s t-b" text-anchor="end">-8  R</text>
+<rect x="200" y="178" width="134" height="26" rx="5" class="c-apl"/>
+<text x="208" y="196" class="t t-s" text-anchor="start">4 años</text>
+<text x="328" y="196" class="t t-s t-b" text-anchor="end">-1  R</text>
+<line x1="344" y1="157" x2="362" y2="157" class="ln" marker-end="url(#s092-m)"/>
+<rect x="364" y="50" width="150" height="214" rx="8" class="caja"/>
+<text x="439" y="72" class="t t-s t-b" text-anchor="middle">3 · Final del año 3</text>
+<rect x="372" y="82" width="134" height="26" rx="5" class="c-enl"/>
+<text x="380" y="100" class="t t-s" text-anchor="start">1 año</text>
+<text x="500" y="100" class="t t-s t-b" text-anchor="end">-11  C</text>
+<rect x="372" y="114" width="134" height="26" rx="5" class="c-apl"/>
+<text x="380" y="132" class="t t-s" text-anchor="start">2 años</text>
+<text x="500" y="132" class="t t-s t-b" text-anchor="end">0  R</text>
+<rect x="372" y="146" width="134" height="26" rx="5" class="c-apl"/>
+<text x="380" y="164" class="t t-s" text-anchor="start">3 años</text>
+<text x="500" y="164" class="t t-s t-b" text-anchor="end">8  R</text>
+<line x1="516" y1="157" x2="534" y2="157" class="ln" marker-end="url(#s092-m)"/>
+<rect x="536" y="50" width="150" height="214" rx="8" class="caja"/>
+<text x="611" y="72" class="t t-s t-b" text-anchor="middle">4 · Final del año 2</text>
+<rect x="544" y="82" width="134" height="26" rx="5" class="c-enl"/>
+<text x="552" y="100" class="t t-s" text-anchor="start">1 año</text>
+<text x="672" y="100" class="t t-s t-b" text-anchor="end">7  C</text>
+<rect x="544" y="114" width="134" height="26" rx="5" class="c-enl"/>
+<text x="552" y="132" class="t t-s" text-anchor="start">2 años</text>
+<text x="672" y="132" class="t t-s t-b" text-anchor="end">18  C</text>
+<line x1="688" y1="157" x2="706" y2="157" class="ln" marker-end="url(#s092-m)"/>
+<rect x="708" y="50" width="150" height="214" rx="8" class="caja"/>
+<text x="783" y="72" class="t t-s t-b" text-anchor="middle">5 · Final del año 1</text>
+<rect x="716" y="82" width="134" height="26" rx="5" class="c-enl"/>
+<text x="724" y="100" class="t t-s" text-anchor="start">1 año</text>
+<text x="844" y="100" class="t t-s t-b" text-anchor="end">25  C</text>
+<text x="20" y="288" class="t t-s t-m" text-anchor="start">C = conservar (verde), R = reemplazar (rosa). Cada fila sale de dos cuentas: operar este año y seguir con la edad siguiente, o vender, comprar uno nuevo y seguir</text>
+<text x="20" y="305" class="t t-s t-m" text-anchor="start">con edad 1.</text>
+<rect x="20" y="328" width="400" height="84" rx="8" class="caja"/>
+<text x="34" y="352" class="t t-s t-b" text-anchor="start">6 · El costo total</text>
+<text x="34" y="374" class="t t-s" text-anchor="start">compra 60 + primer año 5 + V(1, 1) = 25</text>
+<text x="34" y="396" class="t t-b" text-anchor="start">60 + 5 + 25 = 90 mil USD</text>
+<rect x="440" y="328" width="420" height="84" rx="8" class="caja"/>
+<text x="454" y="352" class="t t-s t-b" text-anchor="start">7 · La política, leída hacia adelante</text>
+<text x="454" y="374" class="t t-s" text-anchor="start">edad 1: conservar → edad 2: conservar →</text>
+<text x="454" y="396" class="t t-s" text-anchor="start">edad 3: reemplazar → edad 1: conservar</text>
+<line x1="420" y1="370" x2="440" y2="370" class="ln" marker-end="url(#s092-m)"/>
+</svg></div><figcaption><b>Recursión hacia atrás del reemplazo, en siete pasos.</b> Se parte del final del año 5, donde <span class="math">V</span> es menos la reventa, y se llena una columna por vez, de derecha a izquierda; cada fila compara conservar (verde, C) con reemplazar (rosa, R) usando solo la columna ya calculada. Al final se suman la compra y el primer año a <span class="math">V_1(1) = 25</span> y se lee la política hacia adelante.</figcaption></figure><div class="prose"><p>Una columna se llena con cuentas pequeñas. Con <span class="math">t = 2</span> y edad 1 (el camión nuevo que ya operó un año): conservar cuesta <span class="math">7 + V_3(2) = 7 + 0 = 7</span> y reemplazar <span class="math">(60 - 45 + 5) + V_3(1) = 20 - 11 = 9</span>; gana conservar con 7. Al llegar a <span class="math">V_1(1) = 25</span> se agrega lo que ya se pagó para empezar, 60 de la compra y 5 de operar el primer año: <b>90 mil USD</b>. La política sale leyendo la tabla hacia adelante, desde el camión nuevo: al final del año 1 (edad 1) conservar, al final del 2 (edad 2) conservar, al final del 3 (edad 3) reemplazar, y al final del 4 (edad 1) conservar. En años de operación: 5, 7 y 10 con el primer camión; se vende en 28; un camión nuevo opera 5 y 7 y se vende en 36. La suma, <span class="math">60 + 5 + 7 + 10 - 28 + 60 + 5 + 7 - 36</span>, es 90.</p><p>La <b>recursión hacia adelante</b> (<i>forward recursion</i>) hace lo contrario: <span class="math">F_t(s)</span> es el costo mínimo de <i>llegar</i> al estado <span class="math">s</span> en la etapa <span class="math">t</span> desde el inicio, y se avanza con <span class="math">F_{t+1}(s') = \min\{F_t(s) + c(t, s, x)\}</span> sobre las decisiones que llevan a <span class="math">s'</span>. Con el camión da, contando la venta del último camión, un costo mínimo de <span class="math">92, 90, 90, 95</span> y <span class="math">100</span> según el camión llegue con 1 a 5 años de edad. Y aparece algo que la tabla hacia atrás tapaba: <b>dos políticas empatan en 90</b>. Una es la ya vista (reemplazar al final del año 3); la otra reemplaza al final del año 2, porque en <span class="math">V_2(2)</span> conservar y reemplazar cuestan ambos 18. Los óptimos múltiples existen también aquí, como en la programación lineal (capítulo <a href="02-programacion-lineal.html">2</a>).</p><p>¿Cuál usar? Las dos hacen el mismo trabajo, pero la de atrás deja una <b>política</b>: una decisión para <i>cada</i> estado, no solo para el camino que resultó óptimo. Es lo que se necesita cuando el mundo se desvía del plan: si el camión se daña al final del año 2 y hay que decidir con otro estado, la tabla ya lo contesta sin recalcular. La de adelante es natural cuando el estado final no está fijo o los datos de las etapas llegan a medida que avanza el tiempo. El costo de ambas es el mismo: <b>etapas × estados × decisiones por estado</b>. En el camión, 10 estados × 2 decisiones = 20 cuentas.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Llena la tabla del camión y la de la mochila con un programa de Python</h3></div><p>Vas a guardar un programa corto que calcula la tabla de valores del reemplazo con memoización (<i>memoization</i>: <code>lru_cache</code> recuerda cada resultado para no recalcularlo) y la tabla de la mochila, y a comparar lo que imprime con las tablas del capítulo. No instala ninguna biblioteca, pero sí crea una carpeta <code>operaciones</code> con un entorno virtual y el archivo <code>dinamica.py</code>. La segunda mitad del programa calcula la mochila, que se explica en la sección siguiente: puedes correrla ya y volver a su tabla cuando llegues allá.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda esto como <code>dinamica.py</code> dentro de la carpeta <code>operaciones</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">from functools import lru_cache</span>
+<span class="ln"></span>
+<span class="ln"># ---- Reemplazo de un camión (miles de USD) ----</span>
+<span class="ln">PRECIO = 60</span>
+<span class="ln">OPERACION = [5, 7, 10, 14, 19]      # operar un año, según la edad al empezarlo (0 a 4 años)</span>
+<span class="ln">REVENTA = [45, 36, 28, 21, 15]      # reventa con 1 a 5 años</span>
+<span class="ln">ANIOS = 5</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@lru_cache(maxsize=None)</span>
+<span class="ln">def valor(t, edad):</span>
+<span class="ln">    """Costo mínimo desde el final del año t, con un camión de `edad` años."""</span>
+<span class="ln">    if t == ANIOS:</span>
+<span class="ln">        return -REVENTA[edad - 1], "vender"</span>
+<span class="ln">    conservar = OPERACION[edad] + valor(t + 1, edad + 1)[0] if edad &lt; 5 else None</span>
+<span class="ln">    reemplazar = PRECIO - REVENTA[edad - 1] + OPERACION[0] + valor(t + 1, 1)[0]</span>
+<span class="ln">    if conservar is not None and conservar &lt;= reemplazar:</span>
+<span class="ln">        return conservar, "conservar"</span>
+<span class="ln">    return reemplazar, "reemplazar"</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">print("Tabla de valores V(t, edad), de atrás hacia adelante")</span>
+<span class="ln">for t in range(ANIOS - 1, 0, -1):</span>
+<span class="ln">    print(f"  final del año {t}:", {e: valor(t, e) for e in range(1, t + 1)})</span>
+<span class="ln">total = PRECIO + OPERACION[0] + valor(1, 1)[0]</span>
+<span class="ln">politica, edad = [], 1</span>
+<span class="ln">for t in range(1, ANIOS):</span>
+<span class="ln">    accion = valor(t, edad)[1]</span>
+<span class="ln">    politica.append(accion)</span>
+<span class="ln">    edad = edad + 1 if accion == "conservar" else 1</span>
+<span class="ln">print("Costo mínimo:", total, "mil USD; política:", politica)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># ---- Mochila de un camión de 10 palés ----</span>
+<span class="ln">LOTES = [("bebidas", 4, 40), ("limpieza", 3, 25), ("abarrotes", 5, 45), ("lácteos", 2, 22), ("snacks", 1, 9)]</span>
+<span class="ln">CAPACIDAD = 10</span>
+<span class="ln">f = [[0] * (CAPACIDAD + 1) for _ in range(len(LOTES) + 1)]</span>
+<span class="ln">for k, (nombre, palés, usd) in enumerate(LOTES, start=1):</span>
+<span class="ln">    for c in range(CAPACIDAD + 1):</span>
+<span class="ln">        f[k][c] = f[k - 1][c]</span>
+<span class="ln">        if palés &lt;= c:</span>
+<span class="ln">            f[k][c] = max(f[k][c], f[k - 1][c - palés] + usd)</span>
+<span class="ln">print("\nTabla de la mochila (una fila por cada lote considerado)")</span>
+<span class="ln">for fila in f:</span>
+<span class="ln">    print(" ", fila)</span>
+<span class="ln">c, elegidos = CAPACIDAD, []</span>
+<span class="ln">for k in range(len(LOTES), 0, -1):</span>
+<span class="ln">    if f[k][c] != f[k - 1][c]:</span>
+<span class="ln">        elegidos.append(LOTES[k - 1][0])</span>
+<span class="ln">        c -= LOTES[k - 1][1]</span>
+<span class="ln">print("Valor máximo:", f[-1][-1], "USD; lotes:", elegidos[::-1])</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 51 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python dinamica.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara cada fila «final del año t» con la tabla del capítulo: el primer número de cada pareja es <span class="math">V</span> y el segundo, la decisión.</span></li><li><span>Cambia <code>PRECIO</code> a 70 y vuelve a correr. Restablécelo a 60 y cambia <code>REVENTA</code> a <code>[30, 25, 20, 15, 10]</code>. Anota cómo cambian el costo y la política en cada caso.</span></li><li><span>Cambia <code>CAPACIDAD</code> a 9 y mira qué lotes elige la mochila.</span></li></ol><p><b>Qué observar:</b> la tabla de atrás hacia adelante termina en 25 para el camión nuevo, y 60 + 5 + 25 = 90, la cifra del capítulo; con la política conservar, conservar, reemplazar, conservar. Con el precio de 70 el costo sube a 110 y ya no conviene reemplazar nunca (conservar los cuatro años); con la reventa más baja, el costo es 105 y pasa lo mismo: un camión nuevo cuesta demasiado frente a lo que se recupera. La mochila termina en 96 USD con bebidas, limpieza, lácteos y snacks. Con 9 palés el óptimo baja a 87 (bebidas, limpieza y lácteos): el mejor plan con menos espacio no es el mismo sin un lote.</p></div><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Reemplazo de un camión: la tabla de valores se llena etapa por etapa y aparece la política óptima</h3></div><p class="hint">Pulsa «Vaciar la tabla» y después «Llenar el año siguiente» cuatro veces: cada columna sale de la que está a su derecha. Con los datos por omisión el costo mínimo es 90 mil USD. Sube el precio del camión nuevo a 70: pasa a costar 110 y deja de convenir reemplazar (conservar siempre). Bájalo a 55: conviene reemplazar todos los años (75). Con el precio en 60, sube el costo de operación a 200 %: la política pasa a conservar, reemplazar, conservar, reemplazar (121). Con los datos por omisión, busca el empate del final del año 2.</p><style>
+[id="09-lab-1"] .p9a-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="09-lab-1"] .p9a-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="09-lab-1"] .p9a-svg text.p9a-b{fill:var(--ink);font-weight:700;font-size:13px}
+[id="09-lab-1"] .p9a-svg text.p9a-h{fill:var(--ink);font-weight:700}
+[id="09-lab-1"] .p9a-svg .p9a-c{fill:var(--c-enl-s);stroke:var(--c-enl);stroke-width:1.2}
+[id="09-lab-1"] .p9a-svg .p9a-r{fill:var(--c-apl-s);stroke:var(--c-apl);stroke-width:1.2}
+[id="09-lab-1"] .p9a-svg .p9a-v{fill:var(--paper);stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+[id="09-lab-1"] .p9a-svg .p9a-ruta{stroke-width:3.2}
+[id="09-lab-1"] .p9a-sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<div class="ctls">
+  <label class="ctl">Precio del camión nuevo (miles de USD) <output id="p9a-p-o">60</output><input id="p9a-p" type="range" min="55" max="100" step="5" value="60"></label>
+  <label class="ctl">Costo de operación, % del de la tabla <output id="p9a-o-o">100 %</output><input id="p9a-o" type="range" min="50" max="200" step="25" value="100"></label>
+</div>
+<div class="btns" role="group" aria-label="Avance del cálculo">
+  <button type="button" id="p9a-sig" class="primary">Llenar el año siguiente (hacia atrás)</button>
+  <button type="button" id="p9a-todo">Llenar todo</button>
+  <button type="button" id="p9a-reset">Vaciar la tabla</button>
+</div>
+<svg class="p9a-svg" id="p9a-svg" viewBox="0 0 700 330" role="img" aria-label="Tabla de valores del reemplazo de un camión: columnas los finales de los años 1 a 5, filas las edades de 1 a 5 años; cada celda muestra el costo mínimo hasta el final y si conviene conservar o reemplazar; al llenar todo se marca el camino óptimo"></svg>
+<div class="legend">
+  <span><i class="p9a-sw" style="background:var(--c-enl-s);border:1px solid var(--c-enl)"></i>conservar</span>
+  <span><i class="p9a-sw" style="background:var(--c-apl-s);border:1px solid var(--c-apl)"></i>reemplazar</span>
+  <span><i class="p9a-sw" style="background:var(--paper);border:1px dashed var(--line)"></i>aún sin calcular</span>
+</div>
+<div class="readout texto" id="p9a-out" aria-live="polite"></div>
+<p class="hint">V(t, e) es el costo mínimo, en miles de USD, desde el final del año t con un camión de e años hasta el final del año 5, cuando se vende. Conservar cuesta operar el año siguiente (5, 7, 10, 14 o 19 según la edad) más V(t + 1, e + 1); reemplazar cuesta 60 − reventa (45, 36, 28, 21 o 15) + 5 de operar el camión nuevo, más V(t + 1, 1). El costo total desde la compra es precio + 5 + V(1, 1). Si los dos cuestan lo mismo se muestra «conservar».</p></div></section>
+<section><h2>Casos: mochila, reemplazo de equipo y planificación de producción por meses</h2><div class="prose"><p>La misma ecuación resuelve problemas que no parecen secuencias. La clave siempre es la misma: <b>¿qué son las etapas y qué es el estado?</b></p><p><b>La mochila del camión</b> (<i>knapsack</i>). Un camión de 10 palés puede llevar cinco lotes: bebidas (4 palés, 40 USD), limpieza (3 palés, 25 USD), abarrotes (5 palés, 45 USD), lácteos (2 palés, 22 USD) y snacks (1 palé, 9 USD). Se elige un lote a la vez, así que las etapas son los lotes y el <b>estado es la capacidad que queda</b>. Sea <span class="math">f(k, c)</span> el mayor valor que se logra con los primeros <span class="math">k</span> lotes en un camión de <span class="math">c</span> palés. Con el lote <span class="math">k</span> hay dos opciones: dejarlo, o llevarlo y completar lo que cabe:</p><div class="math-display">f(k, c) = \max\big\{\, f(k-1, c),\ \ f(k-1,\, c - w_k) + v_k \,\big\}\ \ (\text{la segunda solo si } w_k \le c), \qquad f(0, c) = 0</div><p>La tabla de <span class="math">6 \times 11</span> celdas se llena fila por fila; la celda <span class="math">f(5, 10) = 96</span> es la respuesta, y recorriéndola hacia atrás se ve qué lotes se llevan (si <span class="math">f(k,c) \ne f(k-1,c)</span>, el lote <span class="math">k</span> está en la solución). Se llevan bebidas, limpieza, lácteos y snacks, con 10 palés y 96 USD.</p></div><figure class="fig fig-comparacion" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 880 411" style="min-width:760px" role="img" aria-label="Tabla de programación dinámica de la mochila de un camión de 10 palés. Las filas son los lotes considerados, de ninguno a los cinco, y las columnas la capacidad de 0 a 10 palés. Cada celda es el mayor valor en dólares. La celda final vale 96. Se recorre hacia atrás: se toman snacks, lácteos, limpieza y bebidas, y no se toman los abarrotes." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s094-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s094-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s094-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s094-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s094-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s094-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA MOCHILA DEL CAMIÓN: UNA TABLA DE LOTES POR CAPACIDAD</text>
+<text x="238" y="60" class="t t-s t-b" text-anchor="middle">0</text>
+<text x="294" y="60" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="350" y="60" class="t t-s t-b" text-anchor="middle">2</text>
+<text x="406" y="60" class="t t-s t-b" text-anchor="middle">3</text>
+<text x="462" y="60" class="t t-s t-b" text-anchor="middle">4</text>
+<text x="518" y="60" class="t t-s t-b" text-anchor="middle">5</text>
+<text x="574" y="60" class="t t-s t-b" text-anchor="middle">6</text>
+<text x="630" y="60" class="t t-s t-b" text-anchor="middle">7</text>
+<text x="686" y="60" class="t t-s t-b" text-anchor="middle">8</text>
+<text x="742" y="60" class="t t-s t-b" text-anchor="middle">9</text>
+<text x="798" y="60" class="t t-s t-b" text-anchor="middle">10</text>
+<text x="518" y="46" class="t t-s t-m" text-anchor="middle">capacidad disponible (palés)</text>
+<text x="20" y="92" class="t t-s" text-anchor="start">ningún lote</text>
+<rect x="211" y="71" width="54" height="34" rx="4" class="c-red"/>
+<text x="238" y="92" class="t t-b" text-anchor="middle">0</text>
+<rect x="267" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="294" y="92" class="t" text-anchor="middle">0</text>
+<rect x="323" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="350" y="92" class="t" text-anchor="middle">0</text>
+<rect x="379" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="406" y="92" class="t" text-anchor="middle">0</text>
+<rect x="435" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="462" y="92" class="t" text-anchor="middle">0</text>
+<rect x="491" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="518" y="92" class="t" text-anchor="middle">0</text>
+<rect x="547" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="574" y="92" class="t" text-anchor="middle">0</text>
+<rect x="603" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="630" y="92" class="t" text-anchor="middle">0</text>
+<rect x="659" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="686" y="92" class="t" text-anchor="middle">0</text>
+<rect x="715" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="742" y="92" class="t" text-anchor="middle">0</text>
+<rect x="771" y="71" width="54" height="34" rx="4" class="caja"/>
+<text x="798" y="92" class="t" text-anchor="middle">0</text>
+<text x="20" y="128" class="t t-s" text-anchor="start">+ bebidas (4 palés, 40)</text>
+<rect x="211" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="238" y="128" class="t" text-anchor="middle">0</text>
+<rect x="267" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="294" y="128" class="t" text-anchor="middle">0</text>
+<rect x="323" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="350" y="128" class="t" text-anchor="middle">0</text>
+<rect x="379" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="406" y="128" class="t" text-anchor="middle">0</text>
+<rect x="435" y="107" width="54" height="34" rx="4" class="c-enl"/>
+<text x="462" y="128" class="t t-b" text-anchor="middle">40</text>
+<rect x="491" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="518" y="128" class="t" text-anchor="middle">40</text>
+<rect x="547" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="574" y="128" class="t" text-anchor="middle">40</text>
+<rect x="603" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="630" y="128" class="t" text-anchor="middle">40</text>
+<rect x="659" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="686" y="128" class="t" text-anchor="middle">40</text>
+<rect x="715" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="742" y="128" class="t" text-anchor="middle">40</text>
+<rect x="771" y="107" width="54" height="34" rx="4" class="caja"/>
+<text x="798" y="128" class="t" text-anchor="middle">40</text>
+<text x="20" y="164" class="t t-s" text-anchor="start">+ limpieza (3 palés, 25)</text>
+<rect x="211" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="238" y="164" class="t" text-anchor="middle">0</text>
+<rect x="267" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="294" y="164" class="t" text-anchor="middle">0</text>
+<rect x="323" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="350" y="164" class="t" text-anchor="middle">0</text>
+<rect x="379" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="406" y="164" class="t" text-anchor="middle">25</text>
+<rect x="435" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="462" y="164" class="t" text-anchor="middle">40</text>
+<rect x="491" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="518" y="164" class="t" text-anchor="middle">40</text>
+<rect x="547" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="574" y="164" class="t" text-anchor="middle">40</text>
+<rect x="603" y="143" width="54" height="34" rx="4" class="c-enl"/>
+<text x="630" y="164" class="t t-b" text-anchor="middle">65</text>
+<rect x="659" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="686" y="164" class="t" text-anchor="middle">65</text>
+<rect x="715" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="742" y="164" class="t" text-anchor="middle">65</text>
+<rect x="771" y="143" width="54" height="34" rx="4" class="caja"/>
+<text x="798" y="164" class="t" text-anchor="middle">65</text>
+<text x="20" y="200" class="t t-s" text-anchor="start">+ abarrotes (5 palés, 45)</text>
+<rect x="211" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="238" y="200" class="t" text-anchor="middle">0</text>
+<rect x="267" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="294" y="200" class="t" text-anchor="middle">0</text>
+<rect x="323" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="350" y="200" class="t" text-anchor="middle">0</text>
+<rect x="379" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="406" y="200" class="t" text-anchor="middle">25</text>
+<rect x="435" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="462" y="200" class="t" text-anchor="middle">40</text>
+<rect x="491" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="518" y="200" class="t" text-anchor="middle">45</text>
+<rect x="547" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="574" y="200" class="t" text-anchor="middle">45</text>
+<rect x="603" y="179" width="54" height="34" rx="4" class="c-red"/>
+<text x="630" y="200" class="t t-b" text-anchor="middle">65</text>
+<rect x="659" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="686" y="200" class="t" text-anchor="middle">70</text>
+<rect x="715" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="742" y="200" class="t" text-anchor="middle">85</text>
+<rect x="771" y="179" width="54" height="34" rx="4" class="caja"/>
+<text x="798" y="200" class="t" text-anchor="middle">85</text>
+<text x="20" y="236" class="t t-s" text-anchor="start">+ lácteos (2 palés, 22)</text>
+<rect x="211" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="238" y="236" class="t" text-anchor="middle">0</text>
+<rect x="267" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="294" y="236" class="t" text-anchor="middle">0</text>
+<rect x="323" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="350" y="236" class="t" text-anchor="middle">22</text>
+<rect x="379" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="406" y="236" class="t" text-anchor="middle">25</text>
+<rect x="435" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="462" y="236" class="t" text-anchor="middle">40</text>
+<rect x="491" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="518" y="236" class="t" text-anchor="middle">47</text>
+<rect x="547" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="574" y="236" class="t" text-anchor="middle">62</text>
+<rect x="603" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="630" y="236" class="t" text-anchor="middle">67</text>
+<rect x="659" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="686" y="236" class="t" text-anchor="middle">70</text>
+<rect x="715" y="215" width="54" height="34" rx="4" class="c-enl"/>
+<text x="742" y="236" class="t t-b" text-anchor="middle">87</text>
+<rect x="771" y="215" width="54" height="34" rx="4" class="caja"/>
+<text x="798" y="236" class="t" text-anchor="middle">92</text>
+<text x="20" y="272" class="t t-s" text-anchor="start">+ snacks (1 palés, 9)</text>
+<rect x="211" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="238" y="272" class="t" text-anchor="middle">0</text>
+<rect x="267" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="294" y="272" class="t" text-anchor="middle">9</text>
+<rect x="323" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="350" y="272" class="t" text-anchor="middle">22</text>
+<rect x="379" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="406" y="272" class="t" text-anchor="middle">31</text>
+<rect x="435" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="462" y="272" class="t" text-anchor="middle">40</text>
+<rect x="491" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="518" y="272" class="t" text-anchor="middle">49</text>
+<rect x="547" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="574" y="272" class="t" text-anchor="middle">62</text>
+<rect x="603" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="630" y="272" class="t" text-anchor="middle">71</text>
+<rect x="659" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="686" y="272" class="t" text-anchor="middle">76</text>
+<rect x="715" y="251" width="54" height="34" rx="4" class="caja"/>
+<text x="742" y="272" class="t" text-anchor="middle">87</text>
+<rect x="771" y="251" width="54" height="34" rx="4" class="c-apl"/>
+<text x="798" y="272" class="t t-b" text-anchor="middle">96</text>
+<text x="20" y="310" class="t t-s t-m" text-anchor="start">Cada celda: f(k, c) = el mayor valor usando solo los k primeros lotes en un camión de c palés.</text>
+<text x="20" y="330" class="t t-s t-m" text-anchor="start">f(k, c) = máx { f(k − 1, c), f(k − 1, c − peso) + valor }: dejar el lote k, o llevarlo y completar con lo que cabe.</text>
+<text x="20" y="351" class="t t-s t-m" text-anchor="start">Recorrido hacia atrás desde f(5, 10) = 96: la celda cambió respecto de la fila de arriba en snacks, lácteos, limpieza y bebidas (verde), no en abarrotes. En azul,</text>
+<text x="20" y="368" class="t t-s t-m" text-anchor="start">las celdas del recorrido donde el lote no entró: el punto de partida f(0, 0) y f(3, 7) = 65, de los abarrotes.</text>
+<text x="20" y="391" class="t t-s t-b" text-anchor="start">Se lleva: bebidas 4 + limpieza 3 + lácteos 2 + snacks 1 = 10 palés, 40 + 25 + 22 + 9 = 96 USD.</text>
+</svg></div><figcaption><b>La mochila como tabla.</b> Filas: los lotes considerados; columnas: palés disponibles de 0 a 10. En verde las celdas del recorrido hacia atrás donde el lote entró, en azul las del recorrido donde el lote no entró (el punto de partida, <span class="math">f(0, 0)</span>, y los abarrotes con 7 palés, 65 USD) y en rosa la respuesta, 96. Los abarrotes (5 palés, 45 USD) no entran en el óptimo.</figcaption></figure><div class="prose"><p>Una tentación es el criterio <b>voraz</b> (<i>greedy</i>): llevar primero lo que más vale por palé (lácteos 11, bebidas 10, abarrotes y snacks 9, limpieza 8,3). Con 10 palés da 96, igual que la tabla; pero con 9 palés el voraz lleva lácteos, bebidas y snacks (7 palés, 71 USD) y ya no le cabe nada más, mientras que la tabla encuentra 87 USD con bebidas, limpieza y lácteos (9 palés exactos). El voraz tuvo suerte en un caso y falló en otro; la programación dinámica no depende de la suerte. Es la diferencia entre <a href="https://aaramirez.github.io/algoritmos/11-algoritmos-voraces.html" target="_blank" rel="noopener">Algoritmos voraces</a> y <a href="https://aaramirez.github.io/algoritmos/12-programacion-dinamica.html" target="_blank" rel="noopener">Programación dinámica</a>, en el curso de Algoritmos, donde la mochila se estudia como técnica. Su costo es <span class="math">O(nC)</span>: crece con el número de lotes <span class="math">n</span> y con la capacidad <span class="math">C</span>, no con el tamaño en bits de <span class="math">C</span>; por eso se llama <b>pseudopolinomial</b> (<i>pseudo-polynomial</i>), y por eso la mochila sigue siendo un problema del tipo NP (<i>nondeterministic polynomial time</i>, tiempo polinomial no determinista) y difícil de verdad (<i>NP-hard</i>: no se sabe resolverlo en tiempo polinomial; <a href="https://aaramirez.github.io/teoria-de-la-computacion/12-np-completitud.html" target="_blank" rel="noopener">NP-completitud</a>): con capacidades enormes la tabla no cabe en memoria.</p><p><b>El reemplazo de equipo.</b> Es el caso del camión que acompaña todo el capítulo. Bellman lo trató ya en la década de 1950 como uno de los primeros ejemplos del método, y sus variantes son la base de la gestión de flotas y de máquinas: cambia el horizonte (diez años, infinito), se agrega un costo de reparación que depende de la edad o se permite comprar un modelo mejor que el actual. En todas, el estado sigue siendo la edad (o la edad y el modelo) y la tabla se llena igual.</p><p><b>La producción por meses.</b> La línea de armado de la distribuidora debe cubrir la demanda de cuatro meses, de 30, 50, 40 y 60 palés. Preparar la línea cuesta 80 USD cada mes en que se produce; cada palé, 10 USD; guardar un palé hasta el mes siguiente, 2 USD; la capacidad es de 50 palés por mes y al final no debe sobrar nada. Aquí las etapas son los meses, el <b>estado es el inventario</b> <span class="math">s</span> con que empieza el mes y la decisión es cuánto producir, <span class="math">q</span>:</p><div class="math-display">V_t(s) = \min_{\substack{0 \le q \le 50\\ s + q \ge d_t}} \Big\{ 80\,[q &gt; 0] + 10\,q + 2\,(s + q - d_t) + V_{t+1}(s + q - d_t) \Big\}</div><p>Con <span class="math">[q &gt; 0]</span> valiendo 1 si se produce y 0 si no. La condición <span class="math">s + q \ge d_t</span> exige cubrir la demanda de cada mes, y el valor final <span class="math">V_5(0) = 0</span>, <span class="math">V_5(s) = \infty</span> para <span class="math">s &gt; 0</span>, prohíbe que sobre inventario. Un costo fijo (el 80) hace que el problema no sea lineal, y la programación dinámica lo resuelve sin cambios, porque solo necesita calcular el costo de cada decisión, no que sea una recta. Es una versión con capacidad del modelo de Wagner y Whitin (1958), que no la tiene.</p></div><figure class="fig fig-comparacion" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 880 443" style="min-width:760px" role="img" aria-label="Plan de producción por meses de la distribuidora. Arriba, la demanda de 30, 50, 40 y 60 palés y la producción óptima de 30, 50, 50 y 50 palés con inventario final de 0, 0, 10 y 0. Abajo, la tabla del costo mínimo de los meses que faltan según el inventario con que empieza cada mes. El camino óptimo pasa por 2.140 dólares en el mes 1, 1.760 en el mes 2, 1.180 en el mes 3 y 580 en el mes 4." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s095-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s095-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s095-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s095-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s095-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s095-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">PLAN DE PRODUCCIÓN: CUATRO MESES, CAPACIDAD 50 PALÉS POR MES</text>
+<text x="150" y="48" class="t t-b" text-anchor="middle">mes 1</text>
+<rect x="110" y="133" width="40" height="57" rx="3" class="c-red"/>
+<rect x="156" y="133" width="40" height="57" rx="3" class="c-enl"/>
+<text x="130" y="127" class="t t-s t-b k-red" text-anchor="middle">30</text>
+<text x="176" y="127" class="t t-s t-b k-enl" text-anchor="middle">30</text>
+<text x="150" y="206" class="t t-s t-m" text-anchor="middle">queda 0</text>
+<text x="340" y="48" class="t t-b" text-anchor="middle">mes 2</text>
+<rect x="300" y="95" width="40" height="95" rx="3" class="c-red"/>
+<rect x="346" y="95" width="40" height="95" rx="3" class="c-enl"/>
+<text x="320" y="89" class="t t-s t-b k-red" text-anchor="middle">50</text>
+<text x="366" y="89" class="t t-s t-b k-enl" text-anchor="middle">50</text>
+<text x="340" y="206" class="t t-s t-m" text-anchor="middle">queda 0</text>
+<text x="530" y="48" class="t t-b" text-anchor="middle">mes 3</text>
+<rect x="490" y="114" width="40" height="76" rx="3" class="c-red"/>
+<rect x="536" y="95" width="40" height="95" rx="3" class="c-enl"/>
+<text x="510" y="108" class="t t-s t-b k-red" text-anchor="middle">40</text>
+<text x="556" y="89" class="t t-s t-b k-enl" text-anchor="middle">50</text>
+<text x="530" y="206" class="t t-s t-m" text-anchor="middle">queda 10</text>
+<text x="720" y="48" class="t t-b" text-anchor="middle">mes 4</text>
+<rect x="680" y="76" width="40" height="114" rx="3" class="c-red"/>
+<rect x="726" y="95" width="40" height="95" rx="3" class="c-enl"/>
+<text x="700" y="70" class="t t-s t-b k-red" text-anchor="middle">60</text>
+<text x="746" y="89" class="t t-s t-b k-enl" text-anchor="middle">50</text>
+<text x="720" y="206" class="t t-s t-m" text-anchor="middle">queda 0</text>
+<line x1="80" y1="190" x2="840" y2="190" class="ln"/>
+<rect x="20" y="70" width="12" height="12" rx="2" class="c-red"/>
+<text x="38" y="81" class="t t-s" text-anchor="start">demanda</text>
+<rect x="20" y="90" width="12" height="12" rx="2" class="c-enl"/>
+<text x="38" y="101" class="t t-s" text-anchor="start">producción</text>
+<text x="20" y="130" class="t t-s t-m" text-anchor="start">palés</text>
+<text x="20" y="238" class="t t-s t-b" text-anchor="start">Costo mínimo de los meses que faltan (USD), según el inventario con que empieza el mes</text>
+<text x="243" y="264" class="t t-s t-b" text-anchor="middle">0 palés</text>
+<text x="329" y="264" class="t t-s t-b" text-anchor="middle">10 palés</text>
+<text x="415" y="264" class="t t-s t-b" text-anchor="middle">20 palés</text>
+<text x="501" y="264" class="t t-s t-b" text-anchor="middle">30 palés</text>
+<text x="587" y="264" class="t t-s t-b" text-anchor="middle">40 palés</text>
+<text x="673" y="264" class="t t-s t-b" text-anchor="middle">50 palés</text>
+<text x="759" y="264" class="t t-s t-b" text-anchor="middle">60 palés</text>
+<text x="20" y="298" class="t t-s" text-anchor="start">mes 1 en adelante</text>
+<rect x="201" y="281" width="84" height="25" rx="4" class="c-enl"/>
+<text x="243" y="300" class="t t-s t-b" text-anchor="middle">2.140</text>
+<rect x="287" y="281" width="84" height="25" rx="4" class="caja"/>
+<text x="329" y="300" class="t t-s" text-anchor="middle">2.040</text>
+<rect x="373" y="281" width="84" height="25" rx="4" class="caja"/>
+<text x="415" y="300" class="t t-s" text-anchor="middle">1.940</text>
+<rect x="459" y="281" width="84" height="25" rx="4" class="caja"/>
+<text x="501" y="300" class="t t-s" text-anchor="middle">1.760</text>
+<rect x="545" y="281" width="84" height="25" rx="4" class="caja"/>
+<text x="587" y="300" class="t t-s" text-anchor="middle">1.680</text>
+<rect x="631" y="281" width="84" height="25" rx="4" class="caja"/>
+<text x="673" y="300" class="t t-s" text-anchor="middle">1.600</text>
+<rect x="717" y="281" width="84" height="25" rx="4" class="caja"/>
+<text x="759" y="300" class="t t-s" text-anchor="middle">1.520</text>
+<text x="20" y="326" class="t t-s" text-anchor="start">mes 2 en adelante</text>
+<rect x="201" y="309" width="84" height="25" rx="4" class="c-enl"/>
+<text x="243" y="328" class="t t-s t-b" text-anchor="middle">1.760</text>
+<rect x="287" y="309" width="84" height="25" rx="4" class="caja"/>
+<text x="329" y="328" class="t t-s" text-anchor="middle">1.660</text>
+<rect x="373" y="309" width="84" height="25" rx="4" class="caja"/>
+<text x="415" y="328" class="t t-s" text-anchor="middle">1.560</text>
+<rect x="459" y="309" width="84" height="25" rx="4" class="caja"/>
+<text x="501" y="328" class="t t-s" text-anchor="middle">1.460</text>
+<rect x="545" y="309" width="84" height="25" rx="4" class="caja"/>
+<text x="587" y="328" class="t t-s" text-anchor="middle">1.360</text>
+<rect x="631" y="309" width="84" height="25" rx="4" class="caja"/>
+<text x="673" y="328" class="t t-s" text-anchor="middle">1.180</text>
+<rect x="717" y="309" width="84" height="25" rx="4" class="caja"/>
+<text x="759" y="328" class="t t-s" text-anchor="middle">1.100</text>
+<text x="20" y="354" class="t t-s" text-anchor="start">mes 3 en adelante</text>
+<rect x="201" y="337" width="84" height="25" rx="4" class="c-enl"/>
+<text x="243" y="356" class="t t-s t-b" text-anchor="middle">1.180</text>
+<rect x="287" y="337" width="84" height="25" rx="4" class="caja"/>
+<text x="329" y="356" class="t t-s" text-anchor="middle">1.080</text>
+<rect x="373" y="337" width="84" height="25" rx="4" class="caja"/>
+<text x="415" y="356" class="t t-s" text-anchor="middle">980</text>
+<rect x="459" y="337" width="84" height="25" rx="4" class="caja"/>
+<text x="501" y="356" class="t t-s" text-anchor="middle">880</text>
+<rect x="545" y="337" width="84" height="25" rx="4" class="caja"/>
+<text x="587" y="356" class="t t-s" text-anchor="middle">780</text>
+<rect x="631" y="337" width="84" height="25" rx="4" class="caja"/>
+<text x="673" y="356" class="t t-s" text-anchor="middle">600</text>
+<rect x="717" y="337" width="84" height="25" rx="4" class="caja"/>
+<text x="759" y="356" class="t t-s" text-anchor="middle">520</text>
+<text x="20" y="382" class="t t-s" text-anchor="start">mes 4 en adelante</text>
+<rect x="201" y="365" width="84" height="25" rx="4" class="caja"/>
+<text x="243" y="384" class="t t-s t-m" text-anchor="middle">no se puede</text>
+<rect x="287" y="365" width="84" height="25" rx="4" class="c-enl"/>
+<text x="329" y="384" class="t t-s t-b" text-anchor="middle">580</text>
+<rect x="373" y="365" width="84" height="25" rx="4" class="caja"/>
+<text x="415" y="384" class="t t-s" text-anchor="middle">480</text>
+<rect x="459" y="365" width="84" height="25" rx="4" class="caja"/>
+<text x="501" y="384" class="t t-s" text-anchor="middle">380</text>
+<rect x="545" y="365" width="84" height="25" rx="4" class="caja"/>
+<text x="587" y="384" class="t t-s" text-anchor="middle">280</text>
+<rect x="631" y="365" width="84" height="25" rx="4" class="caja"/>
+<text x="673" y="384" class="t t-s" text-anchor="middle">180</text>
+<rect x="717" y="365" width="84" height="25" rx="4" class="caja"/>
+<text x="759" y="384" class="t t-s" text-anchor="middle">0</text>
+<text x="20" y="406" class="t t-s t-m" text-anchor="start">Se llena de abajo hacia arriba (mes 4, 3, 2, 1). En verde, el camino óptimo: 2.140 = 380 + 1.760; 1.760 = 580 + 1.180; 1.180 = 600 + 580 (se producen 50 y quedan 10</text>
+<text x="20" y="423" class="t t-s t-m" text-anchor="start">en el mes 3).</text>
+</svg></div><figcaption><b>Plan de producción por meses.</b> Arriba, la demanda (azul) y la producción óptima (verde) de cada mes: producir 30, 50, 50 y 50 palés, con 10 palés guardados al terminar el mes 3. Abajo, la tabla de <span class="math">V_t(s)</span> para inventarios de 0 a 60 palés; en verde el camino óptimo, que se lee de atrás hacia adelante.</figcaption></figure><div class="prose"><p>El plan óptimo cuesta <b>2.140 USD</b>: producir 30, 50, 50 y 50 palés, con inventario final de 0, 0, 10 y 0. Se ve en la tabla: <span class="math">V_1(0) = 2.140</span> sale de producir 30 en el mes 1 (<span class="math">80 + 300 = 380</span>) y pasar a <span class="math">V_2(0) = 1.760</span>. El mes 3 produce 50 aunque necesita 40, porque la capacidad del mes 4 (50) no alcanza para los 60 de la demanda: son 10 palés que se deben anticipar, y guardar un palé un mes (2 USD) sale más barato que otra preparación de línea (80). Es el tipo de razonamiento que no se ve a ojo y que la tabla hace solo.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Resuelve el plan de producción con programación dinámica y con PuLP 4 y compara</h3></div><p>La misma decisión se puede escribir como un programa entero y dárselo a HiGHS, el solucionador que usa PuLP 4. Vas a resolverla de las dos formas y ver que dan el mismo plan. Necesitas Python y dos bibliotecas (<code>pulp</code> y <code>highspy</code>) en el entorno virtual de la carpeta <code>operaciones</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install pulp highspy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda esto como <code>produccion.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">from functools import lru_cache</span>
+<span class="ln"></span>
+<span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln">DEMANDA = [30, 50, 40, 60]</span>
+<span class="ln">CAPACIDAD, PREPARAR, UNITARIO, GUARDAR = 50, 80, 10, 2</span>
+<span class="ln">MESES = len(DEMANDA)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@lru_cache(maxsize=None)</span>
+<span class="ln">def costo(mes, inventario):</span>
+<span class="ln">    """Costo mínimo de los meses mes..4 si empiezan con `inventario` palés."""</span>
+<span class="ln">    if mes == MESES:</span>
+<span class="ln">        return (0, None) if inventario == 0 else (float("inf"), None)</span>
+<span class="ln">    mejor = (float("inf"), None)</span>
+<span class="ln">    for q in range(CAPACIDAD + 1):</span>
+<span class="ln">        final = inventario + q - DEMANDA[mes]</span>
+<span class="ln">        if final &lt; 0:</span>
+<span class="ln">            continue</span>
+<span class="ln">        c = (PREPARAR if q &gt; 0 else 0) + UNITARIO * q + GUARDAR * final + costo(mes + 1, final)[0]</span>
+<span class="ln">        mejor = min(mejor, (c, q), key=lambda x: x[0])</span>
+<span class="ln">    return mejor</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if costo(0, 0)[0] == float("inf"):</span>
+<span class="ln">    print("Programación dinámica: no hay plan que cumpla la demanda")</span>
+<span class="ln">else:</span>
+<span class="ln">    plan, inv = [], 0</span>
+<span class="ln">    for mes in range(MESES):</span>
+<span class="ln">        q = costo(mes, inv)[1]</span>
+<span class="ln">        plan.append(q)</span>
+<span class="ln">        inv += q - DEMANDA[mes]</span>
+<span class="ln">    print("Programación dinámica:", costo(0, 0)[0], "USD; producción", plan)</span>
+<span class="ln"></span>
+<span class="ln"># el mismo problema como programa entero, con PuLP 4 y HiGHS</span>
+<span class="ln">prob = pulp.LpProblem("produccion", pulp.LpMinimize)</span>
+<span class="ln">q = [prob.add_variable(f"q{t}", 0, CAPACIDAD, cat="Integer") for t in range(MESES)]</span>
+<span class="ln">s = [prob.add_variable(f"s{t}", 0, cat="Integer") for t in range(MESES)]</span>
+<span class="ln">z = [prob.add_variable(f"z{t}", cat="Binary") for t in range(MESES)]</span>
+<span class="ln">prob += pulp.lpSum(PREPARAR * z[t] + UNITARIO * q[t] + GUARDAR * s[t] for t in range(MESES))</span>
+<span class="ln">for t in range(MESES):</span>
+<span class="ln">    prob += (s[t - 1] if t else 0) + q[t] - DEMANDA[t] == s[t]</span>
+<span class="ln">    prob += q[t] &lt;= CAPACIDAD * z[t]</span>
+<span class="ln">prob += s[MESES - 1] == 0</span>
+<span class="ln">resultado = prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">if resultado.has_solution:</span>
+<span class="ln">    print("PuLP + HiGHS:", pulp.value(prob.objective), "USD; producción", [int(v.value()) for v in q])</span>
+<span class="ln">else:</span>
+<span class="ln">    print("PuLP + HiGHS:", resultado.status.name)</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 49 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python produccion.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Verifica que las dos líneas dan 2140 USD y la producción 30, 50, 50, 50.</span></li><li><span>Cambia la demanda del mes 2 a 70 en <code>DEMANDA</code> y vuelve a correr.</span></li><li><span>Cambia <code>DEMANDA</code> a <code>[60, 50, 40, 60]</code> y mira qué responde cada método.</span></li></ol><p><b>Qué observar:</b> los dos métodos coinciden: 2140 USD con producción 30, 50, 50, 50. Con 70 palés en el mes 2 el costo sube a 2380 y el plan produce 50 todos los meses. Con 60 palés en el mes 1 no hay manera de cumplir (la capacidad es 50): la programación dinámica dice que no hay plan y HiGHS declara el problema infactible (<code>Infeasible</code>). La diferencia está en lo que cada uno escala: la tabla crece con el número de estados (el inventario posible), el programa entero con el número de variables.</p></div><div class="lab" id="09-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Plan de producción por meses: cambia la demanda de un mes y mira cómo se recalcula todo hacia atrás</h3></div><p class="hint">Mueve el deslizador de «Meses ya calculados» de 1 a 4 para ver cómo se llena la tabla desde el mes 4. Con 30, 50, 40 y 60 el plan cuesta 2.140 USD. Sube la demanda del mes 2 a 70: el costo pasa a 2.380 y se produce 50 todos los meses. Baja la del mes 4 a 40: pasa a 1.920 y la producción sigue la demanda. Sube la del mes 1 a 60: no hay plan posible.</p><style>
+[id="09-lab-2"] .p9b-svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="09-lab-2"] .p9b-svg text{font-family:var(--f-display);fill:var(--muted);font-size:11px}
+[id="09-lab-2"] .p9b-svg text.p9b-b{fill:var(--ink);font-weight:700}
+[id="09-lab-2"] .p9b-sw{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:3px}
+[id="09-lab-2"] .p9b-tab{width:100%;border-collapse:collapse;font-size:.88rem}
+[id="09-lab-2"] .p9b-tab th{white-space:normal;font-size:.78rem}
+[id="09-lab-2"] .p9b-tab th,[id="09-lab-2"] .p9b-tab td{padding:5px 8px;text-align:right}
+[id="09-lab-2"] .p9b-tab th:first-child,[id="09-lab-2"] .p9b-tab td:first-child{text-align:left}
+[id="09-lab-2"] .p9b-tab .tot td{font-weight:700;border-top:2px solid var(--line)}
+</style>
+<div class="ctls">
+  <label class="ctl">Demanda del mes 1 (palés) <output id="p9b-d0-o">30</output><input id="p9b-d0" type="range" min="0" max="100" step="5" value="30"></label>
+  <label class="ctl">Demanda del mes 2 (palés) <output id="p9b-d1-o">50</output><input id="p9b-d1" type="range" min="0" max="100" step="5" value="50"></label>
+  <label class="ctl">Demanda del mes 3 (palés) <output id="p9b-d2-o">40</output><input id="p9b-d2" type="range" min="0" max="100" step="5" value="40"></label>
+  <label class="ctl">Demanda del mes 4 (palés) <output id="p9b-d3-o">60</output><input id="p9b-d3" type="range" min="0" max="100" step="5" value="60"></label>
+  <label class="ctl">Meses ya calculados, de atrás hacia adelante <output id="p9b-k-o">4</output><input id="p9b-k" type="range" min="1" max="4" step="1" value="4"></label>
+</div>
+<div class="btns" role="group" aria-label="Datos">
+  <button type="button" id="p9b-orig">Volver a 30, 50, 40 y 60</button>
+</div>
+<svg class="p9b-svg" id="p9b-svg" viewBox="0 0 700 300" role="img" aria-label="Costo mínimo de los meses que faltan, según el inventario con que empieza cada mes, una curva por mes; los puntos marcan el camino óptimo del plan"></svg>
+<div class="legend">
+  <span><i class="p9b-sw" style="background:var(--c-enl)"></i>V del mes 4</span>
+  <span><i class="p9b-sw" style="background:var(--c-red)"></i>V del mes 3</span>
+  <span><i class="p9b-sw" style="background:var(--c-tra)"></i>V del mes 2</span>
+  <span><i class="p9b-sw" style="background:var(--c-apl)"></i>V del mes 1</span>
+</div>
+<div id="p9b-tab" style="overflow-x:auto"></div>
+<div class="readout texto" id="p9b-out" aria-live="polite"></div>
+<p class="hint">Cada curva es V<sub>t</sub>(s): el costo mínimo de los meses t a 4 si el mes t empieza con s palés en el almacén. Producir q palés en un mes cuesta 80 si q &gt; 0 (preparar la línea) más 10 por palé, y guardar un palé hasta el mes siguiente cuesta 2; la capacidad es de 50 por mes y al final no puede sobrar nada. V<sub>t</sub>(s) = mín<sub>q</sub> { costo del mes + V<sub>t+1</sub>(s + q − demanda) }. Los puntos son el plan óptimo desde un almacén vacío. Donde la curva se corta no hay manera de cumplir la demanda.</p></div></section>
+<section><h2>Programación dinámica estocástica; los procesos de decisión de Markov a fondo están en Aprendizaje por refuerzo</h2><div class="prose"><p>Hasta ahora todo era <b>determinista</b> (<i>deterministic</i>): se sabía a qué estado llevaba cada decisión. En la vida, la demanda del mes siguiente es incierta, el camión se descompone sin avisar. Cuando el estado siguiente es <b>aleatorio</b> (<i>stochastic</i>, de ahí el nombre de esta sección), la ecuación de Bellman guarda su forma y solo cambia el último término: en vez del valor del estado siguiente, el <b>valor esperado</b>:</p><div class="math-display">V_t(s) = \min_{x}\Big\{ c(t,s,x) + \sum_{s'} P(s' \mid s, x)\, V_{t+1}(s') \Big\}</div><p>con <span class="math">P(s' \mid s, x)</span> la probabilidad de pasar a <span class="math">s'</span>. Cambia también lo que sale de la tabla: ya no es un <b>plan</b> (una secuencia de decisiones fija) sino una <b>política</b> (<i>policy</i>), una regla que dice qué hacer en cada estado que pueda ocurrir, porque no se sabe cuál ocurrirá. Un plan se ejecuta; una política se consulta.</p><p>Un ejemplo con la producción. Supón que la demanda del mes 4 es de 50 o de 70 palés, cada una con probabilidad 0,5 (la media sigue siendo 60). Lo que falta es una <b>venta perdida</b> (<i>lost sales</i>) que cuesta 15 USD por palé faltante; lo que sobra se guarda y cuesta 2 USD por palé. En el mes 4 la mejor decisión depende del inventario <span class="math">s</span> con que se llega, y no hay una sola respuesta:</p><div class="tbl"><table><thead><tr><th>Inventario al empezar el mes 4</th><th>0</th><th>10</th><th>20</th><th>30</th><th>40</th></tr></thead><tbody><tr><td>Producir</td><td>50</td><td>40</td><td>30</td><td>20</td><td>0</td></tr><tr><td>Costo esperado del mes (USD)</td><td>730</td><td>630</td><td>530</td><td>430</td><td>300</td></tr></tbody></table></div><p>Con <span class="math">s = 0</span> se produce toda la capacidad, 50, aunque con probabilidad 0,5 falten 20 palés. Con <span class="math">s = 40</span> conviene no producir: preparar la línea (80) y 10 palés más no compensan. Retrocediendo a los meses 1 a 3, el costo esperado óptimo es <b>2.170 USD</b>, y aparece un cambio que el modelo determinista no mostraba: en el mes 3 se producen 40 palés y no 50. Con una demanda incierta, guardar 10 palés cuesta 120 y ahorra solo 100 en el mes 4. La política sigue siendo una tabla, pero ahora con una fila de decisiones para cada inventario posible.</p><p>Los problemas de decisión de este tipo se llaman <b>procesos de decisión de Markov</b> (MDP, <i>Markov decision processes</i>): estados, acciones, probabilidades de transición y recompensas. Con horizonte infinito y descuento, la tabla ya no se llena de atrás hacia adelante porque no hay final, y se resuelve iterando la ecuación hasta que no cambie (<b>iteración de valor</b>, <i>value iteration</i>) o alternando evaluar y mejorar la política. Todo eso, y qué hacer cuando las probabilidades no se conocen y hay que aprender jugando, es el tema del curso de Aprendizaje por refuerzo: <a href="https://aaramirez.github.io/aprendizaje-por-refuerzo/02-procesos-de-decision-de-markov.html" target="_blank" rel="noopener">Procesos de decisión de Markov</a> y <a href="https://aaramirez.github.io/aprendizaje-por-refuerzo/04-programacion-dinamica.html" target="_blank" rel="noopener">Programación dinámica</a>. Aquí basta saber que la ecuación es la misma y que lo estocástico agrega solo un promedio.</p></div></section>
+<section><h2>La maldición de la dimensionalidad</h2><div class="prose"><p>La programación dinámica tiene un límite, y Bellman mismo lo bautizó: la <b>maldición de la dimensionalidad</b> (<i>curse of dimensionality</i>). La tabla tiene una casilla por cada estado, y el número de estados crece <b>multiplicándose</b> con cada variable que se agrega al estado.</p><ul><li><b>Inventario de varios productos.</b> Un almacén con un producto de 0 a 50 palés tiene 51 estados. Con dos productos, <span class="math">51^2 = 2.601</span>. Con cinco, <span class="math">51^5 = 345.025.251</span>: una tabla de más de trescientos millones de casillas, solo para guardar un número por casilla, para un almacén chico.</li><li><b>Visitar tiendas.</b> El agente viajero (capítulo <a href="13-heuristicas-y-metaheuristicas.html">13</a>) tiene <span class="math">n!/2</span> recorridos distintos con <span class="math">n</span> tiendas y un depósito (un recorrido y el mismo al revés cuentan como uno). La programación dinámica de Held y Karp (1962) lo resuelve con estados «conjunto de tiendas ya visitadas y la última»: <span class="math">n \cdot 2^{n-1}</span> estados. Para 20 tiendas son <span class="math">20 \cdot 2^{19} = 10.485.760</span> estados contra <span class="math">20!/2 = 1.216.451.004.088.320.000 \approx 1{,}2 \times 10^{18}</span> recorridos: una mejora de más de once órdenes de magnitud. Pero con 25 tiendas ya son 419.430.400 estados, y con 30, 16.106.127.360. Es mejor que probar todos los recorridos y sigue siendo exponencial (<a href="https://aaramirez.github.io/teoria-de-la-computacion/11-p-y-np.html" target="_blank" rel="noopener">P y NP</a>).</li></ul></div><figure class="fig fig-comparacion" id="09-diagrama-6"><div class="lienzo"><svg viewBox="0 0 880 451" style="min-width:760px" role="img" aria-label="La maldición de la dimensionalidad. A la izquierda, en escala logarítmica, el número de recorridos posibles por n tiendas, n factorial entre 2, frente al número de estados de la programación dinámica de Held y Karp, n por 2 elevado a n menos 1: con 20 tiendas, 1,2 por 10 a la 18 recorridos contra 10.485.760 estados. A la derecha, los estados del inventario de k productos con 0 a 50 palés cada uno: 51 elevado a k, de 51 con un producto a 345.025.251 con cinco." xmlns="http://www.w3.org/2000/svg"><defs><marker id="s096-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s096-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s096-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="s096-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s096-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s096-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA MALDICIÓN DE LA DIMENSIONALIDAD</text>
+<text x="80" y="48" class="t t-s t-b" text-anchor="start">Recorridos (n!/2) frente a estados (n · 2^(n−1))</text>
+<line x1="80" y1="350" x2="440" y2="350" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="74" y="354" class="t t-s t-m" text-anchor="end">1</text>
+<line x1="80" y1="304.211" x2="440" y2="304.211" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="74" y="308.211" class="t t-s t-m" text-anchor="end">10^3</text>
+<line x1="80" y1="258.421" x2="440" y2="258.421" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="74" y="262.421" class="t t-s t-m" text-anchor="end">10^6</text>
+<line x1="80" y1="212.632" x2="440" y2="212.632" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="74" y="216.632" class="t t-s t-m" text-anchor="end">10^9</text>
+<line x1="80" y1="166.842" x2="440" y2="166.842" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="74" y="170.842" class="t t-s t-m" text-anchor="end">10^12</text>
+<line x1="80" y1="121.053" x2="440" y2="121.053" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="74" y="125.053" class="t t-s t-m" text-anchor="end">10^15</text>
+<line x1="80" y1="75.2632" x2="440" y2="75.2632" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="74" y="79.2632" class="t t-s t-m" text-anchor="end">10^18</text>
+<text x="80" y="368" class="t t-s t-m" text-anchor="middle">4</text>
+<text x="170" y="368" class="t t-s t-m" text-anchor="middle">8</text>
+<text x="260" y="368" class="t t-s t-m" text-anchor="middle">12</text>
+<text x="350" y="368" class="t t-s t-m" text-anchor="middle">16</text>
+<text x="440" y="368" class="t t-s t-m" text-anchor="middle">20</text>
+<text x="260" y="388" class="t t-s t-m" text-anchor="middle">tiendas n</text>
+<path d="M80.0 333.5 L102.5 322.9 L125.0 311.0 L147.5 298.1 L170.0 284.3 L192.5 269.7 L215.0 254.5 L237.5 238.6 L260.0 222.1 L282.5 205.1 L305.0 187.6 L327.5 169.7 L350.0 151.3 L372.5 132.5 L395.0 113.3 L417.5 93.8 L440.0 74.0" class="ln s-apl" style="stroke-width:3"/>
+<path d="M80.0 327.0 L102.5 321.0 L125.0 315.1 L147.5 309.5 L170.0 304.1 L192.5 298.7 L215.0 293.4 L237.5 288.2 L260.0 283.0 L282.5 277.9 L305.0 272.8 L327.5 267.7 L350.0 262.7 L372.5 257.7 L395.0 252.7 L417.5 247.8 L440.0 242.8" class="ln s-enl" style="stroke-width:3"/>
+<circle cx="440" cy="73.9643" r="5" class="c-apl"/>
+<circle cx="440" cy="242.843" r="5" class="c-enl"/>
+<text x="430" y="63.9643" class="t t-s t-b k-apl" text-anchor="end">20!/2 = 1,2 · 10^18</text>
+<text x="430" y="230.843" class="t t-s t-b k-enl" text-anchor="end">20 · 2^19 = 10.485.760</text>
+<line x1="80" y1="60" x2="80" y2="350" class="ln"/>
+<line x1="80" y1="350" x2="440" y2="350" class="ln"/>
+<text x="540" y="48" class="t t-s t-b" text-anchor="start">Estados de un inventario: 51^k</text>
+<text x="532" y="100" class="t t-s" text-anchor="end">1 producto</text>
+<rect x="540" y="80" width="58" height="30" rx="4" class="c-tra"/>
+<text x="606" y="100" class="t t-s t-b" text-anchor="start">51</text>
+<text x="532" y="152" class="t t-s" text-anchor="end">2 productos</text>
+<rect x="540" y="132" width="116" height="30" rx="4" class="c-tra"/>
+<text x="664" y="152" class="t t-s t-b" text-anchor="start">2.601</text>
+<text x="532" y="204" class="t t-s" text-anchor="end">3 productos</text>
+<rect x="540" y="184" width="174" height="30" rx="4" class="c-tra"/>
+<text x="722" y="204" class="t t-s t-b" text-anchor="start">132.651</text>
+<text x="532" y="256" class="t t-s" text-anchor="end">4 productos</text>
+<rect x="540" y="236" width="232" height="30" rx="4" class="c-tra"/>
+<text x="780" y="256" class="t t-s t-b" text-anchor="start">6.765.201</text>
+<text x="532" y="308" class="t t-s" text-anchor="end">5 productos</text>
+<rect x="540" y="288" width="290" height="30" rx="4" class="c-tra"/>
+<text x="822" y="308" class="t t-s t-b" text-anchor="end">345.025.251</text>
+<text x="540" y="350" class="t t-s t-m" text-anchor="start">(escala logarítmica de las barras)</text>
+<text x="20" y="410" class="t t-s t-m" text-anchor="start">Los recorridos crecen como n!/2; los estados de la programación dinámica, como 2^n: es una enorme mejora, pero sigue siendo exponencial.</text>
+<text x="20" y="431" class="t t-s t-m" text-anchor="start">Cada producto, ruta o camión que se agrega al estado multiplica la tabla: por eso la programación dinámica exacta se queda en problemas de pocas dimensiones.</text>
+</svg></div><figcaption><b>La maldición de la dimensionalidad.</b> A la izquierda, en escala logarítmica, los recorridos posibles de <span class="math">n</span> tiendas (<span class="math">n!/2</span>) frente a los estados de la programación dinámica de Held y Karp (<span class="math">n \cdot 2^{n-1}</span>). A la derecha, los estados de un inventario con <span class="math">k</span> productos de 0 a 50 palés (<span class="math">51^k</span>). Cada dato que se agrega al estado multiplica la tabla.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mide cómo crece la programación dinámica del agente viajero</h3></div><p>Vas a programar Held-Karp para el depósito y las primeras tiendas de la distribuidora (coordenadas del mapa, en km) y a ver cómo crecen los estados y el tiempo al agregar tiendas. Solo usa la biblioteca estándar de Python. En un equipo de escritorio tarda unos segundos.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda esto como <code>maldicion.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import math</span>
+<span class="ln">import time</span>
+<span class="ln"></span>
+<span class="ln"># depósito y las primeras tiendas del mapa (km)</span>
+<span class="ln">PUNTOS = [(1.8, 1.4), (2.1, 4.2), (3.2, 4.3), (2.3, 5.2), (3.1, 5.1), (1.3, 1.0), (2.4, 1.1), (5.3, 2.2),</span>
+<span class="ln">          (6.4, 2.3), (5.5, 3.2), (5.3, 5.4), (6.4, 5.5), (2.9, 7.4), (4.0, 7.5), (3.1, 8.4), (8.9, 3.8)]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def recorrido_minimo(n):</span>
+<span class="ln">    """Held-Karp: el recorrido más corto que sale del depósito, pasa por n tiendas y vuelve."""</span>
+<span class="ln">    pts = PUNTOS[: n + 1]</span>
+<span class="ln">    d = [[math.dist(a, b) for b in pts] for a in pts]</span>
+<span class="ln">    # f[(S, j)]: el camino más corto que sale del depósito, visita el conjunto S y termina en j</span>
+<span class="ln">    f = {(1 &lt;&lt; j, j): d[0][j + 1] for j in range(n)}</span>
+<span class="ln">    for tam in range(2, n + 1):</span>
+<span class="ln">        for S in range(1 &lt;&lt; n):</span>
+<span class="ln">            if bin(S).count("1") != tam:</span>
+<span class="ln">                continue</span>
+<span class="ln">            for j in range(n):</span>
+<span class="ln">                if not S &amp; (1 &lt;&lt; j):</span>
+<span class="ln">                    continue</span>
+<span class="ln">                resto = S ^ (1 &lt;&lt; j)</span>
+<span class="ln">                f[S, j] = min(f[resto, i] + d[i + 1][j + 1] for i in range(n) if resto &amp; (1 &lt;&lt; i))</span>
+<span class="ln">    todos = (1 &lt;&lt; n) - 1</span>
+<span class="ln">    return min(f[todos, j] + d[j + 1][0] for j in range(n)), len(f)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">print(" tiendas   estados   recorridos posibles   km mínimo   segundos")</span>
+<span class="ln">for n in (8, 10, 12, 14, 15):</span>
+<span class="ln">    t0 = time.perf_counter()</span>
+<span class="ln">    km, estados = recorrido_minimo(n)</span>
+<span class="ln">    seg = time.perf_counter() - t0</span>
+<span class="ln">    print(f"{n:8d} {estados:9d} {math.factorial(n) // 2:21d} {km:11.2f} {seg:10.2f}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 33 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python maldicion.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Mira cuántas veces crece la columna «estados» al pasar de 8 a 10 tiendas y de 10 a 12.</span></li><li><span>Compara la columna de estados con la de recorridos posibles.</span></li><li><span>Anota el tiempo de cada fila: ¿cuánto crece al agregar dos tiendas?</span></li></ol><p><b>Qué observar:</b> los estados se multiplican por casi cinco cada dos tiendas (4 por el <span class="math">2^n</span> y algo menos de 1,25 por el factor <span class="math">n</span>), mientras que los recorridos posibles se multiplican por 90 o más. Con 15 tiendas son 245.760 estados contra más de 650 mil millones de recorridos. El tiempo también crece varias veces por cada par de tiendas (las cifras exactas dependen del equipo y cambian de una corrida a otra): con 20 tiendas ya serían minutos o más en Python y con 30, inalcanzable.</p></div><div class="prose"><p>¿Qué se hace cuando el estado es demasiado grande? Hay tres caminos, y cada uno es el tema de otro capítulo. Se puede <b>reformular</b> como un programa entero y dejar que ramificación y acotamiento (<a href="05-programacion-entera.html">capítulos 5 y 6</a>) descarte casillas sin visitarlas. Se pueden usar <b>heurísticas</b> que renuncian a la garantía de optimalidad (<a href="13-heuristicas-y-metaheuristicas.html">capítulo 13</a>). Y se puede <b>aproximar la función de valor</b> con una fórmula o una red neuronal en lugar de una tabla, que es la programación dinámica aproximada y la base del aprendizaje por refuerzo profundo. Los tres renuncian a algo: la tabla exacta de Bellman solo funciona mientras el estado se mantenga pequeño.</p></div><div class="caso"><b>Un caso real</b><p>El algoritmo de Viterbi (1967) es programación dinámica: encuentra la secuencia de estados ocultos más probable de una señal, con la tabla de «mejor camino hasta aquí» que se llena etapa por etapa. Los decodificadores de los teléfonos móviles y de las redes inalámbricas lo usan para corregir errores del canal, y los reconocedores de voz para elegir la frase más probable. Las etapas son los instantes de la señal; el estado, lo que el código recuerda de los bits anteriores, que es una cantidad pequeña y fija. Por eso la tabla es chica y el algoritmo corre en tiempo real.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> La memoización está en cualquier lenguaje (<code>functools.lru_cache</code> en Python) y la mayoría de las comparaciones de texto, como <code>diff</code> y la alineación de secuencias de ADN (ácido desoxirribonucleico, <i>DNA</i> en inglés), son programación dinámica sobre tablas. En operaciones, los planificadores de producción por lotes, la gestión de ingresos de las aerolíneas y las políticas de inventario con demanda incierta se plantean como etapas, estados y decisiones; cuando el estado es grande, los solucionadores de enteros (capítulo <a href="14-solucionadores-en-la-practica.html">14</a>) y las heurísticas (capítulo <a href="13-heuristicas-y-metaheuristicas.html">13</a>) toman el relevo. Para MDP de varios miles de estados se usan bibliotecas de aprendizaje por refuerzo, que resuelven la misma ecuación de Bellman con iteración de valor.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Una <b>política óptima está hecha de subpolíticas óptimas</b>, y por eso se resuelve <b>desde el final hacia el principio</b>. Con etapas, estados y decisiones, la función de valor <span class="math">V_t(s)</span> guarda el costo mínimo de lo que falta; la <b>ecuación de Bellman</b> la calcula a partir de la de la etapa siguiente, y el costo es etapas × estados × decisiones, no el número de caminos. El reemplazo del camión sale en una tabla de 10 casillas (90 mil USD), el plan de producción en cuatro columnas (2.140 USD) y la mochila en una de <span class="math">6 \times 11</span> (96 USD). Funciona mientras el costo sea aditivo y el estado resuma el pasado; si la transición es aleatoria, se promedia y la política sustituye al plan. Su límite es la <b>maldición de la dimensionalidad</b>: cada dato que se agrega al estado multiplica la tabla.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Al final del año 4 la distribuidora tiene un camión de 2 años. ¿Conviene conservarlo o reemplazarlo, y cuánto vale <span class="math">V_4(2)</span>?</summary><p>Conservar cuesta <span class="math">10 + V_5(3) = 10 - 28 = -18</span>; reemplazar, <span class="math">(60 - 36 + 5) + V_5(1) = 29 - 45 = -16</span>. Conviene conservarlo: <span class="math">V_4(2) = -18</span>.</p></details><details><summary>Con 30 años de horizonte, ¿cuántas políticas hay y cuántos estados tiene la tabla del camión?</summary><p><span class="math">2^{29} = 536.870.912</span> políticas, y a lo sumo <span class="math">5 \times 29 = 145</span> estados (la edad no pasa de 5). La tabla crece con el horizonte; la enumeración, de forma exponencial.</p></details><details><summary>En la mochila con 9 palés, ¿por qué falla el criterio voraz de «más valor por palé»?</summary><p>Elige lácteos (2), bebidas (4) y snacks (1): 71 USD con 7 palés, y los 2 palés restantes no alcanzan para limpieza (3) ni abarrotes (5). El óptimo, 87 USD, es bebidas, limpieza y lácteos, con los 9 palés exactos.</p></details><details><summary>¿Qué se pierde si el costo de una decisión depende de qué se decidió dos etapas atrás y eso no está en el estado?</summary><p>El principio de optimalidad deja de valer: el mejor tramo final depende del pasado y no solo del estado. Se arregla ampliando el estado, a costa de más casillas.</p></details><details><summary>¿Cuál es la diferencia entre un plan y una política en un problema estocástico?</summary><p>Un plan es una secuencia fija de decisiones; una política dice qué hacer en cada estado posible. Con demanda incierta se necesita la segunda, porque no se sabe con qué inventario se llegará al mes siguiente.</p></details><details><summary>Con horizonte infinito y descuento no hay etapa final desde la cual retroceder. ¿Cómo se resuelve la ecuación de Bellman?</summary><p>Se itera la ecuación desde un valor inicial cualquiera hasta que no cambie (iteración de valor, <i>value iteration</i>); converge porque el descuento la vuelve una contracción.</p></details><details><summary>¿Por qué la programación dinámica de la mochila es pseudopolinomial?</summary><p>Su costo, <span class="math">O(nC)</span>, crece con el valor de la capacidad <span class="math">C</span> y no con el número de dígitos que hacen falta para escribirla: agregar un dígito a <span class="math">C</span> multiplica por diez el tamaño de la tabla.</p></details><details><summary>¿Qué pone la programación dinámica aproximada en lugar de la tabla de valores?</summary><p>Una fórmula o una red neuronal, con pocos parámetros que se ajustan, que estima <span class="math">V</span> en cualquier estado sin guardar una casilla por cada uno.</p></details><details><summary>Con el plan de producción, ¿por qué el mes 3 produce 50 palés si la demanda es 40?</summary><p>Porque la capacidad de 50 del mes 4 no alcanza para su demanda de 60. Anticipar 10 palés cuesta guardarlos un mes (2 USD cada uno), menos que preparar la línea otra vez.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la propiedad de inventario cero del algoritmo de Wagner-Whitin y por qué deja de cumplirse cuando hay capacidad de producción, como en el plan 30, 50, 50, 50?<small>Pista: busca «Wagner Whitin algorithm zero inventory ordering property capacitated lot sizing».</small></li><li>¿Qué es la ecuación de Hamilton-Jacobi-Bellman y cómo es la programación dinámica cuando el tiempo no va por etapas sino de forma continua?<small>Pista: busca «Hamilton Jacobi Bellman equation optimal control continuous time».</small></li><li>¿Qué es la memoización frente a la programación dinámica de abajo hacia arriba (<i>top-down</i> y <i>bottom-up</i>), y cuándo conviene cada una?<small>Pista: busca «memoization versus tabulation dynamic programming».</small></li><li>¿Qué es la programación dinámica dual estocástica (SDDP, <i>stochastic dual dynamic programming</i>) y por qué se usa en la planificación de embalses y de la generación eléctrica?<small>Pista: busca «stochastic dual dynamic programming SDDP Pereira Pinto hydrothermal».</small></li><li>¿Cómo se usa la programación dinámica de la mochila para construir un esquema de aproximación completamente polinomial (FPTAS, <i>fully polynomial-time approximation scheme</i>) que redondea los valores?<small>Pista: busca «knapsack FPTAS rounding values dynamic programming».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Dynamic_programming" target="_blank" rel="noopener">Wikipedia, «Dynamic programming» <small>la historia de la técnica y sus ejemplos, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Bellman_equation" target="_blank" rel="noopener">Wikipedia, «Bellman equation» <small>la ecuación en sus formas determinista y estocástica, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Knapsack_problem" target="_blank" rel="noopener">Wikipedia, «Knapsack problem» <small>la mochila, su programación dinámica y su relación con la complejidad, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Held%E2%80%93Karp_algorithm" target="_blank" rel="noopener">Wikipedia, «Held–Karp algorithm» <small>la programación dinámica del agente viajero, en inglés</small></a><a class="vid" href="https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf" target="_blank" rel="noopener">Sutton y Barto, <i>Reinforcement Learning: An Introduction</i> (2.ª edición, borrador gratuito en PDF) <small>los procesos de decisión de Markov y la programación dinámica como base del aprendizaje por refuerzo, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="09-lab-1"]');
+const $=id=>raiz.querySelector('#p9a-'+id);
+function nf(x,d){const s=Math.abs(x).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0?'−':'')+s.join(',');}
+function nv(x){return nf(x,Math.abs(x-Math.round(x))<1e-9?0:1);}
+const MANT=[5,7,10,14,19],REV=[45,36,28,21,15],H=5;
+let paso=0;
+function calcular(precio,esc){
+  const op=MANT.map(m=>m*esc/100);
+  const V={};
+  for(let e=1;e<=5;e++)V[H+','+e]={v:-REV[e-1],a:'v'};
+  for(let t=H-1;t>=1;t--)for(let e=1;e<=t;e++){
+    const k=e<5?op[e]+V[(t+1)+','+(e+1)].v:Infinity;
+    const r=precio-REV[e-1]+op[0]+V[(t+1)+','+1].v;
+    V[t+','+e]=k<=r+1e-9?{v:k,a:'c',k:k,r:r}:{v:r,a:'r',k:k,r:r};
+  }
+  const total=precio+op[0]+V['1,1'].v;
+  const ruta=[];let e=1;const pol=[],lazos=[];
+  for(let t=1;t<=H-1;t++){
+    ruta.push([t,e]);const c=V[t+','+e];pol.push(c.a);
+    if(Math.abs(c.k-c.r)<1e-9)lazos.push(t);
+    e=c.a==='c'?e+1:1;
+  }
+  ruta.push([H,e]);
+  return {V,total,ruta,pol,lazos,op};
+}
+function dibujar(){
+  const precio=+$('p').value,esc=+$('o').value;
+  $('p-o').textContent=precio;$('o-o').textContent=esc+' %';
+  const R=calcular(precio,esc);
+  const x0=100,cw=112,y0=44,ch=50,w=88,h=40;
+  let s='';
+  for(let t=1;t<=H;t++)s+='<text x="'+(x0+(t-1)*cw+w/2)+'" y="30" text-anchor="middle" class="p9a-h" style="font-size:13px">fin año '+t+(t===H?' (venta)':'')+'</text>';
+  for(let e=1;e<=5;e++)s+='<text x="'+(x0-10)+'" y="'+(y0+(e-1)*ch+h/2+4)+'" text-anchor="end">'+e+(e===1?' año':' años')+'</text>';
+  const enRuta=new Set(R.ruta.map(p=>p[0]+','+p[1]));
+  for(let t=1;t<=H;t++)for(let e=1;e<=5;e++){
+    if(t<H&&e>t)continue;
+    const cal=t>=H-paso;const x=x0+(t-1)*cw,y=y0+(e-1)*ch;
+    if(!cal){s+='<rect class="p9a-v" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7"/>';continue;}
+    const c=R.V[t+','+e];
+    const cls=c.a==='r'?'p9a-r':(c.a==='c'?'p9a-c':'p9a-v');
+    const marca=paso===4&&enRuta.has(t+','+e);
+    s+='<rect class="'+cls+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7"'+(marca?' style="stroke-width:3.4"':'')+'/>';
+    s+='<text class="p9a-b" x="'+(x+w/2)+'" y="'+(y+18)+'" text-anchor="middle">'+nv(c.v)+'</text>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+33)+'" text-anchor="middle" style="font-size:10px">'+(c.a==='r'?'reemplazar':(c.a==='c'?'conservar':'vender'))+'</text>';
+  }
+  if(paso===4){
+    for(let i=0;i<R.ruta.length-1;i++){
+      const a=R.ruta[i],b=R.ruta[i+1];
+      s+='<line x1="'+(x0+(a[0]-1)*cw+w)+'" y1="'+(y0+(a[1]-1)*ch+h/2)+'" x2="'+(x0+(b[0]-1)*cw-2)+'" y2="'+(y0+(b[1]-1)*ch+h/2)+'" class="p9a-ruta" style="stroke:'+(R.pol[i]==='c'?'var(--c-enl)':'var(--c-apl)')+'"/>';
+    }
+  }
+  $('svg').innerHTML=s;
+  $('sig').disabled=paso>=4;
+  let m;
+  if(paso===0){
+    m='Solo está llena la última columna: al final del año 5 se vende el camión y V es menos la reventa (de −45 con 1 año a −15 con 5 años). Llena el año 4: para cada edad se compara conservar con reemplazar.';
+  }else if(paso<4){
+    const t=H-paso;
+    const fila=[];for(let e=1;e<=t;e++){const c=R.V[t+','+e];fila.push(e+' '+(e===1?'año':'años')+': '+nv(c.v)+' ('+(c.a==='c'?'conservar':'reemplazar')+')');}
+    m='Final del año '+t+': '+fila.join('; ')+'. Cada valor usa solo la columna de la derecha, que ya se calculó. Faltan '+(4-paso)+' columnas.';
+  }else{
+    const nom={c:'conservar',r:'reemplazar'};
+    const lista=R.pol.map((a,i)=>'año '+(i+1)+': '+nom[a]).join(', ');
+    m='Costo mínimo: '+nv(precio)+' (compra) + '+nv(R.op[0])+' (primer año) + '+nv(R.V['1,1'].v)+' = '+nv(R.total)+' mil USD. Política desde un camión nuevo, al final de cada año: '+lista+'.';
+    if(R.lazos.length)m+=' Hay empate en el final del año '+R.lazos.join(' y ')+': conservar y reemplazar cuestan lo mismo.';
+    if(R.pol.every(a=>a==='c'))m+=' Con estos datos nunca conviene reemplazar.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+$('sig').addEventListener('click',()=>{if(paso<4)paso++;dibujar();});
+$('todo').addEventListener('click',()=>{paso=4;dibujar();});
+$('reset').addEventListener('click',()=>{paso=0;dibujar();});
+['p','o'].forEach(k=>$(k).addEventListener('input',dibujar));
+paso=4;dibujar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="09-lab-2"]');
+const $=id=>raiz.querySelector('#p9b-'+id);
+function nf(x,d){const s=Math.abs(x).toFixed(d||0).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0?'−':'')+s.join(',');}
+const CAP=50,FIJO=80,UNIT=10,GUARDA=2,INF=1e9,SMAX=420;
+const COL=['--c-apl','--c-tra','--c-red','--c-enl'];
+function resolver(D){
+  const V=[],Q=[];
+  const ult=new Array(SMAX+1).fill(INF);ult[0]=0;
+  V[4]=ult;
+  for(let t=3;t>=0;t--){
+    const v=new Array(SMAX+1).fill(INF),q=new Array(SMAX+1).fill(-1);
+    for(let s=0;s<=SMAX;s++){
+      for(let x=0;x<=CAP;x++){
+        const f=s+x-D[t];
+        if(f<0||f>SMAX)continue;
+        const nx=V[t+1][f];if(nx>=INF)continue;
+        const c=(x>0?FIJO:0)+UNIT*x+GUARDA*f+nx;
+        if(c<v[s]){v[s]=c;q[s]=x;}
+      }
+    }
+    V[t]=v;Q[t]=q;
+  }
+  return {V,Q};
+}
+function dibujar(){
+  const D=[0,1,2,3].map(i=>+$('d'+i).value);
+  const k=+$('k').value;
+  D.forEach((d,i)=>$('d'+i+'-o').textContent=d);$('k-o').textContent=k;
+  const R=resolver(D);
+  // plan óptimo
+  let s=0,plan=[],ok=R.V[0][0]<INF;
+  if(ok){for(let t=0;t<4;t++){const q=R.Q[t][s];const f=s+q-D[t];plan.push({t:t,ini:s,q:q,fin:f,c:(q>0?FIJO:0)+UNIT*q+GUARDA*f});s=f;}}
+  // gráfica
+  const x0=60,y0=20,w=610,h=240;
+  let xmax=100;plan.forEach(p=>{if(p.ini>xmax)xmax=Math.ceil(p.ini/10)*10+10;});
+  let ymax=100;
+  for(let t=3;t>=4-k;t--)for(let x=0;x<=xmax;x++)if(R.V[t][x]<INF&&R.V[t][x]>ymax)ymax=R.V[t][x];
+  ymax=Math.ceil(ymax/500)*500;
+  const X=v=>x0+v/xmax*w,Y=v=>y0+h-v/ymax*h;
+  let g='';
+  for(let i=0;i<=4;i++){const v=ymax*i/4;g+='<line x1="'+x0+'" x2="'+(x0+w)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" style="stroke:var(--line);stroke-width:1"/><text x="'+(x0-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+nf(v)+'</text>';}
+  for(let v=0;v<=xmax;v+=20)g+='<text x="'+X(v)+'" y="'+(y0+h+16)+'" text-anchor="middle">'+v+'</text>';
+  g+='<text x="'+(x0+w/2)+'" y="'+(y0+h+34)+'" text-anchor="middle">palés en el almacén al empezar el mes (s)</text><text x="6" y="14">USD</text>';
+  for(let t=3;t>=4-k;t--){
+    let d='',on=false;
+    for(let x=0;x<=xmax;x++){const v=R.V[t][x];if(v>=INF){on=false;continue;}d+=(on?'L':'M')+X(x).toFixed(1)+' '+Y(v).toFixed(1);on=true;}
+    if(d)g+='<path d="'+d+'" fill="none" style="stroke:var('+COL[t]+');stroke-width:2.6"/>';
+  }
+  if(ok)plan.forEach(p=>{if(p.t>=4-k&&p.ini<=xmax){g+='<circle cx="'+X(p.ini)+'" cy="'+Y(R.V[p.t][p.ini])+'" r="6" style="fill:var('+COL[p.t]+');stroke:var(--card);stroke-width:2"/>';}});
+  $('svg').innerHTML=g;
+  // tabla
+  if(ok){
+    let h2='<table class="p9b-tab"><tr><th>Mes</th><th>Demanda</th><th>Inventario al empezar</th><th>Produce</th><th>Queda al final</th><th>Costo del mes</th></tr>';
+    let tot=0;plan.forEach(p=>{tot+=p.c;h2+='<tr><td>'+(p.t+1)+'</td><td>'+D[p.t]+'</td><td>'+p.ini+'</td><td><b>'+p.q+'</b></td><td>'+p.fin+'</td><td>'+nf(p.c)+'</td></tr>';});
+    h2+='<tr class="tot"><td>Total</td><td>'+D.reduce((a,b)=>a+b,0)+'</td><td></td><td>'+plan.reduce((a,p)=>a+p.q,0)+'</td><td></td><td>'+nf(tot)+'</td></tr></table>';
+    $('tab').innerHTML=h2;
+    const sob=plan.filter(p=>p.fin>0).map(p=>'mes '+(p.t+1)+' ('+p.fin+' palés)');
+    $('out').innerHTML='<span>Costo mínimo: '+nf(R.V[0][0])+' USD. Producción por mes: '+plan.map(p=>p.q).join(', ')+'. '+(sob.length?'Se guarda inventario al final de: '+sob.join(', ')+'.':'No queda inventario al final de ningún mes.')+(k<4?' (Solo se dibujan los '+k+' últimos meses; sube el deslizador para calcular los demás.)':'')+'</span>';
+  }else{
+    $('tab').innerHTML='';
+    $('out').innerHTML='<span class="warn">No hay plan: con capacidad de 50 palés por mes y empezando con el almacén vacío no se alcanza a cubrir la demanda de esos cuatro meses. Baja la demanda de un mes (el límite acumulado es de 50 palés por mes).</span>';
+  }
+}
+['d0','d1','d2','d3','k'].forEach(i=>$(i).addEventListener('input',dibujar));
+$('orig').addEventListener('click',()=>{[30,50,40,60].forEach((v,i)=>$('d'+i).value=v);dibujar();});
+dibujar();
+})();
+</script>
+</body>
+</html>

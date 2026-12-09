@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ramificación y acotamiento · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="ramificacion-y-acotamiento">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 06 DE 14</span><h1>Ramificación y acotamiento y planos de corte</h1><p class="lede">Para elegir 5 camiones grandes y ningún pequeño bastaron siete problemas lineales, no los 25 planes enteros que caben en el presupuesto. Ese es el truco de ramificar y acotar: partir el problema en dos con una variable fraccionaria, resolver cada mitad como un problema lineal, y descartar ramas enteras cuando su cota ya no puede mejorar el mejor plan conocido. Este capítulo dibuja el árbol nodo a nodo, compara las estrategias para recorrerlo, deduce un corte de Gomory que deja la región factible exactamente en los enteros, y muestra qué hace un solucionador moderno que mezcla las dos ideas.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Ramificar: dividir el problema en dos con una variable fraccionaria</h2><div class="prose"><p>El capítulo anterior terminó con una pregunta pendiente: si un problema entero con <span class="math">n</span> decisiones de sí o no tiene <span class="math">2^n</span> combinaciones, ¿cómo lo resuelve un solucionador sin revisarlas todas? La respuesta tiene dos ideas que se usan juntas. La primera es <b>ramificar</b> (<i>branching</i>): dividir el problema en subproblemas más chicos. La segunda, acotar, viene en la sección siguiente.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un jefe de bodega busca en qué parte de un almacén de cuatro pisos está una caja. No abre todas las puertas en orden. Pregunta: «¿está en los pisos de arriba o en los de abajo?». Con la respuesta tacha la mitad del edificio y vuelve a preguntar dentro de lo que queda. Y si alguien le asegura que en los pisos de arriba no puede estar la caja (porque ahí solo hay mercadería de otra familia), no sube. Ramificar es hacer esa pregunta; acotar es el aviso que ahorra subir.</p></div><div class="prose"><p>Se parte del problema de la compra de camiones del <a href="05-programacion-entera.html">capítulo 5</a>: <span class="math">\max\ 8G + 5P</span> con <span class="math">9G + 5P \le 45</span>, <span class="math">G + P \le 6</span>, <span class="math">G</span> y <span class="math">P</span> enteros. Su <b>relajación lineal</b> (<i>linear relaxation</i>), el mismo problema sin la exigencia de enteros, tiene como óptimo <span class="math">(G, P) = (3{,}75;\ 2{,}25)</span> con 41,25. Es el <b>nodo raíz</b> (<i>root node</i>) de un árbol. Como <span class="math">G = 3{,}75</span> no es entero, se elige esa variable y se mira lo que dice un entero sobre ella: <span class="math">G</span> puede ser <span class="math">3</span> o menos, o <span class="math">4</span> o más, y no puede estar entre medio. Se crean dos subproblemas, cada uno con una restricción nueva:</p><ul><li>el <b>hijo izquierdo</b>, con <span class="math">G \le 3</span>;</li><li>el <b>hijo derecho</b>, con <span class="math">G \ge 4</span>.</li></ul><p>Cada hijo es de nuevo un problema entero con la misma forma que el original, y se resuelve igual: con su relajación lineal.</p></div><div class="enunciado enunciado-teorema" id="c6-ramificar"><p class="enunciado-t"><b>Teorema 6.1</b> <span class="nombre">(ramificar no pierde ningún entero)</span></p><p>Sea <span class="math">v</span> el valor no entero de una variable entera <span class="math">x_j</span> en la solución de la relajación de un problema. Los dos subproblemas, con <span class="math">x_j \le \lfloor v \rfloor</span> y con <span class="math">x_j \ge \lceil v \rceil</span>, contienen juntos todas las soluciones enteras factibles del problema original, y ninguno contiene la solución fraccionaria actual.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c6-ramificar">Teorema 6.1</a></summary><p>Como <span class="math">v</span> no es entero, <span class="math">\lceil v \rceil = \lfloor v \rfloor + 1</span>. Una solución entera factible tiene <span class="math">x_j</span> entero: o es a lo sumo <span class="math">\lfloor v \rfloor</span> o es al menos <span class="math">\lfloor v \rfloor + 1 = \lceil v \rceil</span>, porque no hay enteros entre los dos. Está, entonces, en uno de los dos subproblemas. Y la solución fraccionaria actual tiene <span class="math">x_j = v</span>, con <span class="math">\lfloor v \rfloor &lt; v &lt; \lceil v \rceil</span>: no cumple ninguna de las dos desigualdades nuevas. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>La segunda mitad del teorema es la que hace avanzar el método: cada ramificación <b>elimina</b> el punto fraccionario que la causó, de modo que la relajación de los hijos da otro vértice. En el árbol de la compra de camiones, la región de los enteros se parte así: la rama <span class="math">G \le 3</span> queda con el vértice <span class="math">(3, 3)</span> y la rama <span class="math">G \ge 4</span>, con <span class="math">(4;\ 1{,}8)</span>. La franja <span class="math">3 &lt; G &lt; 4</span> desaparece, y con ella el punto <span class="math">(3{,}75;\ 2{,}25)</span>; pero nadie perdió un solo punto entero, porque en esa franja no había ninguno.</p></div><figure class="fig fig-esquema" id="06-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:780px" role="img" aria-label="Región factible de la compra de camiones con las ramas del árbol dibujadas como rectas. La raíz tiene el vértice (3,75; 2,25). La rama G ≤ 3 deja el vértice (3, 3) con 39; la rama G ≥ 4, el vértice (4; 1,8) con 41. La franja entre G = 3 y G = 4 queda descartada porque no contiene enteros. Dentro de G ≥ 4, P ≤ 1 lleva al óptimo (5, 0) con 40, y P ≥ 2 queda vacía." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s063-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s063-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s063-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s063-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s063-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s063-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RAMIFICAR PARTE LA REGIÓN FACTIBLE Y DEJA FUERA LAS FRANJAS SIN ENTEROS</text>
+<line x1="70" y1="400" x2="70" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="70" y="416" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="126" y1="400" x2="126" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="126" y="416" class="t t-s t-m" text-anchor="middle">1</text>
+<line x1="182" y1="400" x2="182" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="182" y="416" class="t t-s t-m" text-anchor="middle">2</text>
+<line x1="238" y1="400" x2="238" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="238" y="416" class="t t-s t-m" text-anchor="middle">3</text>
+<line x1="294" y1="400" x2="294" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="294" y="416" class="t t-s t-m" text-anchor="middle">4</text>
+<line x1="350" y1="400" x2="350" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="350" y="416" class="t t-s t-m" text-anchor="middle">5</text>
+<line x1="406" y1="400" x2="406" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="406" y="416" class="t t-s t-m" text-anchor="middle">6</text>
+<line x1="70" y1="400" x2="428.4" y2="400" class="ln" style="opacity:.15"/>
+<text x="62" y="404" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="70" y1="344" x2="428.4" y2="344" class="ln" style="opacity:.15"/>
+<text x="62" y="348" class="t t-s t-m" text-anchor="end">1</text>
+<line x1="70" y1="288" x2="428.4" y2="288" class="ln" style="opacity:.15"/>
+<text x="62" y="292" class="t t-s t-m" text-anchor="end">2</text>
+<line x1="70" y1="232" x2="428.4" y2="232" class="ln" style="opacity:.15"/>
+<text x="62" y="236" class="t t-s t-m" text-anchor="end">3</text>
+<line x1="70" y1="176" x2="428.4" y2="176" class="ln" style="opacity:.15"/>
+<text x="62" y="180" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="70" y1="120" x2="428.4" y2="120" class="ln" style="opacity:.15"/>
+<text x="62" y="124" class="t t-s t-m" text-anchor="end">5</text>
+<line x1="70" y1="64" x2="428.4" y2="64" class="ln" style="opacity:.15"/>
+<text x="62" y="68" class="t t-s t-m" text-anchor="end">6</text>
+<polygon points="70,400 350,400 280,274 70,64" class="c-red" style="fill-opacity:.35"/>
+<polygon points="238,400 294,400 294,299.2 238,232" class="c-apl" style="fill-opacity:.55"/>
+<text x="266" y="366.4" class="t t-xs t-b k-apl" text-anchor="middle">3 &lt; G &lt; 4</text>
+<text x="266" y="379.4" class="t t-xs k-apl" text-anchor="middle">sin enteros</text>
+<line x1="238" y1="400" x2="238" y2="232" class="ln s-enl" style="stroke-width:3"/>
+<line x1="238" y1="232" x2="198.8" y2="103.2" class="ln" style="stroke-width:1;opacity:.7"/>
+<text x="198.8" y="81.2" class="t t-s t-b k-enl" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">nodo 2: G ≤ 3</text>
+<text x="198.8" y="95.2" class="t t-s" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">vértice (3, 3): 39</text>
+<line x1="294" y1="400" x2="294" y2="288" class="ln s-red" style="stroke-width:3"/>
+<line x1="294" y1="344" x2="319.2" y2="344" class="ln s-fis" style="stroke-width:3"/>
+<line x1="294" y1="293.6" x2="327.6" y2="209.6" class="ln" style="stroke-width:1;opacity:.7"/>
+<text x="331.6" y="201.6" class="t t-s t-b k-red" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">nodo 3: G ≥ 4</text>
+<text x="331.6" y="215.6" class="t t-s" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">vértice (4; 1,8): 41</text>
+<text x="324.8" y="348" class="t t-xs t-b k-fis" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">nodo 4: P ≤ 1</text>
+<text x="364" y="378" class="t t-xs t-b k-enl" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">nodo 6: G ≥ 5</text>
+<text x="364" y="390" class="t t-xs t-b k-enl" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">(5, 0): 40</text>
+<circle cx="70" cy="400" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="344" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="288" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="232" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="176" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="120" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="70" cy="64" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="400" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="344" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="288" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="232" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="176" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="126" cy="120" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="400" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="344" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="288" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="232" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="182" cy="176" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="400" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="344" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="288" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="238" cy="232" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="294" cy="400" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="294" cy="344" r="3.5" class="k-enl" style="opacity:.85"/>
+<circle cx="350" cy="400" r="3.5" class="k-enl" style="opacity:.85"/>
+<polygon points="280,266 287,274 280,282 273,274" class="k-tra"/>
+<text x="268" y="268" class="t t-s t-b k-tra" text-anchor="end" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">raíz (3,75; 2,25)</text>
+<circle cx="350" cy="400" r="9" class="c-fis" style="fill:none;stroke-width:2.5"/>
+<text x="70" y="434" class="t t-s t-b" text-anchor="start">G: camiones grandes</text>
+<text x="22" y="232" class="t t-s t-b" text-anchor="middle" transform="rotate(-90 22 232)">P: camiones pequeños</text>
+<rect x="510" y="44" width="340" height="262" rx="6" class="caja"/>
+<text x="524" y="68" class="t t-b" text-anchor="start">Qué hace cada ramificación</text>
+<text x="524" y="94" class="t t-s t-b" text-anchor="start">raíz</text>
+<text x="640" y="94" class="t t-s t-m" text-anchor="start">relajación: (3,75; 2,25), 41,25.</text>
+<text x="524" y="116" class="t t-s t-b" text-anchor="start">G ≤ 3  y  G ≥ 4</text>
+<text x="640" y="116" class="t t-s t-m" text-anchor="start">no se pierde ningún entero:</text>
+<text x="640" y="138" class="t t-s t-m" text-anchor="start">entre 3 y 4 no hay ninguno.</text>
+<text x="524" y="160" class="t t-s t-b" text-anchor="start">P ≤ 1  y  P ≥ 2</text>
+<text x="640" y="160" class="t t-s t-m" text-anchor="start">con G ≥ 4, P ≥ 2 no cabe en el</text>
+<text x="640" y="182" class="t t-s t-m" text-anchor="start">presupuesto: región vacía.</text>
+<text x="524" y="204" class="t t-s t-b" text-anchor="start">G ≤ 4  y  G ≥ 5</text>
+<text x="640" y="204" class="t t-s t-m" text-anchor="start">con P ≤ 1: (4, 1) da 37, (5, 0) da 40.</text>
+<text x="524" y="240" class="t t-s" text-anchor="start">Cada rama ramifica una variable y deja</text>
+<text x="524" y="256" class="t t-s" text-anchor="start">una región más chica con los mismos enteros.</text>
+</svg></div><figcaption><b>Ramificar parte la región.</b> La región factible de la compra de camiones con las ramas dibujadas como rectas. La franja <span class="math">3 &lt; G &lt; 4</span> (en rosa) se descarta porque no contiene enteros; dentro de <span class="math">G \ge 4</span>, la rama <span class="math">P \le 1</span> conserva el óptimo <span class="math">(5, 0)</span> y la rama <span class="math">P \ge 2</span> queda vacía por el presupuesto. A la derecha, qué hace cada ramificación.</figcaption></figure><div class="prose"><p>¿Qué variable se elige cuando hay varias fraccionarias? Con una regla simple, la primera. Los solucionadores usan reglas más finas: la <b>más fraccionaria</b> (la más cercana a <span class="math">0{,}5</span>), los <b>pseudocostos</b> (<i>pseudocosts</i>: cuánto empeoró la cota las veces que se ramificó esa variable) o la <b>ramificación fuerte</b> (<i>strong branching</i>: probar la ramificación en varias candidatas y quedarse con la que más baje la cota). Elegir bien la variable puede cambiar el tamaño del árbol por un factor de cien.</p></div></section>
+<section><h2>Acotar con la relajación lineal y podar por cota, por infactibilidad y por integralidad</h2><div class="prose"><p>Resolver la relajación de cada nodo hace dos cosas. Da una <b>cota</b> (<i>bound</i>): en un problema de maximizar, ninguna solución entera del subárbol puede valer más que la relajación de su nodo. Y puede dar, con suerte, una solución entera, que es un plan de verdad. La mejor solución entera encontrada hasta el momento se llama <b>incumbente</b> (<i>incumbent</i>) y es una cota en sentido contrario: el óptimo vale al menos eso. Si la cota de un subárbol no supera a la incumbente, el subárbol entero se puede <b>podar</b> (<i>prune</i>) sin visitarlo.</p><p>Hay tres razones para podar un nodo:</p><ol class="steps"><li><span><b>Por infactibilidad</b> (<i>by infeasibility</i>): la relajación no tiene solución. Si ni siquiera con enteros relajados hay un plan, con enteros tampoco.</span></li><li><span><b>Por cota</b> (<i>by bound</i>): el valor de la relajación no supera a la incumbente. Ningún entero del subárbol puede ganarle.</span></li><li><span><b>Por integralidad</b> (<i>by integrality</i>): la relajación ya es entera. Es la mejor solución de ese subárbol; si supera a la incumbente, pasa a serlo, y el nodo termina.</span></li></ol></div><div class="enunciado enunciado-teorema" id="c6-poda"><p class="enunciado-t"><b>Teorema 6.2</b> <span class="nombre">(podar por cota es seguro)</span></p><p>Sea <span class="math">\bar z</span> el valor de la incumbente (un plan entero factible) y sea <span class="math">z_N</span> el valor óptimo de la relajación de un nodo <span class="math">N</span>, de un problema de maximización. Si <span class="math">z_N \le \bar z</span>, ningún plan entero del subárbol de <span class="math">N</span> vale más que <span class="math">\bar z</span>, y se puede descartar sin perder el óptimo.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c6-poda">Teorema 6.2</a></summary><p>Todo plan entero del subárbol de <span class="math">N</span> es factible para la relajación de <span class="math">N</span> (sección 5 del capítulo 5), así que vale a lo sumo <span class="math">z_N</span>. Como <span class="math">z_N \le \bar z</span>, vale a lo sumo <span class="math">\bar z</span>, que ya se tiene. Descartar el subárbol deja intacto el máximo entre los planes conocidos y los que quedan por explorar. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Todo junto es el algoritmo, que se repite en cada nodo:</p></div><figure class="fig fig-flujo" id="06-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 756" style="min-width:780px" role="img" aria-label="Diagrama de flujo de ramificación y acotamiento. Se resuelve la relajación de la raíz. Mientras queden nodos abiertos se elige uno y se resuelve su relajación lineal. Si es infactible se poda por infactibilidad. Si su valor no supera la incumbente se poda por cota. Si la solución es entera, es la nueva incumbente. Si no, se ramifica en una variable fraccionaria con dos hijos, x menor o igual a la parte baja y x mayor o igual a la parte alta. Cuando no quedan nodos, la incumbente es el óptimo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s061-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s061-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s061-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s061-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s061-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s061-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RAMIFICAR Y ACOTAR: EL CICLO QUE SE REPITE EN CADA NODO</text>
+<rect x="170" y="40" width="260" height="46" rx="8" class="c-red"/>
+<text x="300" y="59" class="t t-b" text-anchor="middle">Resolver la relajación de la raíz</text>
+<text x="300" y="75" class="t t-s" text-anchor="middle">incumbente = ninguna (−∞)</text>
+<line x1="300" y1="86" x2="300" y2="108" class="ln s-red" marker-end="url(#s061-red)" style="stroke-width:2"/>
+<polygon points="300,110 420,150 300,190 180,150" class="c-fis"/>
+<text x="300" y="147" class="t t-s t-b" text-anchor="middle">¿quedan nodos</text>
+<text x="300" y="161" class="t t-s t-b" text-anchor="middle">abiertos?</text>
+<line x1="420" y1="150" x2="640" y2="150" class="ln s-enl" marker-end="url(#s061-enl)" style="stroke-width:2"/>
+<text x="430" y="143" class="t t-s t-b k-enl" text-anchor="start">no</text>
+<rect x="640" y="124" width="200" height="52" rx="8" class="c-enl"/>
+<text x="740" y="146" class="t t-b" text-anchor="middle">Fin</text>
+<text x="740" y="162" class="t t-s" text-anchor="middle">la incumbente es el óptimo</text>
+<line x1="300" y1="190" x2="300" y2="212" class="ln s-red" marker-end="url(#s061-red)" style="stroke-width:2"/>
+<text x="308" y="205" class="t t-s t-b k-red" text-anchor="start">sí</text>
+<rect x="170" y="212" width="260" height="46" rx="8" class="c-red"/>
+<text x="300" y="231" class="t t-b" text-anchor="middle">Elegir un nodo abierto</text>
+<text x="300" y="247" class="t t-s" text-anchor="middle">(profundidad, mejor cota…)</text>
+<line x1="300" y1="258" x2="300" y2="280" class="ln s-red" marker-end="url(#s061-red)" style="stroke-width:2"/>
+<rect x="170" y="280" width="260" height="46" rx="8" class="c-red"/>
+<text x="300" y="299" class="t t-b" text-anchor="middle">Resolver su relajación lineal</text>
+<text x="300" y="315" class="t t-s" text-anchor="middle">(el problema con las cotas de las ramas)</text>
+<line x1="300" y1="326" x2="300" y2="348" class="ln s-red" marker-end="url(#s061-red)" style="stroke-width:2"/>
+<polygon points="300,348 425,388 300,428 175,388" class="c-apl"/>
+<text x="300" y="392" class="t t-s t-b" text-anchor="middle">¿infactible?</text>
+<line x1="425" y1="388" x2="640" y2="388" class="ln s-apl" marker-end="url(#s061-apl)" style="stroke-width:2"/>
+<text x="435" y="381" class="t t-s t-b k-apl" text-anchor="start">sí</text>
+<rect x="640" y="366" width="200" height="44" rx="8" class="c-apl"/>
+<text x="740" y="384" class="t t-b" text-anchor="middle">Podar por infactibilidad</text>
+<text x="740" y="400" class="t t-s" text-anchor="middle">el nodo no tiene puntos</text>
+<line x1="300" y1="428" x2="300" y2="450" class="ln s-red" marker-end="url(#s061-red)" style="stroke-width:2"/>
+<text x="308" y="443" class="t t-s t-b k-red" text-anchor="start">no</text>
+<polygon points="300,450 425,490 300,530 175,490" class="c-fis"/>
+<text x="300" y="494" class="t t-s t-b" text-anchor="middle">¿z ≤ incumbente?</text>
+<line x1="425" y1="490" x2="640" y2="490" class="ln s-fis" marker-end="url(#s061-fis)" style="stroke-width:2"/>
+<text x="435" y="483" class="t t-s t-b k-fis" text-anchor="start">sí</text>
+<rect x="640" y="468" width="200" height="44" rx="8" class="caja"/>
+<text x="740" y="486" class="t t-b" text-anchor="middle">Podar por cota</text>
+<text x="740" y="502" class="t t-s" text-anchor="middle">no puede mejorar</text>
+<line x1="300" y1="530" x2="300" y2="552" class="ln s-red" marker-end="url(#s061-red)" style="stroke-width:2"/>
+<text x="308" y="545" class="t t-s t-b k-red" text-anchor="start">no</text>
+<polygon points="300,552 425,592 300,632 175,592" class="c-enl"/>
+<text x="300" y="589" class="t t-s t-b" text-anchor="middle">¿la solución</text>
+<text x="300" y="603" class="t t-s t-b" text-anchor="middle">es entera?</text>
+<line x1="425" y1="592" x2="640" y2="592" class="ln s-enl" marker-end="url(#s061-enl)" style="stroke-width:2"/>
+<text x="435" y="585" class="t t-s t-b k-enl" text-anchor="start">sí</text>
+<rect x="640" y="566" width="200" height="52" rx="8" class="c-enl"/>
+<text x="740" y="588" class="t t-b" text-anchor="middle">Nueva incumbente</text>
+<text x="740" y="604" class="t t-s" text-anchor="middle">incumbente = z; podar</text>
+<line x1="300" y1="632" x2="300" y2="654" class="ln s-red" marker-end="url(#s061-red)" style="stroke-width:2"/>
+<text x="308" y="647" class="t t-s t-b k-red" text-anchor="start">no</text>
+<rect x="150" y="654" width="300" height="52" rx="8" class="c-red"/>
+<text x="300" y="676" class="t t-b" text-anchor="middle">Ramificar en una variable fraccionaria x = v</text>
+<text x="300" y="692" class="t t-s" text-anchor="middle">hijos: x ≤ ⌊v⌋ y x ≥ ⌈v⌉, a la lista</text>
+<path d="M150 680 H60 V150 H180" class="ln s-red" style="stroke-width:2" fill="none" marker-end="url(#s061-red)"/>
+<text x="20" y="738" class="t t-s t-m" text-anchor="start">Un nodo podado o entero no se ramifica: se pasa al siguiente de la lista, y así hasta que la lista queda vacía.</text>
+</svg></div><figcaption><b>Ramificar y acotar.</b> Se resuelve la relajación de la raíz. Mientras haya nodos abiertos, se elige uno, se resuelve su relajación y se decide: infactible, se poda; si no supera a la incumbente, se poda por cota; si es entera, es la nueva incumbente; si no, se ramifica en una variable fraccionaria y los dos hijos se agregan a la lista. Cuando la lista queda vacía, la incumbente es el óptimo.</figcaption></figure><div class="prose"><p>Aplicado a la compra de camiones, con la regla de visitar primero la rama <span class="math">\le</span> y seguir en profundidad, el método recorre siete nodos:</p><div class="tbl"><table><thead><tr><th>Nodo</th><th>Subproblema</th><th>Relajación</th><th><span class="math">z</span></th><th>Qué pasa</th></tr></thead><tbody><tr><td>1</td><td>raíz</td><td><span class="math">(3{,}75;\ 2{,}25)</span></td><td>41,25</td><td>fraccionaria: ramifica en <span class="math">G</span></td></tr><tr><td>2</td><td><span class="math">G \le 3</span></td><td><span class="math">(3, 3)</span></td><td>39</td><td>entera: <b>incumbente 39</b></td></tr><tr><td>3</td><td><span class="math">G \ge 4</span></td><td><span class="math">(4;\ 1{,}8)</span></td><td>41</td><td>fraccionaria: ramifica en <span class="math">P</span></td></tr><tr><td>4</td><td><span class="math">G \ge 4,\ P \le 1</span></td><td><span class="math">(4{,}44;\ 1)</span></td><td>40,56</td><td>fraccionaria: ramifica en <span class="math">G</span></td></tr><tr><td>5</td><td><span class="math">\ldots,\ G \le 4</span></td><td><span class="math">(4, 1)</span></td><td>37</td><td><b>poda por cota</b> (37 ≤ 39)</td></tr><tr><td>6</td><td><span class="math">\ldots,\ G \ge 5</span></td><td><span class="math">(5, 0)</span></td><td>40</td><td>entera: <b>incumbente 40</b></td></tr><tr><td>7</td><td><span class="math">G \ge 4,\ P \ge 2</span></td><td>—</td><td>—</td><td><b>poda por infactibilidad</b> (cuesta 46 mil)</td></tr></tbody></table></div><p>Al terminar la lista de nodos abiertos, la incumbente es el óptimo: 5 camiones grandes y ningún pequeño, con 40 palés por viaje. El método resolvió siete problemas lineales; la enumeración habría mirado los 25 planes enteros factibles. En un problema con 5 binarias el ahorro es poco; con 50, el árbol suele tener miles de nodos y no <span class="math">2^{50}</span>.</p></div><figure class="fig fig-esquema" id="06-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 470" style="min-width:780px" role="img" aria-label="Árbol de siete nodos de la compra de camiones. Nodo 1, raíz, (3,75; 2,25) con 41,25, ramifica en G. Nodo 2, G ≤ 3: (3, 3) con 39, entera, primera incumbente. Nodo 3, G ≥ 4: (4; 1,8) con 41, ramifica en P. Nodo 4, P ≤ 1: (4,44; 1) con 40,56, ramifica en G. Nodo 5, G ≤ 4: (4, 1) con 37, podado por cota. Nodo 6, G ≥ 5: (5, 0) con 40, entera, nueva incumbente y óptimo. Nodo 7, P ≥ 2: infactible." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s062-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s062-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s062-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s062-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s062-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s062-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL ÁRBOL DE RAMIFICACIÓN Y ACOTAMIENTO DE LA COMPRA DE CAMIONES: SIETE NODOS</text>
+<line x1="430" y1="98" x2="196" y2="142" class="ln" style="stroke-width:1.8"/>
+<text x="305" y="122" class="t t-s t-b k-red" text-anchor="end">G ≤ 3</text>
+<line x1="430" y1="98" x2="570.4" y2="142" class="ln" style="stroke-width:1.8"/>
+<text x="508.2" y="122" class="t t-s t-b k-red" text-anchor="start">G ≥ 4</text>
+<line x1="570.4" y1="198" x2="430" y2="242" class="ln" style="stroke-width:1.8"/>
+<text x="492.2" y="222" class="t t-s t-b k-red" text-anchor="end">P ≤ 1</text>
+<line x1="430" y1="298" x2="305.2" y2="342" class="ln" style="stroke-width:1.8"/>
+<text x="359.6" y="322" class="t t-s t-b k-red" text-anchor="end">G ≤ 4</text>
+<line x1="430" y1="298" x2="554.8" y2="342" class="ln" style="stroke-width:1.8"/>
+<text x="500.4" y="322" class="t t-s t-b k-red" text-anchor="start">G ≥ 5</text>
+<line x1="570.4" y1="198" x2="726.4" y2="242" class="ln" style="stroke-width:1.8"/>
+<text x="656.4" y="222" class="t t-s t-b k-red" text-anchor="start">P ≥ 2</text>
+<rect x="352" y="42" width="156" height="56" rx="10" class="c-red"/>
+<text x="360" y="58" class="t t-b" text-anchor="start">1</text>
+<text x="434" y="58" class="t t-s t-b" text-anchor="middle">(3,75; 2,25)</text>
+<text x="434" y="74" class="t t-b" text-anchor="middle">z = 41,25</text>
+<text x="434" y="90" class="t t-xs t-m" text-anchor="middle">ramificar en G</text>
+<rect x="118" y="142" width="156" height="56" rx="10" class="c-enl"/>
+<text x="126" y="158" class="t t-b" text-anchor="start">2</text>
+<text x="200" y="158" class="t t-s t-b" text-anchor="middle">(3, 3)</text>
+<text x="200" y="174" class="t t-b" text-anchor="middle">z = 39</text>
+<text x="200" y="190" class="t t-xs t-m" text-anchor="middle">entera: incumbente</text>
+<rect x="492.4" y="142" width="156" height="56" rx="10" class="c-red"/>
+<text x="500.4" y="158" class="t t-b" text-anchor="start">3</text>
+<text x="574.4" y="158" class="t t-s t-b" text-anchor="middle">(4; 1,80)</text>
+<text x="574.4" y="174" class="t t-b" text-anchor="middle">z = 41</text>
+<text x="574.4" y="190" class="t t-xs t-m" text-anchor="middle">ramificar en P</text>
+<rect x="352" y="242" width="156" height="56" rx="10" class="c-red"/>
+<text x="360" y="258" class="t t-b" text-anchor="start">4</text>
+<text x="434" y="258" class="t t-s t-b" text-anchor="middle">(4,44; 1)</text>
+<text x="434" y="274" class="t t-b" text-anchor="middle">z = 40,56</text>
+<text x="434" y="290" class="t t-xs t-m" text-anchor="middle">ramificar en G</text>
+<rect x="227.2" y="342" width="156" height="56" rx="10" class="caja"/>
+<text x="235.2" y="358" class="t t-b" text-anchor="start">5</text>
+<text x="309.2" y="358" class="t t-s t-b" text-anchor="middle">(4; 1)</text>
+<text x="309.2" y="374" class="t t-b" text-anchor="middle">z = 37</text>
+<text x="309.2" y="390" class="t t-xs t-m" text-anchor="middle">z ≤ incumbente: podar</text>
+<rect x="476.8" y="342" width="156" height="56" rx="10" class="c-enl"/>
+<text x="484.8" y="358" class="t t-b" text-anchor="start">6</text>
+<text x="558.8" y="358" class="t t-s t-b" text-anchor="middle">(5, 0)</text>
+<text x="558.8" y="374" class="t t-b" text-anchor="middle">z = 40</text>
+<text x="558.8" y="390" class="t t-xs t-m" text-anchor="middle">entera: incumbente</text>
+<rect x="648.4" y="242" width="156" height="56" rx="10" class="c-apl"/>
+<text x="656.4" y="258" class="t t-b" text-anchor="start">7</text>
+<text x="730.4" y="274" class="t t-b k-apl" text-anchor="middle">infactible</text>
+<text x="730.4" y="290" class="t t-s t-m" text-anchor="middle">podar</text>
+<text x="196" y="216" class="t t-s t-b k-enl" text-anchor="middle">incumbente 39</text>
+<text x="554.8" y="416" class="t t-s t-b k-enl" text-anchor="middle">nueva incumbente 40: óptimo</text>
+<rect x="620" y="40" width="224" height="100" rx="6" class="caja"/>
+<rect x="632" y="52" width="22" height="14" rx="3" class="c-red"/>
+<text x="664" y="64" class="t t-s" text-anchor="start">relajación fraccionaria: se ramifica</text>
+<rect x="632" y="74" width="22" height="14" rx="3" class="c-enl"/>
+<text x="664" y="86" class="t t-s" text-anchor="start">solución entera</text>
+<rect x="632" y="96" width="22" height="14" rx="3" class="caja"/>
+<text x="664" y="108" class="t t-s" text-anchor="start">podado por cota</text>
+<rect x="632" y="118" width="22" height="14" rx="3" class="c-apl"/>
+<text x="664" y="130" class="t t-s" text-anchor="start">podado por infactibilidad</text>
+<text x="20" y="452" class="t t-s t-m" text-anchor="start">Profundidad primero, rama ≤ primero. Los números en las aristas son las nuevas restricciones; el número de cada nodo es su orden de visita.</text>
+</svg></div><figcaption><b>El árbol de siete nodos.</b> Cada nodo muestra su orden de visita, la relajación y su valor <span class="math">z</span>. En azul, los que se ramifican; en verde, los de solución entera; en blanco, el podado por cota; en rosa, el infactible. Los rótulos de las aristas son las restricciones nuevas. La incumbente pasa de 39 (nodo 2) a 40 (nodo 6), y el nodo 5 se poda porque 37 no supera a 39.</figcaption></figure><div class="lab" id="06-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El árbol de ramificación y acotamiento que crece nodo a nodo</h3></div><p class="hint">Pulsa «Siguiente nodo» siete veces con los valores por omisión y mira cómo la cota superior baja de 41,25 a 40 y la mejor entera sube de 39 a 40 hasta que se encuentran. Luego cambia la estrategia y reinicia: con 26 mil y 6 plazas, «rama ≥ primero» visita 13 nodos y «mejor cota», 5.</p><style>
+[id="06-lab-1"] .r6a-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="06-lab-1"] .r6a-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="06-lab-1"] .r6a-svg .m{fill:var(--muted)}
+[id="06-lab-1"] .r6a-lienzo{overflow-x:auto}
+[id="06-lab-1"] .r6a-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+[id="06-lab-1"] .r6a-kpi div{background:var(--paper);border-radius:8px;padding:8px 10px;font:500 .8rem var(--f-display);color:var(--muted)}
+[id="06-lab-1"] .r6a-kpi b{display:block;font:700 1.15rem var(--f-mono);color:var(--ink)}
+</style>
+<div class="opciones">
+  <label>Estrategia de búsqueda
+    <select id="r6a-est">
+      <option value="dfs_le" selected>Profundidad primero, rama ≤ primero</option>
+      <option value="dfs_ge">Profundidad primero, rama ≥ primero</option>
+      <option value="mejor">Mejor cota primero</option>
+    </select>
+  </label>
+  <label>Presupuesto (miles de USD)
+    <select id="r6a-pres">
+      <option value="26">26 mil</option>
+      <option value="35">35 mil</option>
+      <option value="45" selected>45 mil (el de siempre)</option>
+      <option value="55">55 mil</option>
+    </select>
+  </label>
+  <label>Plazas de estacionamiento
+    <select id="r6a-plz">
+      <option value="4">4</option>
+      <option value="6" selected>6</option>
+      <option value="8">8</option>
+    </select>
+  </label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="r6a-sig">Siguiente nodo</button>
+  <button type="button" id="r6a-todo">Resolver todo</button>
+  <button type="button" id="r6a-ini">Reiniciar</button>
+</div>
+<div class="r6a-kpi" aria-live="polite">
+  <div>nodos visitados<b id="r6a-k-n">0</b></div>
+  <div>cota superior (la mejor posible)<b id="r6a-k-c">–</b></div>
+  <div>mejor solución entera<b id="r6a-k-i">ninguna</b></div>
+  <div>brecha<b id="r6a-k-b">–</b></div>
+</div>
+<div class="r6a-lienzo"><svg class="r6a-svg" id="r6a-svg" viewBox="0 0 700 330" role="img" aria-label="Árbol de ramificación y acotamiento de la compra de camiones, que crece un nodo por paso"></svg></div>
+<div class="legend"><span><i style="background:var(--c-red)"></i>se ramifica</span><span><i style="background:var(--c-enl)"></i>entera (incumbente)</span><span><i style="background:var(--muted)"></i>podado por cota</span><span><i style="background:var(--c-apl)"></i>infactible</span><span>círculo punteado: abierto, sin visitar</span></div>
+<div class="readout texto" id="r6a-out" aria-live="polite"></div>
+<p class="hint">El problema es el de la compra de camiones: max 8 G + 5 P con 9 G + 5 P ≤ presupuesto y G + P ≤ plazas. Cada nodo resuelve la relajación lineal con las cotas de sus ramas; el número del nodo es su orden de visita. Con los valores por omisión, cualquier estrategia visita 7 nodos; prueba 26 mil y 6 plazas con «rama ≥ primero» y con «mejor cota»: 13 contra 5.</p></div></section>
+<section><h2>Estrategias de búsqueda: primero en profundidad, mejor cota y la brecha de optimalidad</h2><div class="prose"><p>Una vez que hay una lista de nodos abiertos, ¿cuál se visita primero? Es la <b>estrategia de búsqueda</b> (<i>node selection</i>), y hay dos clásicas.</p><p><b>Primero en profundidad</b> (<i>depth-first</i>): se sigue por uno de los hijos recién creados hasta llegar a una hoja y luego se vuelve hacia atrás. Es el orden de la tabla anterior. Gasta poca memoria (solo guarda el camino y los hermanos pendientes) y encuentra planes enteros pronto, porque baja hasta una hoja; pero puede perderse un buen rato en una rama mala. Y el orden de los hijos importa: con la rama <span class="math">\ge</span> primero, la compra de camiones llega a la incumbente 40 en el nodo 5 en vez del 6, pero el nodo <span class="math">G \le 3</span> queda para el final, y es el que se poda.</p><p><b>Mejor cota primero</b> (<i>best-bound</i> o <i>best-first</i>): se toma el nodo abierto cuya cota es la mejor, el más prometedor. Tiene una virtud teórica: solo expande nodos cuya cota es mejor que el óptimo (y los empates), y ningún otro orden con las mismas reglas de ramificación y poda expande menos. Su costo es la memoria: guarda todos los nodos abiertos, y puede tardar en encontrar el primer plan entero porque trabaja en lo más alto del árbol.</p></div><figure class="fig fig-comparacion" id="06-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 486" style="min-width:780px" role="img" aria-label="Tres árboles de siete nodos de la compra de camiones con el número de orden de visita de cada nodo según la estrategia: profundidad primero con la rama menor o igual primero, profundidad primero con la rama mayor o igual primero, y mejor cota primero. Con el presupuesto de 26 mil dólares y 6 plazas, la búsqueda mayor o igual primero visita 13 nodos y las otras dos, 5." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s064-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s064-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s064-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s064-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s064-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s064-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">TRES ESTRATEGIAS DE BÚSQUEDA, EL MISMO PROBLEMA: EL NÚMERO ES EL ORDEN DE VISITA</text>
+<text x="145" y="46" class="t t-b" text-anchor="middle">Profundidad, rama ≤ primero</text>
+<line x1="145" y1="94" x2="76" y2="128" class="ln" style="stroke-width:1.5"/>
+<line x1="145" y1="94" x2="186.4" y2="128" class="ln" style="stroke-width:1.5"/>
+<line x1="186.4" y1="156" x2="145" y2="190" class="ln" style="stroke-width:1.5"/>
+<line x1="145" y1="218" x2="108.2" y2="252" class="ln" style="stroke-width:1.5"/>
+<line x1="145" y1="218" x2="181.8" y2="252" class="ln" style="stroke-width:1.5"/>
+<line x1="186.4" y1="156" x2="232.4" y2="190" class="ln" style="stroke-width:1.5"/>
+<circle cx="145" cy="80" r="14" class="c-red"/>
+<text x="145" y="85" class="t t-b" text-anchor="middle">1</text>
+<circle cx="76" cy="142" r="14" class="c-enl"/>
+<text x="76" y="147" class="t t-b" text-anchor="middle">2</text>
+<circle cx="186.4" cy="142" r="14" class="c-red"/>
+<text x="186.4" y="147" class="t t-b" text-anchor="middle">3</text>
+<circle cx="145" cy="204" r="14" class="c-red"/>
+<text x="145" y="209" class="t t-b" text-anchor="middle">4</text>
+<circle cx="108.2" cy="266" r="14" class="caja"/>
+<text x="108.2" y="271" class="t t-b" text-anchor="middle">5</text>
+<circle cx="181.8" cy="266" r="14" class="c-enl"/>
+<text x="181.8" y="271" class="t t-b" text-anchor="middle">6</text>
+<circle cx="232.4" cy="204" r="14" class="c-apl"/>
+<text x="232.4" y="209" class="t t-b" text-anchor="middle">7</text>
+<text x="430" y="46" class="t t-b" text-anchor="middle">Profundidad, rama ≥ primero</text>
+<line x1="430" y1="94" x2="471.4" y2="128" class="ln" style="stroke-width:1.5"/>
+<line x1="471.4" y1="156" x2="517.4" y2="190" class="ln" style="stroke-width:1.5"/>
+<line x1="471.4" y1="156" x2="430" y2="190" class="ln" style="stroke-width:1.5"/>
+<line x1="430" y1="218" x2="466.8" y2="252" class="ln" style="stroke-width:1.5"/>
+<line x1="430" y1="218" x2="393.2" y2="252" class="ln" style="stroke-width:1.5"/>
+<line x1="430" y1="94" x2="361" y2="128" class="ln" style="stroke-width:1.5"/>
+<circle cx="430" cy="80" r="14" class="c-red"/>
+<text x="430" y="85" class="t t-b" text-anchor="middle">1</text>
+<circle cx="471.4" cy="142" r="14" class="c-red"/>
+<text x="471.4" y="147" class="t t-b" text-anchor="middle">2</text>
+<circle cx="517.4" cy="204" r="14" class="c-apl"/>
+<text x="517.4" y="209" class="t t-b" text-anchor="middle">3</text>
+<circle cx="430" cy="204" r="14" class="c-red"/>
+<text x="430" y="209" class="t t-b" text-anchor="middle">4</text>
+<circle cx="466.8" cy="266" r="14" class="c-enl"/>
+<text x="466.8" y="271" class="t t-b" text-anchor="middle">5</text>
+<circle cx="393.2" cy="266" r="14" class="caja"/>
+<text x="393.2" y="271" class="t t-b" text-anchor="middle">6</text>
+<circle cx="361" cy="142" r="14" class="caja"/>
+<text x="361" y="147" class="t t-b" text-anchor="middle">7</text>
+<text x="715" y="46" class="t t-b" text-anchor="middle">Mejor cota primero</text>
+<line x1="715" y1="94" x2="646" y2="128" class="ln" style="stroke-width:1.5"/>
+<line x1="715" y1="94" x2="756.4" y2="128" class="ln" style="stroke-width:1.5"/>
+<line x1="756.4" y1="156" x2="715" y2="190" class="ln" style="stroke-width:1.5"/>
+<line x1="756.4" y1="156" x2="802.4" y2="190" class="ln" style="stroke-width:1.5"/>
+<line x1="715" y1="218" x2="678.2" y2="252" class="ln" style="stroke-width:1.5"/>
+<line x1="715" y1="218" x2="751.8" y2="252" class="ln" style="stroke-width:1.5"/>
+<circle cx="715" cy="80" r="14" class="c-red"/>
+<text x="715" y="85" class="t t-b" text-anchor="middle">1</text>
+<circle cx="646" cy="142" r="14" class="c-enl"/>
+<text x="646" y="147" class="t t-b" text-anchor="middle">2</text>
+<circle cx="756.4" cy="142" r="14" class="c-red"/>
+<text x="756.4" y="147" class="t t-b" text-anchor="middle">3</text>
+<circle cx="715" cy="204" r="14" class="c-red"/>
+<text x="715" y="209" class="t t-b" text-anchor="middle">4</text>
+<circle cx="802.4" cy="204" r="14" class="c-apl"/>
+<text x="802.4" y="209" class="t t-b" text-anchor="middle">5</text>
+<circle cx="678.2" cy="266" r="14" class="caja"/>
+<text x="678.2" y="271" class="t t-b" text-anchor="middle">6</text>
+<circle cx="751.8" cy="266" r="14" class="c-enl"/>
+<text x="751.8" y="271" class="t t-b" text-anchor="middle">7</text>
+<rect x="10" y="300" width="840" height="112" rx="6" class="caja"/>
+<text x="24" y="324" class="t t-b" text-anchor="start">Cuántos nodos visita cada una</text>
+<text x="24" y="346" class="t t-s" text-anchor="start">presupuesto 45 mil, 6 plazas (el de siempre)</text>
+<text x="24" y="372" class="t t-s" text-anchor="start">presupuesto 26 mil, 6 plazas</text>
+<text x="400" y="324" class="t t-s t-m" text-anchor="start">≤ primero</text>
+<text x="400" y="346" class="t t-b" text-anchor="start">7 nodos</text>
+<text x="400" y="372" class="t t-b" text-anchor="start">5 nodos</text>
+<text x="550" y="324" class="t t-s t-m" text-anchor="start">≥ primero</text>
+<text x="550" y="346" class="t t-b" text-anchor="start">7 nodos</text>
+<text x="550" y="372" class="t t-b k-apl" text-anchor="start">13 nodos</text>
+<text x="700" y="324" class="t t-s t-m" text-anchor="start">mejor cota</text>
+<text x="700" y="346" class="t t-b" text-anchor="start">7 nodos</text>
+<text x="700" y="372" class="t t-b" text-anchor="start">5 nodos</text>
+<text x="24" y="398" class="t t-xs t-m" text-anchor="start">Con el segundo caso, la óptima vale 25 en las tres, pero ir primero por la rama ≥ obliga a visitar casi el triple.</text>
+<rect x="10" y="430" width="840" height="40" rx="6" class="caja"/>
+<circle cx="30" cy="450" r="10" class="c-red"/>
+<text x="46" y="455" class="t t-s" text-anchor="start">se ramifica</text>
+<circle cx="230" cy="450" r="10" class="c-enl"/>
+<text x="246" y="455" class="t t-s" text-anchor="start">entera</text>
+<circle cx="430" cy="450" r="10" class="caja"/>
+<text x="446" y="455" class="t t-s" text-anchor="start">podado por cota</text>
+<circle cx="630" cy="450" r="10" class="c-apl"/>
+<text x="646" y="455" class="t t-s" text-anchor="start">infactible</text>
+</svg></div><figcaption><b>Tres estrategias, el mismo problema.</b> El árbol de la compra de camiones con el orden de visita de cada nodo según la estrategia. Con los datos de siempre las tres visitan 7 nodos; con 26 mil USD de presupuesto y 6 plazas, «rama <span class="math">\ge</span> primero» visita 13 y las otras dos, 5. El óptimo, 25 palés por viaje, es el mismo.</figcaption></figure><div class="prose"><p>En el problema de 45 mil, las tres estrategias visitan siete nodos; el problema es demasiado pequeño para que la diferencia importe. Con 26 mil de presupuesto, el óptimo es 5 camiones pequeños (25 palés por viaje), y la profundidad con la rama <span class="math">\le</span> primero visita 5 nodos, la de rama <span class="math">\ge</span> primero 13 y la de mejor cota 5. En un modelo grande, las diferencias son de órdenes de magnitud. Los solucionadores combinan las dos: <b>se sumergen</b> (<i>dive</i>) en profundidad hasta una hoja para obtener pronto una incumbente, y vuelven al mejor nodo abierto para subir la cota.</p><p><b>La brecha.</b> Con una incumbente <span class="math">\bar z</span> y la mejor cota que sigue abierta <span class="math">\bar b</span> (el mayor valor de relajación entre los nodos abiertos, que es una cota para el óptimo), la <b>brecha de optimalidad</b> (<i>optimality gap</i>) es</p><div class="math-display">\text{brecha} = \frac{\bar b - \bar z}{|\bar z|}.</div><p>Dice cuán lejos puede estar la incumbente del óptimo: si la brecha es 2 %, el plan en mano no es más que 2 % peor que el mejor posible, aunque no se sepa cuál es. En la compra de camiones, con la profundidad primero, después del nodo 2 la incumbente es 39 y la cota, 41,25: brecha del 5,8 %. Tras el nodo 6 la incumbente es 40 y queda abierto el nodo <span class="math">P \ge 2</span> con cota 41: brecha de 2,5 %. Al visitar el nodo 7 no queda ningún nodo abierto, la cota baja a 40 y la brecha es cero. Con la mejor cota primero, la cota cae más rápido: después del paso 5 ya es 40,56 (brecha de 4,0 %) mientras la profundidad sigue en 41.</p><p>La brecha es lo que un solucionador muestra mientras trabaja, y permite <b>detenerlo</b> a tiempo. Un problema grande puede tardar horas en cerrar la última fracción, y a la gerencia le sirve un plan garantizado a menos del 1 % del óptimo en diez minutos. HiGHS se detiene por omisión cuando la brecha baja de 0,01 % (lo dice en su informe: <code>Gap 0% (tolerance: 0.01%)</code>), y se le puede pedir otro límite de brecha o de tiempo. Es la base del laboratorio del <a href="14-solucionadores-en-la-practica.html">capítulo 14</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Escribe el método a mano en Python y compáralo con HiGHS</h3></div><p>Vas a guardar un programa corto que ejecuta ramificar y acotar sobre la compra de camiones, con las tres estrategias, y lo compara con la respuesta del solucionador. Necesita SciPy y NumPy en el entorno virtual de la carpeta <code>operaciones</code>. No toca archivos.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install scipy numpy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda el programa como <code>camiones.py</code>. Cada nodo resuelve su relajación con <code>linprog</code> y las cotas de sus ramas; <code>milp</code> es la versión entera de SciPy, que por dentro usa HiGHS.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Ramificación y acotamiento a mano para la compra de camiones, y la respuesta de HiGHS.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python camiones.py [profundidad|mayor|mejor] [PRESUPUESTO] [PLAZAS]</span>
+<span class="ln">  profundidad  profundidad primero, rama "&lt;=" primero (la del capítulo)</span>
+<span class="ln">  mayor        profundidad primero, rama "&gt;=" primero</span>
+<span class="ln">  mejor        mejor cota primero</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">import numpy as np</span>
+<span class="ln">from scipy.optimize import Bounds, LinearConstraint, linprog, milp</span>
+<span class="ln"></span>
+<span class="ln">estrategia = sys.argv[1] if len(sys.argv) &gt; 1 else "profundidad"</span>
+<span class="ln">presupuesto = float(sys.argv[2]) if len(sys.argv) &gt; 2 else 45</span>
+<span class="ln">plazas = float(sys.argv[3]) if len(sys.argv) &gt; 3 else 6</span>
+<span class="ln"></span>
+<span class="ln">c = [-8, -5]                       # linprog minimiza: se cambia el signo de 8 G + 5 P</span>
+<span class="ln">A = [[9, 5], [1, 1]]</span>
+<span class="ln">b = [presupuesto, plazas]</span>
+<span class="ln"></span>
+<span class="ln">incumbente, mejor = -math.inf, None</span>
+<span class="ln">abiertos = [([(0, None), (0, None)], "raíz", math.inf)]   # (cotas de G y P, nombre, cota del padre)</span>
+<span class="ln">visitados = 0</span>
+<span class="ln">while abiertos:</span>
+<span class="ln">    if estrategia == "mejor":</span>
+<span class="ln">        abiertos.sort(key=lambda n: -n[2])               # el orden es estable: a igual cota, el más antiguo</span>
+<span class="ln">        cotas, nombre, _ = abiertos.pop(0)</span>
+<span class="ln">    else:</span>
+<span class="ln">        cotas, nombre, _ = abiertos.pop()</span>
+<span class="ln">    visitados += 1</span>
+<span class="ln">    r = linprog(c, A_ub=A, b_ub=b, bounds=cotas, method="highs")</span>
+<span class="ln">    if r.status != 0:</span>
+<span class="ln">        print(f"nodo {visitados} ({nombre}): infactible -&gt; podar")</span>
+<span class="ln">        continue</span>
+<span class="ln">    z, x = -r.fun, r.x</span>
+<span class="ln">    if z &lt;= incumbente + 1e-9:</span>
+<span class="ln">        print(f"nodo {visitados} ({nombre}): z = {z:.2f} &lt;= incumbente {incumbente:.0f} -&gt; podar por cota")</span>
+<span class="ln">        continue</span>
+<span class="ln">    fraccionarias = [i for i in range(2) if abs(x[i] - round(x[i])) &gt; 1e-6]</span>
+<span class="ln">    if not fraccionarias:</span>
+<span class="ln">        incumbente, mejor = z, np.round(x)</span>
+<span class="ln">        print(f"nodo {visitados} ({nombre}): (G, P) = {tuple(int(v) for v in mejor)}, z = {z:.0f}, entera -&gt; nueva incumbente")</span>
+<span class="ln">        continue</span>
+<span class="ln">    i = fraccionarias[0]</span>
+<span class="ln">    v, var = x[i], "GP"[i]</span>
+<span class="ln">    print(f"nodo {visitados} ({nombre}): (G, P) = ({x[0]:.2f}, {x[1]:.2f}), z = {z:.2f} -&gt; ramificar en {var} = {v:.2f}")</span>
+<span class="ln">    abajo, arriba = list(cotas), list(cotas)</span>
+<span class="ln">    abajo[i] = (cotas[i][0], math.floor(v))</span>
+<span class="ln">    arriba[i] = (math.ceil(v), cotas[i][1])</span>
+<span class="ln">    hijos = [(abajo, f"{var} &lt;= {math.floor(v)}", z), (arriba, f"{var} &gt;= {math.ceil(v)}", z)]</span>
+<span class="ln">    abiertos.extend(reversed(hijos) if estrategia == "profundidad" else hijos)</span>
+<span class="ln"></span>
+<span class="ln">print(f"{visitados} nodos; óptimo z = {incumbente:.0f} con (G, P) = {tuple(int(v) for v in mejor)}")</span>
+<span class="ln"></span>
+<span class="ln"># Lo mismo con el solucionador: programación lineal entera mixta de SciPy (HiGHS por dentro)</span>
+<span class="ln">r = milp(c, constraints=LinearConstraint(A, ub=b), integrality=[1, 1], bounds=Bounds(0, np.inf))</span>
+<span class="ln">print(f"milp: (G, P) = {tuple(int(round(v)) for v in r.x)}, z = {-r.fun:.0f}, nodos = {r.mip_node_count}, brecha = {r.mip_gap:.0%}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 58 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python camiones.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python camiones.py mayor</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python camiones.py mejor</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python camiones.py profundidad 26 6</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python camiones.py mayor 26 6</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python camiones.py mejor 26 6</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 camiones.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 camiones.py mayor</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 camiones.py mejor</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 camiones.py profundidad 26 6</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 camiones.py mayor 26 6</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 camiones.py mejor 26 6</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre sin argumentos y compara las siete líneas con la tabla de arriba.</span></li><li><span>Prueba <code>mayor</code> y <code>mejor</code> y mira el orden en que aparecen los nodos y cuándo se poda el de <span class="math">G \le 3</span>.</span></li><li><span>Repite las tres estrategias con 26 mil de presupuesto y 6 plazas.</span></li></ol><p><b>Qué observar:</b> con los datos por omisión la salida tiene siete nodos, con la incumbente 39 en el nodo 2 y 40 en el nodo 6, la poda por cota del nodo 5 (37 ≤ 39) y la infactibilidad del nodo 7, y termina en «óptimo z = 40 con (G, P) = (5, 0)». <code>mayor</code> y <code>mejor</code> también visitan siete nodos, en otro orden. Con 26 mil y 6 plazas, <code>profundidad</code> y <code>mejor</code> visitan 5 nodos y <code>mayor</code>, 13, y las tres llegan a z = 25 con (G, P) = (0, 5). La última línea, la de <code>milp</code>, da el mismo óptimo con solo 1 nodo y brecha 0 %: el solucionador no hizo el árbol de la tabla porque encontró el 40 con una heurística (sección 6) y probó la cota con otras técnicas (sección 5).</p></div></section>
+<section><h2>Planos de corte de Gomory: recortar el poliedro sin perder puntos enteros</h2><div class="prose"><p>Ramificar es una forma de acercarse a los enteros: parte la región. Otra es <b>cortar</b> (<i>cutting</i>): agregar una desigualdad que deje fuera el vértice fraccionario sin quitar ningún punto entero factible. Esa desigualdad se llama <b>plano de corte</b> (<i>cutting plane</i>) o simplemente <b>corte</b> (<i>cut</i>). Ralph Gomory lo propuso en 1958 y fue el primer método general con garantía de terminar en un número finito de pasos.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un carpintero tiene un tablero de forma irregular y sabe que solo le interesan las posiciones marcadas con clavos, que están todas dentro. Pule los bordes que sobran, siguiendo con una regla de punta a punta entre dos clavos vecinos, y el tablero queda más chico, pero sigue incluyendo todos los clavos. Si pule hasta que cada esquina del tablero es un clavo, trabajar sobre las esquinas es trabajar sobre los clavos. El corte es esa regla, y el pulido ideal deja la <b>envolvente convexa</b> de los puntos enteros.</p></div><div class="prose"><p><b>Cómo se deduce un corte.</b> Se parte de la tabla óptima de la relajación (capítulo 3). En la compra de camiones, con las holguras <span class="math">s_1 = 45 - 9G - 5P</span> y <span class="math">s_2 = 6 - G - P</span>, la base óptima es <span class="math">\{G, P\}</span> y las dos filas de la tabla dicen</p><div class="math-display">G + \tfrac14 s_1 - \tfrac54 s_2 = \tfrac{15}{4}, \qquad P - \tfrac14 s_1 + \tfrac94 s_2 = \tfrac94.</div><p>Las dos son fraccionarias. Se toma la de <span class="math">G</span>. La idea es la <b>parte fraccionaria</b> (<i>fractional part</i>) <span class="math">\{a\} = a - \lfloor a \rfloor</span>: la de <span class="math">\tfrac14</span> es <span class="math">\tfrac14</span>; la de <span class="math">-\tfrac54</span> es <span class="math">\tfrac34</span> (porque <span class="math">-\tfrac54 = -2 + \tfrac34</span>); y la de <span class="math">\tfrac{15}{4}</span> es <span class="math">\tfrac34</span>. El <b>corte de Gomory</b> dice que la suma de las holguras ponderadas por las partes fraccionarias de sus coeficientes debe ser al menos la parte fraccionaria del lado derecho:</p><div class="math-display">\tfrac14 s_1 + \tfrac34 s_2 \ge \tfrac34 \quad\Longleftrightarrow\quad s_1 + 3s_2 \ge 3.</div><p>Sustituyendo las holguras, <span class="math">(45 - 9G - 5P) + 3(6 - G - P) \ge 3</span>, es decir <span class="math">63 - 12G - 8P \ge 3</span>, y de ahí:</p><div class="math-display">3G + 2P \le 15.</div><p>Este corte deja fuera el vértice <span class="math">(3{,}75;\ 2{,}25)</span>, porque <span class="math">3 \cdot 3{,}75 + 2 \cdot 2{,}25 = 15{,}75 &gt; 15</span>. Y deja dentro todos los puntos enteros factibles: el <span class="math">(5, 0)</span> da 15, el <span class="math">(3, 3)</span> da 15, y el resto da menos. La región se recorta al cuadrilátero con vértices <span class="math">(0, 0)</span>, <span class="math">(5, 0)</span>, <span class="math">(3, 3)</span> y <span class="math">(0, 6)</span>, que es exactamente la envolvente convexa de los 25 puntos enteros. Con el corte, el vértice óptimo es <span class="math">(5, 0)</span> con 40, y es entero: <b>un solo corte resolvió el problema</b>.</p></div><figure class="fig fig-esquema" id="06-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 440" style="min-width:780px" role="img" aria-label="Región factible de la compra de camiones recortada por el corte de Gomory 3G + 2P ≤ 15. La recta pasa por los puntos enteros (5, 0) y (3, 3) y deja fuera el triángulo con vértices (5, 0), (3,75; 2,25) y (3, 3), que contiene la solución fraccionaria. Con el corte, el vértice óptimo pasa a ser (5, 0) con 40, que es entero. A la derecha, la deducción del corte desde la fila de G de la tabla del símplex." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s065-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s065-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s065-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s065-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s065-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s065-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UN CORTE DE GOMORY: 3G + 2P ≤ 15 RECORTA EL VÉRTICE FRACCIONARIO</text>
+<line x1="70" y1="400" x2="70" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="70" y="416" class="t t-s t-m" text-anchor="middle">0</text>
+<line x1="126" y1="400" x2="126" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="126" y="416" class="t t-s t-m" text-anchor="middle">1</text>
+<line x1="182" y1="400" x2="182" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="182" y="416" class="t t-s t-m" text-anchor="middle">2</text>
+<line x1="238" y1="400" x2="238" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="238" y="416" class="t t-s t-m" text-anchor="middle">3</text>
+<line x1="294" y1="400" x2="294" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="294" y="416" class="t t-s t-m" text-anchor="middle">4</text>
+<line x1="350" y1="400" x2="350" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="350" y="416" class="t t-s t-m" text-anchor="middle">5</text>
+<line x1="406" y1="400" x2="406" y2="30.4" class="ln" style="opacity:.15"/>
+<text x="406" y="416" class="t t-s t-m" text-anchor="middle">6</text>
+<line x1="70" y1="400" x2="428.4" y2="400" class="ln" style="opacity:.15"/>
+<text x="62" y="404" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="70" y1="344" x2="428.4" y2="344" class="ln" style="opacity:.15"/>
+<text x="62" y="348" class="t t-s t-m" text-anchor="end">1</text>
+<line x1="70" y1="288" x2="428.4" y2="288" class="ln" style="opacity:.15"/>
+<text x="62" y="292" class="t t-s t-m" text-anchor="end">2</text>
+<line x1="70" y1="232" x2="428.4" y2="232" class="ln" style="opacity:.15"/>
+<text x="62" y="236" class="t t-s t-m" text-anchor="end">3</text>
+<line x1="70" y1="176" x2="428.4" y2="176" class="ln" style="opacity:.15"/>
+<text x="62" y="180" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="70" y1="120" x2="428.4" y2="120" class="ln" style="opacity:.15"/>
+<text x="62" y="124" class="t t-s t-m" text-anchor="end">5</text>
+<line x1="70" y1="64" x2="428.4" y2="64" class="ln" style="opacity:.15"/>
+<text x="62" y="68" class="t t-s t-m" text-anchor="end">6</text>
+<polygon points="70,400 350,400 238,232 70,64" class="c-red" style="fill-opacity:.5"/>
+<polygon points="350,400 280,274 238,232" class="c-apl" style="fill-opacity:.75"/>
+<line x1="350" y1="400" x2="163.5" y2="120" class="ln s-tra" style="stroke-width:2.4"/>
+<line x1="350" y1="400" x2="238" y2="232" class="ln s-tra" style="stroke-width:4"/>
+<text x="193.2" y="106" class="t t-s t-b k-tra" text-anchor="start">corte 3G + 2P ≤ 15</text>
+<circle cx="70" cy="400" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="70" cy="344" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="70" cy="288" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="70" cy="232" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="70" cy="176" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="70" cy="120" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="70" cy="64" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="126" cy="400" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="126" cy="344" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="126" cy="288" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="126" cy="232" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="126" cy="176" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="126" cy="120" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="182" cy="400" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="182" cy="344" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="182" cy="288" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="182" cy="232" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="182" cy="176" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="238" cy="400" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="238" cy="344" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="238" cy="288" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="238" cy="232" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="294" cy="400" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="294" cy="344" r="3.5" class="k-enl" style="opacity:.9"/>
+<circle cx="350" cy="400" r="3.5" class="k-enl" style="opacity:.9"/>
+<polygon points="280,266 287,274 280,282 273,274" class="k-tra"/>
+<text x="292" y="266" class="t t-s t-b k-tra" text-anchor="start">(3,75; 2,25): 41,25</text>
+<text x="292" y="280" class="t t-xs k-tra" text-anchor="start">queda fuera</text>
+<circle cx="350" cy="400" r="9" class="c-fis" style="fill:none;stroke-width:2.5"/>
+<text x="362" y="388" class="t t-s t-b k-fis" text-anchor="start">(5, 0): 40</text>
+<text x="228" y="222" class="t t-s t-b" text-anchor="end">(3, 3): 39</text>
+<text x="70" y="434" class="t t-s t-b" text-anchor="start">G: camiones grandes</text>
+<text x="22" y="232" class="t t-s t-b" text-anchor="middle" transform="rotate(-90 22 232)">P: camiones pequeños</text>
+<rect x="540" y="44" width="300" height="360" rx="6" class="caja"/>
+<text x="554" y="68" class="t t-b" text-anchor="start">De dónde sale el corte</text>
+<text x="554" y="94" class="t t-s" text-anchor="start">Variables de holgura: s1 = 45 − 9G − 5P,</text>
+<text x="554" y="116" class="t t-s" text-anchor="start">s2 = 6 − G − P.</text>
+<text x="554" y="138" class="t t-s t-m" text-anchor="start">Fila de G en la tabla óptima:</text>
+<text x="554" y="160" class="t t-s t-mono" text-anchor="start">G + ¼ s1 − 5/4 s2 = 15/4</text>
+<text x="554" y="182" class="t t-s t-m" text-anchor="start">Partes fraccionarias (x − ⌊x⌋):</text>
+<text x="554" y="204" class="t t-s t-mono" text-anchor="start">¼ s1 + ¾ s2 ≥ ¾</text>
+<text x="554" y="226" class="t t-s t-mono" text-anchor="start">Multiplicado por 4: s1 + 3 s2 ≥ 3</text>
+<text x="554" y="248" class="t t-s t-m" text-anchor="start">Se sustituye s1 y s2:</text>
+<text x="554" y="270" class="t t-s t-mono" text-anchor="start">63 − 12G − 8P ≥ 3</text>
+<text x="554" y="292" class="t t-s t-b" text-anchor="start">es decir  3G + 2P ≤ 15</text>
+<text x="554" y="324" class="t t-s" text-anchor="start">Pasa por (5, 0) y (3, 3), deja los 25</text>
+<text x="554" y="340" class="t t-s" text-anchor="start">enteros factibles y quita (3,75; 2,25).</text>
+<text x="554" y="360" class="t t-s t-b k-enl" text-anchor="start">Nuevo óptimo: (5, 0) con 40, entero.</text>
+</svg></div><figcaption><b>Un corte de Gomory.</b> La región factible de la compra de camiones recortada por <span class="math">3G + 2P \le 15</span>. La recta pasa por los puntos enteros <span class="math">(5, 0)</span> y <span class="math">(3, 3)</span> y deja fuera el triángulo rosa con la solución fraccionaria <span class="math">(3{,}75;\ 2{,}25)</span>. A la derecha, el cálculo del corte desde la fila de <span class="math">G</span> de la tabla óptima.</figcaption></figure><div class="enunciado enunciado-teorema" id="c6-gomory"><p class="enunciado-t"><b>Teorema 6.3</b> <span class="nombre">(el corte de Gomory es válido y corta)</span></p><p>Sea una fila de la tabla óptima de un problema entero, <span class="math">x_B + \sum_{j \in N} a_j x_j = b</span>, con todas las variables enteras no negativas (las holguras incluidas, lo que ocurre cuando los coeficientes y los lados derechos de las restricciones son enteros), <span class="math">b</span> fraccionario y <span class="math">N</span> las variables no básicas. Entonces <span class="math">\sum_{j \in N} \{a_j\}\, x_j \ge \{b\}</span> lo cumple todo punto entero factible, y no lo cumple la solución básica actual.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c6-gomory">Teorema 6.3</a></summary><p>Se separa cada coeficiente en parte entera y fraccionaria, <span class="math">a_j = \lfloor a_j \rfloor + \{a_j\}</span>, y lo mismo con <span class="math">b</span>. La fila queda <span class="math">x_B + \sum_j \lfloor a_j \rfloor x_j - \lfloor b \rfloor = \{b\} - \sum_j \{a_j\}\, x_j</span>. Para un punto entero, el lado izquierdo es un entero, así que <span class="math">\{b\} - \sum_j \{a_j\}\, x_j</span> es entero. Además es menor o igual que <span class="math">\{b\} &lt; 1</span>, porque <span class="math">\sum_j \{a_j\}\, x_j \ge 0</span> (partes fraccionarias y variables no negativas); un entero menor que 1 es a lo sumo 0, y de ahí <span class="math">\sum_j \{a_j\}\, x_j \ge \{b\}</span>. La solución básica actual tiene todas las no básicas en 0: la suma vale 0, que es menor que <span class="math">\{b\} &gt; 0</span>, y la incumple. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Un corte no siempre resuelve el problema, y depende de la fila elegida. Con la fila de <span class="math">P</span> en vez de la de <span class="math">G</span> se obtiene <span class="math">7G + 4P \le 35</span>, que también recorta el vértice pero deja un nuevo vértice fraccionario, <span class="math">(11/3;\ 7/3)</span> con 41; hacen falta tres cortes (<span class="math">7G + 4P \le 35</span>, <span class="math">5G + 3P \le 25</span> y <span class="math">3G + 2P \le 15</span>) para llegar al mismo <span class="math">(5, 0)</span>. Con 35 mil de presupuesto bastan 1 corte desde la fila de <span class="math">P</span> y 2 desde la de <span class="math">G</span>; con 26 mil, 2 y 3. Gomory demostró que, repitiendo la idea con reglas de elección cuidadosas, el método termina en un número finito de cortes para problemas enteros puros; en la práctica sufre de errores numéricos, porque los coeficientes se llenan de fracciones, y por sí solo es demasiado lento. Pero como <b>complemento</b> de ramificar es muy útil, y es lo que hacen los solucionadores.</p></div><div class="lab" id="06-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Agrega un corte de Gomory y mira cómo el polígono se recorta hasta que el vértice óptimo es entero</h3></div><p class="hint">Pulsa «Agregar un corte de Gomory» con los datos por omisión: un solo corte lleva el vértice a <span class="math">(5, 0)</span> con 40. Reinicia, elige la fila de <span class="math">P</span> y compara: tres cortes. Cambia el presupuesto a 26 mil y mira cuántos hacen falta. Con 55 mil, el vértice de la relajación ya es entero.</p><style>
+[id="06-lab-2"] .r6b-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="06-lab-2"] .r6b-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="06-lab-2"] .r6b-svg .m{fill:var(--muted)}
+[id="06-lab-2"] .r6b-svg .grid{stroke:var(--line);stroke-width:1}
+[id="06-lab-2"] .r6b-svg .eje{stroke:var(--muted);stroke-width:1.4}
+[id="06-lab-2"] .r6b-lista{font:500 .84rem var(--f-mono);display:grid;gap:2px;background:var(--paper);border-radius:8px;padding:8px 12px;overflow-x:auto}
+</style>
+<div class="opciones">
+  <label>Fila de la tabla donde se corta
+    <select id="r6b-fila">
+      <option value="G" selected>La de G (camiones grandes)</option>
+      <option value="P">La de P (camiones pequeños)</option>
+    </select>
+  </label>
+  <label>Presupuesto (miles de USD)
+    <select id="r6b-pres">
+      <option value="26">26 mil</option>
+      <option value="35">35 mil</option>
+      <option value="45" selected>45 mil (el de siempre)</option>
+      <option value="55">55 mil</option>
+    </select>
+  </label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="r6b-cortar">Agregar un corte de Gomory</button>
+  <button type="button" id="r6b-ini">Reiniciar</button>
+</div>
+<svg class="r6b-svg" id="r6b-svg" viewBox="0 0 560 430" role="img" aria-label="Región factible de la compra de camiones que se recorta con cada corte de Gomory hasta que el vértice óptimo es entero"></svg>
+<div class="legend"><span><i style="background:var(--c-red)"></i>región actual</span><span><i style="background:var(--c-apl)"></i>lo que ya se recortó</span><span><i style="background:var(--c-tra)"></i>vértice óptimo</span><span><i style="background:var(--c-enl)"></i>punto entero factible</span></div>
+<div class="readout texto" id="r6b-out" aria-live="polite"></div>
+<div class="r6b-lista" id="r6b-lista" aria-label="Restricciones actuales"></div>
+<p class="hint">El corte sale de la fila de la tabla óptima del símplex cuyo valor es fraccionario: se toman las partes fraccionarias de los coeficientes (x − ⌊x⌋) y se exige que la suma ponderada de las holguras sea al menos la parte fraccionaria del lado derecho. Cada corte se escribe con coeficientes enteros, así que las holguras siguientes también son enteras y el método se puede repetir. Con 45 mil y 6 plazas basta un corte desde la fila de G y hacen falta tres desde la de P; con 35 mil son 2 y 1, con 26 mil, 3 y 2, y con 55 mil el vértice de la relajación ya es entero.</p></div></section>
+<section><h2>Ramificación y corte: lo que hacen los solucionadores modernos</h2><div class="prose"><p>Ramificar y cortar se complementan. Cortar mejora la cota de cada nodo; ramificar divide. En 1987, Manfred Padberg y Giovanni Rinaldi resolvieron un agente viajero de 532 ciudades combinando las dos ideas, y la técnica se llamó <b>ramificación y corte</b> (<i>branch and cut</i>). Hoy es el núcleo de los solucionadores de enteros (HiGHS, SCIP, <i>Solving Constraint Integer Programs</i>, Gurobi y CPLEX, de IBM). Un solucionador de enteros moderno hace, en orden:</p><ol class="steps"><li><span><b>Preprocesar</b> (<i>presolve</i>): quita variables y filas que sobran, aprieta las cotas y ajusta los valores de <span class="math">M</span> del capítulo 5 con lo que descubre. Un modelo bien preprocesado puede ser mucho más chico.</span></li><li><span><b>Resolver la raíz con rondas de cortes</b>: resuelve la relajación, agrega cortes (de Gomory, de cobertura para mochilas, de redondeo MIR, <i>mixed-integer rounding</i>, y de flujos), vuelve a resolver, y repite mientras la cota mejore.</span></li><li><span><b>Buscar soluciones con heurísticas primales</b> desde el principio (sección 6), para tener una incumbente cuanto antes.</span></li><li><span><b>Ramificar y acotar</b> con la regla de ramificación y la estrategia de búsqueda de las secciones anteriores, con cortes en los nodos y heurísticas cada cierto número de nodos.</span></li></ol></div><figure class="fig fig-flujo" id="06-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 412" style="min-width:780px" role="img" aria-label="Cuatro etapas de un solucionador de enteros moderno: preprocesar, resolver la raíz con rondas de cortes, buscar soluciones con heurísticas primales y ramificar y acotar en el árbol con las cotas y los cortes de cada nodo. Debajo, cuatro líneas del registro de HiGHS 1.16 con 35 almacenes candidatos: una heurística encuentra 2.594, la relajación da la cota 1.649,7 con brecha de 36,40 %, tras 237 cortes la cota llega a 2.030 y la brecha se cierra en el único nodo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="s066-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="s066-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="s066-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="s066-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="s066-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="s066-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LO QUE HACE UN SOLUCIONADOR MODERNO: PREPROCESAR, CORTAR EN LA RAÍZ Y RAMIFICAR CON CORTES Y HEURÍSTICAS</text>
+<rect x="20" y="44" width="190" height="78" rx="8" class="c-fis"/>
+<text x="115" y="71" class="t t-b" text-anchor="middle">Preprocesar</text>
+<text x="115" y="87" class="t t-s" text-anchor="middle">quitar variables y filas</text>
+<text x="115" y="103" class="t t-s" text-anchor="middle">que sobran; apretar cotas</text>
+<line x1="210" y1="83" x2="230" y2="83" class="ln" marker-end="url(#s066-m)" style="stroke-width:2"/>
+<rect x="230" y="44" width="190" height="78" rx="8" class="c-red"/>
+<text x="325" y="71" class="t t-b" text-anchor="middle">Raíz</text>
+<text x="325" y="87" class="t t-s" text-anchor="middle">relajación lineal + rondas de</text>
+<text x="325" y="103" class="t t-s" text-anchor="middle">cortes (Gomory y otros)</text>
+<line x1="420" y1="83" x2="440" y2="83" class="ln" marker-end="url(#s066-m)" style="stroke-width:2"/>
+<rect x="440" y="44" width="190" height="78" rx="8" class="c-enl"/>
+<text x="535" y="71" class="t t-b" text-anchor="middle">Heurísticas primales</text>
+<text x="535" y="87" class="t t-s" text-anchor="middle">buscar una solución entera</text>
+<text x="535" y="103" class="t t-s" text-anchor="middle">rápido: la incumbente</text>
+<line x1="630" y1="83" x2="650" y2="83" class="ln" marker-end="url(#s066-m)" style="stroke-width:2"/>
+<rect x="650" y="44" width="190" height="78" rx="8" class="c-tra"/>
+<text x="745" y="71" class="t t-b" text-anchor="middle">Árbol</text>
+<text x="745" y="87" class="t t-s" text-anchor="middle">ramificar y acotar con las</text>
+<text x="745" y="103" class="t t-s" text-anchor="middle">cotas y los cortes del nodo</text>
+<path d="M745 122 V150 H335 V122" class="ln ln-d" fill="none" style="stroke-width:1.6" marker-end="url(#s066-m)"/>
+<text x="540" y="166" class="t t-xs t-m" text-anchor="middle">la incumbente poda el árbol; en los nodos se vuelve a correr una heurística</text>
+<text x="20" y="196" class="t t-b" text-anchor="start">El registro de HiGHS 1.16 (35 almacenes candidatos, las columnas que importan):</text>
+<rect x="20" y="206" width="820" height="150" rx="6" class="caja"/>
+<text x="40" y="224" class="t t-xs t-m" text-anchor="start">Src</text>
+<text x="90" y="224" class="t t-xs t-m" text-anchor="start">Nodos</text>
+<text x="160" y="224" class="t t-xs t-m" text-anchor="start">Mejor cota</text>
+<text x="280" y="224" class="t t-xs t-m" text-anchor="start">Mejor solución</text>
+<text x="410" y="224" class="t t-xs t-m" text-anchor="start">Brecha</text>
+<text x="490" y="224" class="t t-xs t-m" text-anchor="start">Cortes</text>
+<text x="570" y="224" class="t t-xs t-m" text-anchor="start">qué pasó</text>
+<text x="40" y="250" class="t t-s t-mono" text-anchor="start">J</text>
+<text x="90" y="250" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="160" y="250" class="t t-s t-mono" text-anchor="start">−∞</text>
+<text x="280" y="250" class="t t-s t-mono" text-anchor="start">2.594</text>
+<text x="410" y="250" class="t t-s t-mono" text-anchor="start">grande</text>
+<text x="490" y="250" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="570" y="250" class="t t-xs t-m" text-anchor="start">una heurística da la primera solución</text>
+<text x="40" y="276" class="t t-s t-mono" text-anchor="start"></text>
+<text x="90" y="276" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="160" y="276" class="t t-s t-mono" text-anchor="start">1.649,7</text>
+<text x="280" y="276" class="t t-s t-mono" text-anchor="start">2.594</text>
+<text x="410" y="276" class="t t-s t-mono" text-anchor="start">36,40 %</text>
+<text x="490" y="276" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="570" y="276" class="t t-xs t-m" text-anchor="start">la relajación de la raíz da la cota</text>
+<text x="40" y="302" class="t t-s t-mono" text-anchor="start">L</text>
+<text x="90" y="302" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="160" y="302" class="t t-s t-mono" text-anchor="start">2.030</text>
+<text x="280" y="302" class="t t-s t-mono" text-anchor="start">2.030</text>
+<text x="410" y="302" class="t t-s t-mono" text-anchor="start">0,00 %</text>
+<text x="490" y="302" class="t t-s t-mono" text-anchor="start">237</text>
+<text x="570" y="302" class="t t-xs t-m" text-anchor="start">con cortes, la cota alcanza la solución</text>
+<text x="40" y="328" class="t t-s t-mono" text-anchor="start"></text>
+<text x="90" y="328" class="t t-s t-mono" text-anchor="start">1</text>
+<text x="160" y="328" class="t t-s t-mono" text-anchor="start">2.030</text>
+<text x="280" y="328" class="t t-s t-mono" text-anchor="start">2.030</text>
+<text x="410" y="328" class="t t-s t-mono" text-anchor="start">0,00 %</text>
+<text x="490" y="328" class="t t-s t-mono" text-anchor="start">237</text>
+<text x="570" y="328" class="t t-xs t-m" text-anchor="start">un solo nodo: brecha cerrada</text>
+<text x="20" y="376" class="t t-s t-m" text-anchor="start">Con 65 candidatos el mismo solucionador necesita 29 nodos, y con 125, 51. La cota de la raíz y los cortes deciden cuánto árbol hace falta.</text>
+<text x="20" y="394" class="t t-s t-m" text-anchor="start">Src: quién encontró la fila (J, salto de factibilidad; L, sub-búsqueda; B, ramificación). La brecha es (mejor solución − mejor cota) / mejor solución.</text>
+</svg></div><figcaption><b>Cuatro etapas de un solucionador moderno.</b> Preprocesar, resolver la raíz con cortes, buscar con heurísticas y ramificar. Debajo, cuatro líneas del registro de HiGHS 1.16 con 35 almacenes candidatos (el modelo del capítulo 5): una heurística da la primera solución, la raíz da la cota 1.649,7 (brecha de 36,4 %), 237 cortes y una sub-búsqueda la suben a 2.030, y la brecha se cierra en el único nodo.</figcaption></figure><div class="prose"><p>Se ve en el registro de la práctica del capítulo 5. Estas son sus líneas con 35 candidatos (<code>python almacenes.py 30</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"> J       0       0         0   0.00%   -inf            2594               Large        0      0      0         0     0.0s</span>
+<span class="ln">         0       0         0   0.00%   1649.714286     2594              36.40%        0      0      0        43     0.0s</span>
+<span class="ln"> L       0       0         0   0.00%   2030            2030               0.00%      237     34      0        92     0.1s</span>
+<span class="ln">         1       0         1 100.00%   2030            2030               0.00%      237     34      0       243     0.1s</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La primera línea, marcada con <code>J</code> (<i>feasibility jump</i>, un salto de factibilidad), es una heurística que encuentra la incumbente 2.594 antes de resolver nada. La segunda es la relajación de la raíz: cota 1.649,7, brecha de 36,4 %. La tercera, marcada con <code>L</code> (una sub-búsqueda), llega después de que 237 cortes subieron la cota hasta 2.030, igual a la incumbente: brecha 0 %. Toda la optimalidad quedó demostrada en la raíz, con un nodo. Es una instancia fácil, pero ya muestra el reparto del trabajo: <b>la mayor parte de lo que se gana viene de la cota de la raíz</b>, y el árbol solo hace falta cuando la brecha sigue abierta. Con 65 candidatos el mismo solucionador visita unos 29 nodos y con 125, unos 51: la brecha de la raíz ya no se cierra sola.</p><p>Dos detalles que ahorran nodos. Si todos los coeficientes del objetivo son enteros y las variables enteras, el valor de cualquier plan entero es un entero, así que la cota de un nodo se puede <b>redondear hacia abajo</b>: 41,25 pasa a 41 y 40,56 pasa a 40. HiGHS lo anuncia en su registro (<code>Objective function is integral with scale 1</code>). Y los solucionadores guardan <b>conflictos</b> (<i>conflict analysis</i>): cuando un nodo es infactible, anotan qué combinación de decisiones lo causó, para no repetirla en otras ramas.</p></div></section>
+<section><h2>Heurísticas primales y por qué un buen primer plan acelera todo</h2><div class="prose"><p>Una <b>heurística primal</b> (<i>primal heuristic</i>) es un procedimiento que busca soluciones factibles sin garantía de optimalidad. Sirven por una razón de cota: la poda por cota necesita una incumbente, y cuanto mejor es la incumbente, más ramas caen. En el árbol de siete nodos, la incumbente 39 llegó recién en el nodo 2 y la de 40 en el 6. Si de antemano se tuviera la de 40 y se redondeara la cota hacia abajo, el árbol se encoge: la raíz (41), la rama <span class="math">G \le 3</span> (39 ≤ 40: poda), la rama <span class="math">G \ge 4</span> (41), su hijo <span class="math">P \le 1</span> (40,56 redondeado a 40: poda) y <span class="math">P \ge 2</span> (infactible). Son 5 nodos en vez de 7, y el 40 lo ofrece sin ramificar casi cualquier heurística.</p><p>Las más usadas son:</p><ul><li><b>Redondeo</b> (<i>rounding</i>): redondear la solución de la relajación con cuidado, de modo que siga siendo factible. En la compra de camiones, bajar <span class="math">G</span> a 3 y subir <span class="math">P</span> a 3 da el <span class="math">(3, 3)</span> del nodo 2.</li><li><b>Inmersión</b> (<i>diving</i>): fijar una variable casi entera, resolver de nuevo, y repetir hasta que todas sean enteras, sin volver atrás.</li><li><b>Bomba de factibilidad</b> (<i>feasibility pump</i>): alternar entre redondear y proyectar de nuevo al poliedro hasta que coincidan.</li><li><b>Búsqueda en vecindarios</b> con un submodelo (<i>sub-MIP</i>, un subproblema entero mixto, <i>mixed-integer program</i>, más pequeño; de la que <i>RINS</i>, <i>relaxation induced neighborhood search</i>, es un ejemplo): fijar las variables en que la incumbente y la relajación coinciden y resolver el resto con el mismo solucionador. En el registro de HiGHS, las letras de la columna <code>Src</code> marcan cuál heurística encontró cada solución.</li></ul><p>Un buen primer plan puede venir también de fuera. Un jefe de reparto que tiene la solución de la semana pasada puede dársela al solucionador como <b>solución inicial</b> (<i>warm start</i>, <i>MIP start</i>), y las heurísticas del <a href="13-heuristicas-y-metaheuristicas.html">capítulo 13</a> (vecino más cercano, 2-opt, recocido) producen planes buenos sin un solucionador. Con una incumbente a 1 % del óptimo desde el segundo cero, el árbol solo tiene que probar que no hay nada mejor. Y para los problemas donde la mejor respuesta es imposible de calcular, esa solución inicial puede ser la respuesta.</p><p>Para seguir con la teoría detrás de estos árboles, por qué los enteros son difíciles está en <a href="https://aaramirez.github.io/teoria-de-la-computacion/11-p-y-np.html" target="_blank" rel="noopener">P y NP</a>, y la ramificación y poda aplicada al recorrido de la ciudad, en <a href="https://aaramirez.github.io/algoritmos/14-problemas-dificiles.html" target="_blank" rel="noopener">Problemas difíciles</a>, en el curso de Algoritmos.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> Todo solucionador de enteros (HiGHS, SCIP, CBC, <i>COIN-OR Branch and Cut</i>, Gurobi, CPLEX) es un ramificar y cortar. Los modelos de PuLP, Pyomo, JuMP u OR-Tools se pasan al solucionador (a veces por un archivo de texto en formato LP, <i>linear programming</i>, o MPS, <i>Mathematical Programming System</i>) y este hace el resto: preprocesa, corta, busca con heurísticas y ramifica. Lo que el modelador controla es la <b>formulación</b> (capítulo 5), el <b>límite de tiempo</b> y la <b>brecha tolerada</b>, y a veces una solución inicial. El registro muestra los nodos explorados, la mejor cota, la incumbente y la brecha, tal como se vio en este capítulo; leerlo es el tema de la sección 3 del <a href="14-solucionadores-en-la-practica.html">capítulo 14</a>. Casi todo plan de rutas, de turnos o de ubicación de almacenes que una empresa resuelve «de verdad» pasa por uno.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Dividir, acotar y podar: explorar un espacio enorme sin visitarlo entero. <b>Ramificar</b> parte el problema en dos con una variable fraccionaria (<span class="math">x \le \lfloor v \rfloor</span> o <span class="math">x \ge \lceil v \rceil</span>) sin perder ningún entero; <b>acotar</b> resuelve la relajación lineal de cada nodo, que da una cota; y se <b>poda</b> el nodo si es infactible, si su cota no supera a la <b>incumbente</b> o si ya es entero. La compra de camiones se resuelve con 7 nodos: la incumbente sube de 39 a 40 y la cota baja de 41,25 a 40. La estrategia (profundidad o mejor cota) cambia cuántos nodos se visitan, y la <b>brecha</b> <span class="math">(\text{cota} - \text{incumbente})/|\text{incumbente}|</span> dice cuándo detenerse. Un <b>corte de Gomory</b>, <span class="math">3G + 2P \le 15</span>, recorta la región a la envolvente convexa de los enteros y deja el vértice óptimo <span class="math">(5, 0)</span> entero. Los solucionadores modernos mezclan las dos ideas (<b>ramificación y corte</b>) con heurísticas que dan un buen primer plan.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>En el nodo raíz de la compra de camiones la solución es <span class="math">(3{,}75;\ 2{,}25)</span>. ¿Qué dos restricciones se agregan si se ramifica en <span class="math">P</span> en vez de en <span class="math">G</span>?</summary><p><span class="math">P \le 2</span> y <span class="math">P \ge 3</span>, porque <span class="math">\lfloor 2{,}25 \rfloor = 2</span> y <span class="math">\lceil 2{,}25 \rceil = 3</span>.</p></details><details><summary>El nodo <span class="math">G \le 4</span>, <span class="math">P \le 1</span> tiene relajación <span class="math">(4, 1)</span> con 37, y la incumbente es 39. ¿Qué se hace con él y por qué es seguro?</summary><p>Se poda por cota: 37 no supera a 39, y ningún plan entero de ese subárbol puede valer más que su relajación (teorema de la poda).</p></details><details><summary>¿Cuántos nodos tendría el árbol si la relajación de la raíz ya fuera entera?</summary><p>Uno solo: es el óptimo y no hay nada que ramificar. Es lo que pasa con 55 mil de presupuesto, donde el óptimo lineal es <span class="math">(6, 0)</span> con 48.</p></details><details><summary>Con incumbente 40 y la mejor cota abierta en 41, ¿cuál es la brecha y qué dice?</summary><p><span class="math">(41 - 40)/40 = 2{,}5\ \%</span>: el plan en mano está a lo sumo 2,5 % por debajo del mejor posible.</p></details><details><summary>¿Por qué «mejor cota primero» gasta más memoria que «profundidad primero»?</summary><p>Porque debe guardar todos los nodos abiertos de todo el árbol, que pueden ser millones, mientras que la profundidad solo guarda el camino actual y los hermanos pendientes.</p></details><details><summary>En un corte de Gomory, ¿por qué hace falta que las holguras sean enteras?</summary><p>La demostración usa que <span class="math">x_B + \sum \lfloor a_j \rfloor x_j</span> es entero; si una holgura puede ser fraccionaria, esa suma no es entera y el razonamiento falla. Con coeficientes y lados derechos enteros, las holguras son enteras.</p></details><details><summary>Con la fila de <span class="math">P</span> se obtiene el corte <span class="math">7G + 4P \le 35</span>. Comprueba que deja fuera a <span class="math">(3{,}75;\ 2{,}25)</span> pero no a <span class="math">(5, 0)</span>.</summary><p><span class="math">7 \cdot 3{,}75 + 4 \cdot 2{,}25 = 35{,}25 &gt; 35</span>, así que queda fuera; <span class="math">7 \cdot 5 + 4 \cdot 0 = 35 \le 35</span>, así que <span class="math">(5, 0)</span> se conserva.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>La ramificación por confiabilidad (<i>reliability branching</i>) usa ramificación fuerte en los primeros nodos y pseudocostos después. ¿Cuándo decide que un pseudocosto ya es confiable, y cuánto tiempo por nodo ahorra con números reales?<small>Pista: busca «reliability branching Achterberg Koch Martin».</small></li><li>¿Por qué la bomba de factibilidad (<i>feasibility pump</i>) encuentra soluciones enteras donde el redondeo simple falla?<small>Pista: busca «feasibility pump Fischetti Glover Lodi».</small></li><li>¿Qué es una desigualdad de cobertura (<i>cover inequality</i>) para una mochila y cómo se separa de la solución fraccionaria?<small>Pista: busca «knapsack cover inequality separation lifting».</small></li><li>¿Qué es el rango de Chvátal-Gomory de una desigualdad válida y qué dice del número de rondas de cortes que hacen falta?<small>Pista: busca «Chvátal-Gomory closure rank cutting plane».</small></li><li>¿Cómo se paraleliza un árbol de ramificar y acotar entre varios hilos sin que los resultados dependan del orden en que terminan?<small>Pista: busca «parallel branch and bound deterministic MIP solver».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Branch_and_bound" target="_blank" rel="noopener">Wikipedia, «Branch and bound» <small>el algoritmo y su historia, desde Land y Doig (1960), en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Cutting-plane_method" target="_blank" rel="noopener">Wikipedia, «Cutting-plane method» <small>los cortes de Gomory y sus variantes, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Branch_and_cut" target="_blank" rel="noopener">Wikipedia, «Branch and cut» <small>cómo se combinan los dos métodos, en inglés</small></a><a class="vid" href="https://ergo-code.github.io/HiGHS/" target="_blank" rel="noopener">Documentación de HiGHS <small>el solucionador de enteros libre de las prácticas, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html" target="_blank" rel="noopener">Documentación de SciPy: la función milp <small>la función de SciPy que llama a HiGHS, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="06-lab-1"]');
+const $=id=>raiz.querySelector('#r6a-'+id);
+function nf(x,d){
+  d=d==null?0:d;let s=Math.abs(x).toFixed(d);let p=s.split('.');
+  p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (x<0&&Number(s)!==0?'−':'')+p.join(',');
+}
+const ZE=1e-9;
+// relajación lineal por vértices: restricciones a G + b P <= r
+function lp(cons){
+  let mejor=null;
+  for(let i=0;i<cons.length;i++)for(let j=i+1;j<cons.length;j++){
+    const [a1,b1,r1]=cons[i],[a2,b2,r2]=cons[j],det=a1*b2-a2*b1;
+    if(Math.abs(det)<ZE)continue;
+    const x=(r1*b2-r2*b1)/det,y=(a1*r2-a2*r1)/det;
+    if(cons.every(([a,b,r])=>a*x+b*y<=r+1e-7)){
+      const z=8*x+5*y;
+      if(!mejor||z>mejor.z+ZE||(Math.abs(z-mejor.z)<=ZE&&(x>mejor.x||(x===mejor.x&&y>mejor.y))))mejor={x,y,z};
+    }
+  }
+  return mejor;
+}
+const ent=v=>Math.abs(v-Math.round(v))<1e-7;
+// corre todo el método y guarda el árbol con su orden de visita
+function resolver(pres,plz,est){
+  const base=[[9,5,pres],[1,1,plz],[-1,0,0],[0,-1,0]];
+  const nodos=[];let creados=0,inc=-Infinity,incN=null;
+  function crear(padre,rama,cons,cota){const n={id:creados++,padre,rama,cons,cota,hijos:[],orden:0,estado:'abierto'};nodos.push(n);if(padre!==null)nodos[padre].hijos.push(n.id);return n;}
+  const lista=[crear(null,'raíz',base,Infinity)];
+  const pasos=[];let k=0;
+  while(lista.length){
+    let idx;
+    if(est==='mejor'){idx=0;lista.forEach((n,i)=>{if(n.cota>lista[idx].cota+ZE)idx=i;});}
+    else idx=lista.length-1;
+    const n=lista.splice(idx,1)[0];
+    n.orden=++k;
+    const r=lp(n.cons);
+    if(!r){n.estado='infactible';}
+    else{
+      n.z=r.z;n.x=r.x;n.y=r.y;
+      if(inc>-Infinity&&r.z<=inc+ZE)n.estado='podado';
+      else if(ent(r.x)&&ent(r.y)){n.estado='entera';inc=r.z;incN=n.id;}
+      else{
+        n.estado='ramifica';
+        const i=ent(r.x)?1:0,v=i===0?r.x:r.y,fl=Math.floor(v),ce=Math.ceil(v),nom=i===0?'G':'P';
+        const c1=n.cons.concat([i===0?[1,0,fl]:[0,1,fl]]),c2=n.cons.concat([i===0?[-1,0,-ce]:[0,-1,-ce]]);
+        n.var=nom;
+        const h1=crear(n.id,nom+' ≤ '+fl,c1,r.z),h2=crear(n.id,nom+' ≥ '+ce,c2,r.z);
+        if(est==='dfs_le'){lista.push(h2);lista.push(h1);}
+        else if(est==='dfs_ge'){lista.push(h1);lista.push(h2);}
+        else{lista.push(h1);lista.push(h2);}
+      }
+    }
+    // estado global tras este paso
+    const abiertos=lista.map(q=>q.cota);
+    const cotaG=Math.max(inc,abiertos.length?Math.max(...abiertos):-Infinity);
+    pasos.push({id:n.id,inc,cota:cotaG,abiertos:lista.length});
+  }
+  return {nodos,pasos,inc,incN};
+}
+const AN=40;
+let M=null,paso=0;
+function iniciar(){
+  M=resolver(+$('pres').value,+$('plz').value,$('est').value);
+  paso=0;dibujar();
+}
+// disposición: x por hojas en orden, y por profundidad
+function disponer(visibles){
+  const prof={},pos={};let hoja=0,maxp=0;
+  function rec(id,p){
+    const n=M.nodos[id];prof[id]=p;maxp=Math.max(maxp,p);
+    const hs=n.hijos.filter(h=>visibles.has(h));
+    if(!hs.length){pos[id]=hoja++;return;}
+    hs.forEach(h=>rec(h,p+1));
+    pos[id]=(pos[hs[0]]+pos[hs[hs.length-1]])/2;
+  }
+  rec(0,0);
+  return {prof,pos,hojas:hoja,maxp};
+}
+function dibujar(){
+  const vis=new Set([0]);
+  // visitados hasta 'paso' y los hijos creados por los que se ramificaron
+  M.nodos.forEach(n=>{if(n.orden>0&&n.orden<=paso&&n.estado==='ramifica')n.hijos.forEach(h=>vis.add(h));});
+  const L=disponer(vis),W=Math.max(700,L.hojas*92),H=Math.max(200,50+L.maxp*86+60);
+  const X=id=>L.hojas>1?46+L.pos[id]*(W-92)/(L.hojas-1):W/2,Y=id=>40+L.prof[id]*86;
+  $('svg').setAttribute('viewBox','0 0 '+W+' '+H);
+  let h='';
+  M.nodos.forEach(n=>{if(!vis.has(n.id)||n.padre===null)return;
+    h+='<line x1="'+X(n.padre)+'" y1="'+(Y(n.padre)+20)+'" x2="'+X(n.id)+'" y2="'+(Y(n.id)-20)+'" style="stroke:var(--muted);stroke-width:1.5"/>';
+    h+='<text x="'+((X(n.padre)+X(n.id))/2+(X(n.id)<X(n.padre)?-4:4))+'" y="'+((Y(n.padre)+Y(n.id))/2)+'" text-anchor="'+(X(n.id)<X(n.padre)?'end':'start')+'" style="font-size:11px;font-weight:700;fill:var(--c-red)">'+n.rama+'</text>';
+  });
+  M.nodos.forEach(n=>{if(!vis.has(n.id))return;
+    const x=X(n.id),y=Y(n.id),vis_=n.orden>0&&n.orden<=paso;
+    if(!vis_){
+      h+='<circle cx="'+x+'" cy="'+y+'" r="17" style="fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" class="m" style="font-size:11px">?</text>';
+      return;
+    }
+    const col={ramifica:['--c-red-s','--c-red'],entera:['--c-enl-s','--c-enl'],podado:['--card','--muted'],infactible:['--c-apl-s','--c-apl']}[n.estado];
+    const actual=n.orden===paso;
+    h+='<rect x="'+(x-40)+'" y="'+(y-22)+'" width="80" height="44" rx="9" style="fill:var('+col[0]+');stroke:var('+col[1]+');stroke-width:'+(actual?3.4:1.4)+'"/>';
+    h+='<text x="'+(x-34)+'" y="'+(y-8)+'" style="font-size:11px;font-weight:700">'+n.orden+'</text>';
+    if(n.estado==='infactible'){h+='<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--c-apl)">infactible</text>';}
+    else{
+      const fx=ent(n.x)?nf(n.x,0):nf(n.x,2),fy=ent(n.y)?nf(Math.abs(n.y),0):nf(n.y,2);
+      h+='<text x="'+(x+8)+'" y="'+(y-8)+'" text-anchor="middle" style="font-size:10px;font-weight:700">('+fx+(ent(n.x)&&ent(n.y)?', ':'; ')+fy+')</text>';
+      h+='<text x="'+x+'" y="'+(y+9)+'" text-anchor="middle" style="font-size:13px;font-weight:700">z = '+(ent(n.z)?nf(n.z,0):nf(n.z,2))+'</text>';
+    }
+  });
+  $('svg').innerHTML=h;
+  // lectura
+  const fin=paso>=M.pasos.length;
+  const S=paso>0?M.pasos[paso-1]:null;
+  $('k-n').textContent=paso;
+  $('k-c').textContent=S?(fin?nf(M.inc,0):(isFinite(S.cota)?nf(S.cota,2):'–')):'–';
+  $('k-i').textContent=S&&isFinite(S.inc)?nf(S.inc,0):'ninguna';
+  $('k-b').textContent=S&&isFinite(S.inc)&&isFinite(S.cota)?nf(Math.max(0,(S.cota-S.inc)/S.inc*100),1)+' %':'–';
+  let m;
+  if(!S){m='El árbol solo tiene la raíz sin resolver. Pulsa «Siguiente nodo» para resolver su relajación lineal.';}
+  else{
+    const n=M.nodos[S.id];
+    m='Paso '+paso+' de '+M.pasos.length+'. Nodo '+n.orden+' ('+n.rama+'): ';
+    if(n.estado==='infactible')m+='no hay ningún punto que cumpla las restricciones: se poda por infactibilidad. ';
+    else if(n.estado==='podado')m+='la relajación vale '+nf(n.z,2)+', no supera la incumbente ('+nf(S.inc,0)+'): se poda por cota. ';
+    else if(n.estado==='entera')m+='la relajación ya es entera, ('+Math.round(n.x)+', '+Math.round(Math.abs(n.y))+') con z = '+nf(n.z,0)+': es la nueva incumbente. ';
+    else m+='la relajación es ('+nf(n.x,2)+'; '+nf(n.y,2)+') con z = '+nf(n.z,2)+'; se ramifica en '+n.var+'. ';
+    m+=fin?'No quedan nodos abiertos: el óptimo es z = '+nf(M.inc,0)+' en ('+Math.round(M.nodos[M.incN].x)+', '+Math.round(Math.abs(M.nodos[M.incN].y))+'), con '+M.pasos.length+' nodos visitados.':'Quedan '+S.abiertos+(S.abiertos===1?' nodo abierto.':' nodos abiertos.');
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+  $('sig').disabled=fin;$('todo').disabled=fin;
+}
+$('sig').addEventListener('click',()=>{if(paso<M.pasos.length){paso++;dibujar();}});
+$('todo').addEventListener('click',()=>{paso=M.pasos.length;dibujar();});
+$('ini').addEventListener('click',()=>{paso=0;dibujar();});
+['est','pres','plz'].forEach(k=>$(k).addEventListener('change',iniciar));
+iniciar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="06-lab-2"]');
+const $=id=>raiz.querySelector('#r6b-'+id);
+// fracciones exactas
+function mcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
+function F(n,d){d=d==null?1:d;if(d<0){n=-n;d=-d;}const g=mcd(n,d);return {n:n/g,d:d/g};}
+const suma=(a,b)=>F(a.n*b.d+b.n*a.d,a.d*b.d),res=(a,b)=>F(a.n*b.d-b.n*a.d,a.d*b.d),mul=(a,b)=>F(a.n*b.n,a.d*b.d),div=(a,b)=>F(a.n*b.d,a.d*b.n);
+const val=a=>a.n/a.d,esEnt=a=>a.d===1,piso=a=>Math.floor(a.n/a.d),frac=a=>res(a,F(piso(a)));
+const txt=a=>a.d===1?String(a.n):a.n+'/'+a.d;
+function nf(x,d){d=d==null?0:d;let s=Math.abs(x).toFixed(d);const p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (x<0&&Number(s)!==0?'−':'')+p.join(',');}
+const nfr=a=>esEnt(a)?nf(a.n,0):nf(val(a),2);
+// restricciones: [a,b,r,etiqueta] con a G + b P <= r
+let cons=[],cortes=[],historia=[];
+function base(){
+  const pres=+$('pres').value;
+  return [[F(9),F(5),F(pres),'presupuesto: 9G + 5P ≤ '+pres],[F(1),F(1),F(6),'estacionamiento: G + P ≤ 6'],[F(-1),F(0),F(0),'G ≥ 0'],[F(0),F(-1),F(0),'P ≥ 0']];
+}
+function lp(C){
+  let mejor=null;
+  for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){
+    const det=res(mul(C[i][0],C[j][1]),mul(C[j][0],C[i][1]));
+    if(det.n===0)continue;
+    const x=div(res(mul(C[i][2],C[j][1]),mul(C[j][2],C[i][1])),det),y=div(res(mul(C[i][0],C[j][2]),mul(C[j][0],C[i][2])),det);
+    if(C.every(c=>val(res(suma(mul(c[0],x),mul(c[1],y)),c[2]))<=1e-12)){
+      const z=suma(mul(F(8),x),mul(F(5),y));
+      if(!mejor||val(z)>val(mejor.z)+1e-12||(Math.abs(val(z)-val(mejor.z))<1e-12&&(val(x)>val(mejor.x)||(val(x)===val(mejor.x)&&val(y)>val(mejor.y)))))mejor={x,y,z};
+    }
+  }
+  return mejor;
+}
+function activas(C,o){
+  const A=[];C.forEach((c,k)=>{if(val(res(suma(mul(c[0],o.x),mul(c[1],o.y)),c[2]))>-1e-12)A.push(k);});
+  for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){
+    const det=res(mul(C[A[i]][0],C[A[j]][1]),mul(C[A[j]][0],C[A[i]][1]));
+    if(det.n!==0)return [A[i],A[j]];
+  }
+  return null;
+}
+// corte de Gomory de la fila de la variable v (0 = G, 1 = P)
+function gomory(C,o,v){
+  const par=activas(C,o);if(!par)return null;
+  const [a1,b1,r1]=C[par[0]],[a2,b2,r2]=C[par[1]];
+  const det=res(mul(a1,b2),mul(a2,b1));
+  // s1 = r1 - a1 G - b1 P ; s2 = r2 - a2 G - b2 P  ->  G, P en función de (s1, s2)
+  let b0,c1,c2;
+  if(v===0){b0=div(res(mul(r1,b2),mul(r2,b1)),det);c1=div(F(-b2.n,b2.d),det);c2=div(b1,det);}
+  else{b0=div(res(mul(a1,r2),mul(a2,r1)),det);c1=div(a2,det);c2=div(F(-a1.n,a1.d),det);}
+  if(esEnt(b0))return null;
+  // fila: x - c1 s1 - c2 s2 = b0 ; coeficientes de las holguras: -c1, -c2
+  const f1=frac(F(-c1.n,c1.d)),f2=frac(F(-c2.n,c2.d)),f0=frac(b0);
+  // f1 s1 + f2 s2 >= f0  ->  (f1 a1 + f2 a2) G + (f1 b1 + f2 b2) P <= f1 r1 + f2 r2 - f0
+  let A=suma(mul(f1,a1),mul(f2,a2)),B=suma(mul(f1,b1),mul(f2,b2)),Rr=res(suma(mul(f1,r1),mul(f2,r2)),f0);
+  // coeficientes enteros: se multiplica por el mcm de los denominadores y se redondea el lado derecho hacia abajo
+  const lcm=(x,y)=>x/mcd(x,y)*y;
+  const m=lcm(lcm(A.d,B.d),Rr.d);
+  let ai=A.n*(m/A.d),bi=B.n*(m/B.d),ri=Rr.n*(m/Rr.d);
+  const g=mcd(mcd(ai,bi),ri);ai/=g;bi/=g;ri/=g;ri=Math.floor(ri);
+  return {c:[F(ai),F(bi),F(ri),(ai!==1?ai:'')+'G + '+(bi!==1?bi:'')+'P ≤ '+ri+' (corte)'],fila:'GP'[v],f:[f1,f2,f0],par,sin:{ai,bi,ri}};
+}
+function poligono(C){
+  const V=[];
+  for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){
+    const det=res(mul(C[i][0],C[j][1]),mul(C[j][0],C[i][1]));
+    if(det.n===0)continue;
+    const x=val(div(res(mul(C[i][2],C[j][1]),mul(C[j][2],C[i][1])),det)),y=val(div(res(mul(C[i][0],C[j][2]),mul(C[j][0],C[i][2])),det));
+    if(C.every(c=>val(c[0])*x+val(c[1])*y<=val(c[2])+1e-9)&&!V.some(w=>Math.abs(w[0]-x)<1e-7&&Math.abs(w[1]-y)<1e-7))V.push([x,y]);
+  }
+  const cx=V.reduce((s,v)=>s+v[0],0)/V.length,cy=V.reduce((s,v)=>s+v[1],0)/V.length;
+  return V.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+}
+function reiniciar(){cons=base();cortes=[];historia=[poligono(cons)];mensaje=null;dibujar();}
+let mensaje=null;
+function cortar(){
+  const o=lp(cons);
+  if(esEnt(o.x)&&esEnt(o.y)){mensaje='El vértice óptimo ya es entero: no hay nada que cortar.';dibujar();return;}
+  let v=$('fila').value==='G'?0:1;
+  if(esEnt(v===0?o.x:o.y))v=1-v;
+  const c=gomory(cons,o,v);
+  if(!c){mensaje='No se pudo formar el corte (vértice degenerado).';dibujar();return;}
+  const antes=o;
+  cons=cons.concat([c.c]);cortes.push({c,antes});historia.push(poligono(cons));mensaje=null;dibujar();
+}
+function dibujar(){
+  const ox=44,oy=392,s=44,X=g=>ox+g*s,Y=p=>oy-p*s;
+  let h='';
+  for(let g=0;g<=11;g++)h+='<line class="grid" x1="'+X(g)+'" y1="'+Y(0)+'" x2="'+X(g)+'" y2="'+Y(8.5)+'"/><text x="'+X(g)+'" y="'+(Y(0)+16)+'" text-anchor="middle" class="m" style="font-size:11px">'+g+'</text>';
+  for(let p=0;p<=8;p++)h+='<line class="grid" x1="'+X(0)+'" y1="'+Y(p)+'" x2="'+X(11)+'" y2="'+Y(p)+'"/><text x="'+(X(0)-8)+'" y="'+(Y(p)+4)+'" text-anchor="end" class="m" style="font-size:11px">'+p+'</text>';
+  h+='<line class="eje" x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(11)+'" y2="'+Y(0)+'"/><line class="eje" x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(0)+'" y2="'+Y(8.5)+'"/>';
+  h+='<text x="'+X(5.5)+'" y="'+(Y(0)+34)+'" text-anchor="middle" style="font-size:12px" font-weight="700">G: camiones grandes</text><text x="14" y="'+Y(4)+'" text-anchor="middle" style="font-size:12px" font-weight="700" transform="rotate(-90 14 '+Y(4)+')">P: camiones pequeños</text>';
+  const k=historia.length;
+  historia.forEach((poly,i)=>{
+    const actual=i===k-1;
+    h+='<polygon points="'+poly.map(v=>X(v[0])+','+Y(v[1])).join(' ')+'" style="fill:var('+(actual?'--c-red':'--c-apl')+');fill-opacity:'+(actual?.22:.16)+';stroke:var('+(actual?'--c-red':'--c-apl')+');stroke-width:'+(actual?1.8:1)+'"/>';
+  });
+  // rectas de los cortes
+  cortes.forEach((q,i)=>{
+    const a=val(q.c.c[0]),b=val(q.c.c[1]),r=val(q.c.c[2]);
+    let p1,p2;
+    if(Math.abs(b)>1e-9){p1=[0,r/b];p2=[11,(r-a*11)/b];}else{p1=[r/a,0];p2=[r/a,8.5];}
+    h+='<line x1="'+X(p1[0])+'" y1="'+Y(p1[1])+'" x2="'+X(p2[0])+'" y2="'+Y(p2[1])+'" style="stroke:var(--c-tra);stroke-width:2;stroke-dasharray:'+(i===cortes.length-1?'0':'5 4')+'"/>';
+  });
+  const pres=+$('pres').value;
+  for(let g=0;g<=11;g++)for(let p=0;p<=8;p++)if(9*g+5*p<=pres&&g+p<=6){
+    const dentro=cons.every(c=>val(c[0])*g+val(c[1])*p<=val(c[2])+1e-9);
+    h+='<circle cx="'+X(g)+'" cy="'+Y(p)+'" r="'+(dentro?3.6:3.6)+'" style="fill:'+(dentro?'var(--c-enl)':'var(--muted)')+'"/>';
+  }
+  const o=lp(cons);
+  const ox_=X(val(o.x)),oy_=Y(val(o.y));
+  h+='<path d="M'+(ox_-8)+' '+oy_+'L'+ox_+' '+(oy_-8)+'L'+(ox_+8)+' '+oy_+'L'+ox_+' '+(oy_+8)+'Z" style="fill:var(--c-tra)"/>';
+  const entero=esEnt(o.x)&&esEnt(o.y);
+  h+='<text x="'+(ox_+12)+'" y="'+(oy_-8)+'" style="font-size:12px;fill:var(--c-tra)" font-weight="700">('+nfr(o.x)+(entero?', ':'; ')+nfr(o.y)+'): '+nfr(o.z)+'</text>';
+  $('svg').innerHTML=h;
+  $('lista').innerHTML='<div>Restricciones ('+cons.length+'):</div>'+cons.map(c=>'<div>'+c[3]+'</div>').join('');
+  let m;
+  if(mensaje)m=mensaje;
+  else if(!cortes.length&&entero)m='El vértice ('+nfr(o.x)+', '+nfr(o.y)+') ya es entero: no hay nada que cortar.';
+  else if(!cortes.length)m='Sin cortes, el vértice óptimo de la relajación es ('+nfr(o.x)+'; '+nfr(o.y)+') con z = '+nfr(o.z)+': fraccionario. Pulsa «Agregar un corte de Gomory».';
+  else{
+    const q=cortes[cortes.length-1],c=q.c;
+    m='Corte '+cortes.length+' (fila de '+c.fila+'): '+c.c[3].replace(' (corte)','')+'. Dejó fuera el vértice ('+nfr(q.antes.x)+'; '+nfr(q.antes.y)+') de '+nfr(q.antes.z)+' y no quitó ningún punto entero factible. ';
+    m+=entero?'Ahora el vértice óptimo es entero, ('+nfr(o.x)+', '+nfr(o.y)+') con z = '+nfr(o.z)+': el problema entero quedó resuelto con '+cortes.length+(cortes.length===1?' corte.':' cortes.'):'El nuevo vértice óptimo es ('+nfr(o.x)+'; '+nfr(o.y)+') con z = '+nfr(o.z)+', todavía fraccionario: agrega otro corte.';
+  }
+  $('out').innerHTML='<span>'+m+'</span>';
+  $('cortar').disabled=entero;
+}
+$('cortar').addEventListener('click',cortar);
+$('ini').addEventListener('click',reiniciar);
+$('pres').addEventListener('change',reiniciar);
+reiniciar();
+})();
+</script>
+</body>
+</html>

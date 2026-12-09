@@ -1,0 +1,1236 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transporte y asignación · Investigación de operaciones · Investigación de operaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="transporte-y-asignacion">
+<header class="topbar"><a class="brand" href="index.html">Investigación de <b>operaciones</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 14</span><h1>Problemas en redes: transporte, transbordo y asignación</h1><p class="lede">La distribuidora manda cada día 150 palés desde tres almacenes hasta ocho barrios, y cada envío tiene su precio. Hay 24 rutas posibles y un número inmenso de planes; el mejor cuesta 674 USD por día, y una regla ingenua cuesta 734. Este capítulo muestra dos problemas que parecen distintos, repartir mercancía y asignar cuatro choferes a cuatro rutas, y que son el mismo tipo de programa lineal: uno cuya solución sale entera sin pedirlo. Se resuelven con métodos mucho más baratos que el símplex general, y se explica por qué.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El problema de transporte: oferta, demanda y costos por ruta</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en un cuaderno con tres filas, una por almacén, y ocho columnas, una por barrio. En el margen derecho escribes cuánto puede despachar cada almacén; en el inferior, cuánto pide cada barrio. En cada casilla anotas cuánto cuesta mandar un palé por esa ruta. Tu trabajo es llenar las casillas con cantidades de modo que cada fila gaste lo que tiene, cada columna reciba lo que pide y la suma de cantidad por precio sea la menor posible.</p></div><div class="prose"><p>El <b>problema de transporte</b> (<i>transportation problem</i>) tiene <span class="math">m</span> orígenes, cada uno con una <b>oferta</b> (<i>supply</i>) <span class="math">a_i</span>, y <span class="math">n</span> destinos, cada uno con una <b>demanda</b> (<i>demand</i>) <span class="math">b_j</span>. Mandar una unidad del origen <span class="math">i</span> al destino <span class="math">j</span> cuesta <span class="math">c_{ij}</span>. La variable de decisión es <span class="math">x_{ij}</span>, las unidades que viajan por esa ruta, y el modelo es:</p><div class="math-display">\min \sum_{i=1}^{m}\sum_{j=1}^{n} c_{ij}\,x_{ij} \quad \text{s.a.} \quad \sum_{j} x_{ij} = a_i,\quad \sum_{i} x_{ij} = b_j,\quad x_{ij} \ge 0.</div><p>Se llama <b>balanceado</b> (<i>balanced</i>) cuando <span class="math">\sum a_i = \sum b_j</span>. Si sobra oferta, se agrega un destino ficticio que «recibe» lo que no se envía, con costo 0; si falta, un origen ficticio. Así todo problema se reduce al balanceado.</p><p>La distribuidora es un caso así. Sus orígenes son los tres almacenes (Puerto 60 palés por día, La Vega 50 y Bellavista 40) y sus destinos, los ocho barrios con su demanda: Centro 30, Puerto 14, Mirador 21, La Vega 14, El Prado 21, San Rafael 14, Los Cedros 18 y Bellavista 18. Suman 150 de cada lado. El costo de cada ruta es 2 USD por palé y por kilómetro de la ruta más corta por las avenidas (el mapa de <a href="https://aaramirez.github.io/matematicas-discretas/08-grafos.html" target="_blank" rel="noopener">Ciudad Ejemplo</a>), así que, por ejemplo, de Puerto a Los Cedros por Centro y El Prado son 11 km y 22 USD por palé:</p><div class="tbl"><table><thead><tr><th>Almacén \ barrio</th><th>Centro</th><th>Puerto</th><th>Mirador</th><th>La Vega</th><th>El Prado</th><th>San Rafael</th><th>Los Cedros</th><th>Bellavista</th></tr></thead><tbody><tr><td>Puerto</td><td>6</td><td>0</td><td>8</td><td>14</td><td>16</td><td>16</td><td>22</td><td>12</td></tr><tr><td>La Vega</td><td>8</td><td>14</td><td>6</td><td>0</td><td>4</td><td>8</td><td>10</td><td>12</td></tr><tr><td>Bellavista</td><td>18</td><td>12</td><td>18</td><td>12</td><td>16</td><td>4</td><td>12</td><td>0</td></tr></tbody></table></div><p>Son <span class="math">3 \times 8 = 24</span> variables y <span class="math">3 + 8 = 11</span> restricciones. Como las ofertas y las demandas suman lo mismo, una restricción sobra: la suma de las tres de oferta es igual a la suma de las ocho de demanda. El modelo tiene entonces 10 restricciones independientes, y eso fija el tamaño de todo lo que sigue.</p></div><figure class="fig fig-esquema" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:780px" role="img" aria-label="Tabla del problema de transporte de la distribuidora. Filas: los almacenes de Puerto con 60 palés por día, La Vega con 50 y Bellavista con 40. Columnas: los ocho barrios con su demanda diaria en palés: Centro 30, Puerto 14, Mirador 21, La Vega 14, El Prado 21, San Rafael 14, Los Cedros 18 y Bellavista 18. Cada casilla muestra el costo de enviar un palé en USD, que es dos veces los kilómetros de la ruta más corta, y resalta las diez casillas que usa el plan óptimo, de 674 USD por día. Puerto envía 30 a Centro, 14 a Puerto y 16 a Mirador; La Vega, 5 a Mirador, 14 a La Vega, 21 a El Prado y 10 a Los Cedros; Bellavista, 14 a San Rafael, 8 a Los Cedros y 18 a Bellavista." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p71-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p71-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p71-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p71-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p71-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p71-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p71-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">COSTO POR PALÉ (USD) Y PLAN ÓPTIMO: 674 USD POR DÍA</text>
+<text x="201" y="66" class="t t-s t-b" text-anchor="middle">Centro</text>
+<text x="201" y="80" class="t t-xs t-m" text-anchor="middle">pide 30</text>
+<text x="283" y="66" class="t t-s t-b" text-anchor="middle">Puerto</text>
+<text x="283" y="80" class="t t-xs t-m" text-anchor="middle">pide 14</text>
+<text x="365" y="66" class="t t-s t-b" text-anchor="middle">Mirador</text>
+<text x="365" y="80" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<text x="447" y="66" class="t t-s t-b" text-anchor="middle">La Vega</text>
+<text x="447" y="80" class="t t-xs t-m" text-anchor="middle">pide 14</text>
+<text x="529" y="66" class="t t-s t-b" text-anchor="middle">El Prado</text>
+<text x="529" y="80" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<text x="611" y="66" class="t t-s t-b" text-anchor="middle">San Rafael</text>
+<text x="611" y="80" class="t t-xs t-m" text-anchor="middle">pide 14</text>
+<text x="693" y="66" class="t t-s t-b" text-anchor="middle">Los Cedros</text>
+<text x="693" y="80" class="t t-xs t-m" text-anchor="middle">pide 18</text>
+<text x="775" y="66" class="t t-s t-b" text-anchor="middle">Bellavista</text>
+<text x="775" y="80" class="t t-xs t-m" text-anchor="middle">pide 18</text>
+<text x="861" y="66" class="t t-s t-b" text-anchor="middle">oferta</text>
+<text x="20" y="118" class="t t-b" text-anchor="start">Almacén Puerto</text>
+<text x="20" y="135" class="t t-xs t-m" text-anchor="start">ofrece 60</text>
+<rect x="162" y="94" width="78" height="54" rx="6" class="c-red"/>
+<text x="170" y="109" class="t t-xs t-m" text-anchor="start">6</text>
+<text x="205" y="132" class="t t-b" text-anchor="middle" style="font-size:19px">30</text>
+<rect x="244" y="94" width="78" height="54" rx="6" class="c-red"/>
+<text x="252" y="109" class="t t-xs t-m" text-anchor="start">0</text>
+<text x="287" y="132" class="t t-b" text-anchor="middle" style="font-size:19px">14</text>
+<rect x="326" y="94" width="78" height="54" rx="6" class="c-red"/>
+<text x="334" y="109" class="t t-xs t-m" text-anchor="start">8</text>
+<text x="369" y="132" class="t t-b" text-anchor="middle" style="font-size:19px">16</text>
+<rect x="408" y="94" width="78" height="54" rx="6" class="caja"/>
+<text x="416" y="109" class="t t-xs t-m" text-anchor="start">14</text>
+<rect x="490" y="94" width="78" height="54" rx="6" class="caja"/>
+<text x="498" y="109" class="t t-xs t-m" text-anchor="start">16</text>
+<rect x="572" y="94" width="78" height="54" rx="6" class="caja"/>
+<text x="580" y="109" class="t t-xs t-m" text-anchor="start">16</text>
+<rect x="654" y="94" width="78" height="54" rx="6" class="caja"/>
+<text x="662" y="109" class="t t-xs t-m" text-anchor="start">22</text>
+<rect x="736" y="94" width="78" height="54" rx="6" class="caja"/>
+<text x="744" y="109" class="t t-xs t-m" text-anchor="start">12</text>
+<text x="861" y="125" class="t t-b" text-anchor="middle">60</text>
+<text x="20" y="176" class="t t-b" text-anchor="start">Almacén La Vega</text>
+<text x="20" y="193" class="t t-xs t-m" text-anchor="start">ofrece 50</text>
+<rect x="162" y="152" width="78" height="54" rx="6" class="caja"/>
+<text x="170" y="167" class="t t-xs t-m" text-anchor="start">8</text>
+<rect x="244" y="152" width="78" height="54" rx="6" class="caja"/>
+<text x="252" y="167" class="t t-xs t-m" text-anchor="start">14</text>
+<rect x="326" y="152" width="78" height="54" rx="6" class="c-red"/>
+<text x="334" y="167" class="t t-xs t-m" text-anchor="start">6</text>
+<text x="369" y="190" class="t t-b" text-anchor="middle" style="font-size:19px">5</text>
+<rect x="408" y="152" width="78" height="54" rx="6" class="c-red"/>
+<text x="416" y="167" class="t t-xs t-m" text-anchor="start">0</text>
+<text x="451" y="190" class="t t-b" text-anchor="middle" style="font-size:19px">14</text>
+<rect x="490" y="152" width="78" height="54" rx="6" class="c-red"/>
+<text x="498" y="167" class="t t-xs t-m" text-anchor="start">4</text>
+<text x="533" y="190" class="t t-b" text-anchor="middle" style="font-size:19px">21</text>
+<rect x="572" y="152" width="78" height="54" rx="6" class="caja"/>
+<text x="580" y="167" class="t t-xs t-m" text-anchor="start">8</text>
+<rect x="654" y="152" width="78" height="54" rx="6" class="c-red"/>
+<text x="662" y="167" class="t t-xs t-m" text-anchor="start">10</text>
+<text x="697" y="190" class="t t-b" text-anchor="middle" style="font-size:19px">10</text>
+<rect x="736" y="152" width="78" height="54" rx="6" class="caja"/>
+<text x="744" y="167" class="t t-xs t-m" text-anchor="start">12</text>
+<text x="861" y="183" class="t t-b" text-anchor="middle">50</text>
+<text x="20" y="234" class="t t-b" text-anchor="start">Almacén Bellavista</text>
+<text x="20" y="251" class="t t-xs t-m" text-anchor="start">ofrece 40</text>
+<rect x="162" y="210" width="78" height="54" rx="6" class="caja"/>
+<text x="170" y="225" class="t t-xs t-m" text-anchor="start">18</text>
+<rect x="244" y="210" width="78" height="54" rx="6" class="caja"/>
+<text x="252" y="225" class="t t-xs t-m" text-anchor="start">12</text>
+<rect x="326" y="210" width="78" height="54" rx="6" class="caja"/>
+<text x="334" y="225" class="t t-xs t-m" text-anchor="start">18</text>
+<rect x="408" y="210" width="78" height="54" rx="6" class="caja"/>
+<text x="416" y="225" class="t t-xs t-m" text-anchor="start">12</text>
+<rect x="490" y="210" width="78" height="54" rx="6" class="caja"/>
+<text x="498" y="225" class="t t-xs t-m" text-anchor="start">16</text>
+<rect x="572" y="210" width="78" height="54" rx="6" class="c-red"/>
+<text x="580" y="225" class="t t-xs t-m" text-anchor="start">4</text>
+<text x="615" y="248" class="t t-b" text-anchor="middle" style="font-size:19px">14</text>
+<rect x="654" y="210" width="78" height="54" rx="6" class="c-red"/>
+<text x="662" y="225" class="t t-xs t-m" text-anchor="start">12</text>
+<text x="697" y="248" class="t t-b" text-anchor="middle" style="font-size:19px">8</text>
+<rect x="736" y="210" width="78" height="54" rx="6" class="c-red"/>
+<text x="744" y="225" class="t t-xs t-m" text-anchor="start">0</text>
+<text x="779" y="248" class="t t-b" text-anchor="middle" style="font-size:19px">18</text>
+<text x="861" y="241" class="t t-b" text-anchor="middle">40</text>
+<text x="150" y="284" class="t t-s t-m" text-anchor="end">total: 150 palés por día</text>
+<rect x="162" y="292" width="652" height="0.1" rx="0" class="caja"/>
+<text x="160" y="310" class="t t-s t-m" text-anchor="start">Esquina superior izquierda de cada casilla: costo por palé. Número grande: palés que el plan manda por esa ruta (casilla azul).</text>
+</svg></div><figcaption><b>El problema de transporte de la distribuidora, resuelto.</b> Una fila por almacén y una columna por barrio. En la esquina de cada casilla está el costo del palé en USD; el número grande es lo que manda el plan óptimo por esa ruta (casillas azules). El plan usa 10 de las 24 rutas y cuesta 674 USD por día: Puerto manda 30 a Centro, 14 a su propio barrio y 16 a Mirador; La Vega, 5 a Mirador, 14 a su barrio, 21 a El Prado y 10 a Los Cedros; Bellavista, 14 a San Rafael, 8 a Los Cedros y 18 a su barrio.</figcaption></figure><div class="prose"><p>Es un programa lineal como los del <a href="02-programacion-lineal.html">capítulo 2</a>, y el <a href="03-metodo-simplex.html">símplex</a> lo resuelve. Pero su estructura es tan regular que admite algoritmos más baratos y una propiedad que casi ningún programa lineal tiene: con ofertas y demandas enteras, hay un plan óptimo entero. La última sección demuestra por qué.</p></div></section>
+<section><h2>Soluciones iniciales: esquina noroeste, costo mínimo y Vogel</h2><div class="prose"><p>Antes de optimizar hace falta un plan factible cualquiera. Hay tres recetas clásicas para armarlo, de menos a más cuidadosa. Ninguna garantiza el óptimo, y todas ocupan a lo sumo <span class="math">m + n - 1 = 10</span> casillas, que es lo que necesita el método de la sección siguiente.</p></div><div class="analogia"><b>Imagínalo así</b><p>Es como repartir las mesas de un banquete entre los meseros. La esquina noroeste los reparte por orden de lista. El costo mínimo da primero a cada mesero la mesa más cercana de todo el salón, sin pensar en lo que deja a los demás. Vogel atiende primero a quien más pierde si no recibe su mejor opción.</p></div><div class="prose"><p><b>Esquina noroeste</b> (<i>northwest corner rule</i>). Se empieza arriba a la izquierda y se manda lo máximo posible: el menor entre la oferta que queda de la fila y la demanda que falta de la columna. Si se agota la fila se baja; si se agota la columna se avanza. No mira ningún costo. Con los barrios en el orden de la tabla:</p><ol class="steps"><li><span>Puerto manda 30 a Centro (la demanda de Centro queda cubierta) y 14 al barrio Puerto: le quedan 16.</span></li><li><span>Puerto manda 16 a Mirador y agota sus 60. Mirador aún pide 5.</span></li><li><span>La Vega manda 5 a Mirador, 14 a su barrio, 21 a El Prado y 10 a San Rafael: agota sus 50.</span></li><li><span>Bellavista manda 4 a San Rafael, 18 a Los Cedros y 18 a su barrio.</span></li></ol><p>Cuesta <span class="math">30 \cdot 6 + 14 \cdot 0 + 16 \cdot 8 + 5 \cdot 6 + 14 \cdot 0 + 21 \cdot 4 + 10 \cdot 8 + 4 \cdot 4 + 18 \cdot 12 + 18 \cdot 0 = 734</span> USD por día.</p><p><b>Costo mínimo</b> (<i>least-cost method</i>). Se ordenan las 24 casillas de la más barata a la más cara y se llena cada una con lo máximo posible, en ese orden. Primero caen las tres de costo 0 (cada almacén abastece su propio barrio: 14, 14 y 18), después las de costo 4 (La Vega a El Prado, 21; Bellavista a San Rafael, 14), después las de 6 (Puerto a Centro, 30; La Vega a Mirador, los 15 que le quedan), y por último, a la fuerza, Puerto a Mirador (6), Bellavista a Los Cedros (8) y Puerto a Los Cedros (10, a 22 USD cada uno). Cuesta <b>774</b>: peor que la esquina noroeste, a pesar de mirar los costos. La Vega gastó sus últimos 15 palés en Mirador a 6 y dejó a Los Cedros sin su mejor opción; el costo se lo cobró Puerto, que tuvo que llegar hasta allá por 22 el palé, y no La Vega, que habría llegado por 10. La regla es codiciosa: decide cada paso mirando solo el costo de esa casilla, no lo que cuesta no usar las demás.</p><p><b>Aproximación de Vogel</b> (<i>Vogel's approximation method</i>, Reinfeld y Vogel, 1958). Corrige ese defecto con una idea de arrepentimiento: para cada fila y cada columna se calcula su <b>penalización</b>, la diferencia entre sus dos costos más bajos. Una fila con penalización 12 pierde 12 USD por palé si no puede usar su casilla más barata y tiene que usar la segunda. Se elige la fila o columna de mayor penalización, se llena su casilla más barata y se repiten los cálculos con lo que queda. En la distribuidora, las penalizaciones iniciales son 6, 4 y 4 para las filas y 2, 12, 2, 12, 12, 4, 2 y 12 para las columnas. Gana la columna del barrio Puerto (12; empates, por orden de lista), y su casilla más barata es Puerto a Puerto, 14 palés a costo 0. Siguen La Vega a su barrio (14), La Vega a El Prado (21), Bellavista a su barrio (18), Bellavista a San Rafael (14), Bellavista a Los Cedros (8), La Vega a Los Cedros (10), Puerto a Centro (30), Puerto a Mirador (16) y La Vega a Mirador (5). Cuesta <b>674</b>, y es el óptimo.</p></div><figure class="fig fig-flujo" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:780px" role="img" aria-label="Tres soluciones iniciales del problema de transporte de la distribuidora, cada una como una tabla de almacenes por barrios con los palés enviados y el orden en que se asignó cada casilla. La esquina noroeste recorre la tabla desde la esquina superior izquierda sin mirar costos y cuesta 734 USD por día. El costo mínimo asigna primero las casillas más baratas y cuesta 774 USD por día. Vogel asigna primero donde más se pierde por no usar la casilla más barata y cuesta 674 USD por día, que es el óptimo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p72-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p72-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p72-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p72-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p72-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p72-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p72-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">TRES FORMAS DE EMPEZAR: EL ORDEN DE ASIGNACIÓN (PEQUEÑO) Y LOS PALÉS (GRANDE)</text>
+<text x="20" y="70" class="t t-b" text-anchor="start">Esquina noroeste</text>
+<text x="162" y="70" class="t t-s t-m" text-anchor="start">recorre de arriba a la izquierda, sin mirar costos</text>
+<text x="128" y="86" class="t t-xs t-m" text-anchor="middle">Centro</text>
+<text x="204" y="86" class="t t-xs t-m" text-anchor="middle">Puerto</text>
+<text x="280" y="86" class="t t-xs t-m" text-anchor="middle">Mirador</text>
+<text x="356" y="86" class="t t-xs t-m" text-anchor="middle">La Vega</text>
+<text x="432" y="86" class="t t-xs t-m" text-anchor="middle">El Prado</text>
+<text x="508" y="86" class="t t-xs t-m" text-anchor="middle">S. Rafael</text>
+<text x="584" y="86" class="t t-xs t-m" text-anchor="middle">L. Cedros</text>
+<text x="660" y="86" class="t t-xs t-m" text-anchor="middle">Bellavista</text>
+<text x="20" y="112" class="t t-s t-b" text-anchor="start">Puerto</text>
+<rect x="91" y="93" width="74" height="28" rx="4" class="c-fis"/>
+<text x="96" y="103" class="t t-xs t-m" text-anchor="start">1</text>
+<text x="133" y="113" class="t t-b" text-anchor="middle">30</text>
+<rect x="167" y="93" width="74" height="28" rx="4" class="c-fis"/>
+<text x="172" y="103" class="t t-xs t-m" text-anchor="start">2</text>
+<text x="209" y="113" class="t t-b" text-anchor="middle">14</text>
+<rect x="243" y="93" width="74" height="28" rx="4" class="c-fis"/>
+<text x="248" y="103" class="t t-xs t-m" text-anchor="start">3</text>
+<text x="285" y="113" class="t t-b" text-anchor="middle">16</text>
+<rect x="319" y="93" width="74" height="28" rx="4" class="caja"/>
+<rect x="395" y="93" width="74" height="28" rx="4" class="caja"/>
+<rect x="471" y="93" width="74" height="28" rx="4" class="caja"/>
+<rect x="547" y="93" width="74" height="28" rx="4" class="caja"/>
+<rect x="623" y="93" width="74" height="28" rx="4" class="caja"/>
+<text x="20" y="142" class="t t-s t-b" text-anchor="start">La Vega</text>
+<rect x="91" y="123" width="74" height="28" rx="4" class="caja"/>
+<rect x="167" y="123" width="74" height="28" rx="4" class="caja"/>
+<rect x="243" y="123" width="74" height="28" rx="4" class="c-fis"/>
+<text x="248" y="133" class="t t-xs t-m" text-anchor="start">4</text>
+<text x="285" y="143" class="t t-b" text-anchor="middle">5</text>
+<rect x="319" y="123" width="74" height="28" rx="4" class="c-fis"/>
+<text x="324" y="133" class="t t-xs t-m" text-anchor="start">5</text>
+<text x="361" y="143" class="t t-b" text-anchor="middle">14</text>
+<rect x="395" y="123" width="74" height="28" rx="4" class="c-fis"/>
+<text x="400" y="133" class="t t-xs t-m" text-anchor="start">6</text>
+<text x="437" y="143" class="t t-b" text-anchor="middle">21</text>
+<rect x="471" y="123" width="74" height="28" rx="4" class="c-fis"/>
+<text x="476" y="133" class="t t-xs t-m" text-anchor="start">7</text>
+<text x="513" y="143" class="t t-b" text-anchor="middle">10</text>
+<rect x="547" y="123" width="74" height="28" rx="4" class="caja"/>
+<rect x="623" y="123" width="74" height="28" rx="4" class="caja"/>
+<text x="20" y="172" class="t t-s t-b" text-anchor="start">Bellavista</text>
+<rect x="91" y="153" width="74" height="28" rx="4" class="caja"/>
+<rect x="167" y="153" width="74" height="28" rx="4" class="caja"/>
+<rect x="243" y="153" width="74" height="28" rx="4" class="caja"/>
+<rect x="319" y="153" width="74" height="28" rx="4" class="caja"/>
+<rect x="395" y="153" width="74" height="28" rx="4" class="caja"/>
+<rect x="471" y="153" width="74" height="28" rx="4" class="c-fis"/>
+<text x="476" y="163" class="t t-xs t-m" text-anchor="start">8</text>
+<text x="513" y="173" class="t t-b" text-anchor="middle">4</text>
+<rect x="547" y="153" width="74" height="28" rx="4" class="c-fis"/>
+<text x="552" y="163" class="t t-xs t-m" text-anchor="start">9</text>
+<text x="589" y="173" class="t t-b" text-anchor="middle">18</text>
+<rect x="623" y="153" width="74" height="28" rx="4" class="c-fis"/>
+<text x="628" y="163" class="t t-xs t-m" text-anchor="start">10</text>
+<text x="665" y="173" class="t t-b" text-anchor="middle">18</text>
+<text x="880" y="106" class="t t-b" text-anchor="end" style="font-size:20px">734 USD/día</text>
+<text x="880" y="128" class="t t-s t-m" text-anchor="end">+60 sobre el óptimo</text>
+<text x="880" y="146" class="t t-xs t-m" text-anchor="end">10 casillas ocupadas</text>
+<text x="20" y="220" class="t t-b" text-anchor="start">Costo mínimo</text>
+<text x="130" y="220" class="t t-s t-m" text-anchor="start">la casilla más barata que quede, una tras otra</text>
+<text x="128" y="236" class="t t-xs t-m" text-anchor="middle">Centro</text>
+<text x="204" y="236" class="t t-xs t-m" text-anchor="middle">Puerto</text>
+<text x="280" y="236" class="t t-xs t-m" text-anchor="middle">Mirador</text>
+<text x="356" y="236" class="t t-xs t-m" text-anchor="middle">La Vega</text>
+<text x="432" y="236" class="t t-xs t-m" text-anchor="middle">El Prado</text>
+<text x="508" y="236" class="t t-xs t-m" text-anchor="middle">S. Rafael</text>
+<text x="584" y="236" class="t t-xs t-m" text-anchor="middle">L. Cedros</text>
+<text x="660" y="236" class="t t-xs t-m" text-anchor="middle">Bellavista</text>
+<text x="20" y="262" class="t t-s t-b" text-anchor="start">Puerto</text>
+<rect x="91" y="243" width="74" height="28" rx="4" class="c-tra"/>
+<text x="96" y="253" class="t t-xs t-m" text-anchor="start">6</text>
+<text x="133" y="263" class="t t-b" text-anchor="middle">30</text>
+<rect x="167" y="243" width="74" height="28" rx="4" class="c-tra"/>
+<text x="172" y="253" class="t t-xs t-m" text-anchor="start">1</text>
+<text x="209" y="263" class="t t-b" text-anchor="middle">14</text>
+<rect x="243" y="243" width="74" height="28" rx="4" class="c-tra"/>
+<text x="248" y="253" class="t t-xs t-m" text-anchor="start">8</text>
+<text x="285" y="263" class="t t-b" text-anchor="middle">6</text>
+<rect x="319" y="243" width="74" height="28" rx="4" class="caja"/>
+<rect x="395" y="243" width="74" height="28" rx="4" class="caja"/>
+<rect x="471" y="243" width="74" height="28" rx="4" class="caja"/>
+<rect x="547" y="243" width="74" height="28" rx="4" class="c-tra"/>
+<text x="552" y="253" class="t t-xs t-m" text-anchor="start">10</text>
+<text x="589" y="263" class="t t-b" text-anchor="middle">10</text>
+<rect x="623" y="243" width="74" height="28" rx="4" class="caja"/>
+<text x="20" y="292" class="t t-s t-b" text-anchor="start">La Vega</text>
+<rect x="91" y="273" width="74" height="28" rx="4" class="caja"/>
+<rect x="167" y="273" width="74" height="28" rx="4" class="caja"/>
+<rect x="243" y="273" width="74" height="28" rx="4" class="c-tra"/>
+<text x="248" y="283" class="t t-xs t-m" text-anchor="start">7</text>
+<text x="285" y="293" class="t t-b" text-anchor="middle">15</text>
+<rect x="319" y="273" width="74" height="28" rx="4" class="c-tra"/>
+<text x="324" y="283" class="t t-xs t-m" text-anchor="start">2</text>
+<text x="361" y="293" class="t t-b" text-anchor="middle">14</text>
+<rect x="395" y="273" width="74" height="28" rx="4" class="c-tra"/>
+<text x="400" y="283" class="t t-xs t-m" text-anchor="start">4</text>
+<text x="437" y="293" class="t t-b" text-anchor="middle">21</text>
+<rect x="471" y="273" width="74" height="28" rx="4" class="caja"/>
+<rect x="547" y="273" width="74" height="28" rx="4" class="caja"/>
+<rect x="623" y="273" width="74" height="28" rx="4" class="caja"/>
+<text x="20" y="322" class="t t-s t-b" text-anchor="start">Bellavista</text>
+<rect x="91" y="303" width="74" height="28" rx="4" class="caja"/>
+<rect x="167" y="303" width="74" height="28" rx="4" class="caja"/>
+<rect x="243" y="303" width="74" height="28" rx="4" class="caja"/>
+<rect x="319" y="303" width="74" height="28" rx="4" class="caja"/>
+<rect x="395" y="303" width="74" height="28" rx="4" class="caja"/>
+<rect x="471" y="303" width="74" height="28" rx="4" class="c-tra"/>
+<text x="476" y="313" class="t t-xs t-m" text-anchor="start">5</text>
+<text x="513" y="323" class="t t-b" text-anchor="middle">14</text>
+<rect x="547" y="303" width="74" height="28" rx="4" class="c-tra"/>
+<text x="552" y="313" class="t t-xs t-m" text-anchor="start">9</text>
+<text x="589" y="323" class="t t-b" text-anchor="middle">8</text>
+<rect x="623" y="303" width="74" height="28" rx="4" class="c-tra"/>
+<text x="628" y="313" class="t t-xs t-m" text-anchor="start">3</text>
+<text x="665" y="323" class="t t-b" text-anchor="middle">18</text>
+<text x="880" y="256" class="t t-b" text-anchor="end" style="font-size:20px">774 USD/día</text>
+<text x="880" y="278" class="t t-s t-m" text-anchor="end">+100 sobre el óptimo</text>
+<text x="880" y="296" class="t t-xs t-m" text-anchor="end">10 casillas ocupadas</text>
+<text x="20" y="370" class="t t-b" text-anchor="start">Vogel</text>
+<text x="74" y="370" class="t t-s t-m" text-anchor="start">primero la fila o columna donde más se pierde por no usar su casilla más barata</text>
+<text x="128" y="386" class="t t-xs t-m" text-anchor="middle">Centro</text>
+<text x="204" y="386" class="t t-xs t-m" text-anchor="middle">Puerto</text>
+<text x="280" y="386" class="t t-xs t-m" text-anchor="middle">Mirador</text>
+<text x="356" y="386" class="t t-xs t-m" text-anchor="middle">La Vega</text>
+<text x="432" y="386" class="t t-xs t-m" text-anchor="middle">El Prado</text>
+<text x="508" y="386" class="t t-xs t-m" text-anchor="middle">S. Rafael</text>
+<text x="584" y="386" class="t t-xs t-m" text-anchor="middle">L. Cedros</text>
+<text x="660" y="386" class="t t-xs t-m" text-anchor="middle">Bellavista</text>
+<text x="20" y="412" class="t t-s t-b" text-anchor="start">Puerto</text>
+<rect x="91" y="393" width="74" height="28" rx="4" class="c-enl"/>
+<text x="96" y="403" class="t t-xs t-m" text-anchor="start">8</text>
+<text x="133" y="413" class="t t-b" text-anchor="middle">30</text>
+<rect x="167" y="393" width="74" height="28" rx="4" class="c-enl"/>
+<text x="172" y="403" class="t t-xs t-m" text-anchor="start">1</text>
+<text x="209" y="413" class="t t-b" text-anchor="middle">14</text>
+<rect x="243" y="393" width="74" height="28" rx="4" class="c-enl"/>
+<text x="248" y="403" class="t t-xs t-m" text-anchor="start">9</text>
+<text x="285" y="413" class="t t-b" text-anchor="middle">16</text>
+<rect x="319" y="393" width="74" height="28" rx="4" class="caja"/>
+<rect x="395" y="393" width="74" height="28" rx="4" class="caja"/>
+<rect x="471" y="393" width="74" height="28" rx="4" class="caja"/>
+<rect x="547" y="393" width="74" height="28" rx="4" class="caja"/>
+<rect x="623" y="393" width="74" height="28" rx="4" class="caja"/>
+<text x="20" y="442" class="t t-s t-b" text-anchor="start">La Vega</text>
+<rect x="91" y="423" width="74" height="28" rx="4" class="caja"/>
+<rect x="167" y="423" width="74" height="28" rx="4" class="caja"/>
+<rect x="243" y="423" width="74" height="28" rx="4" class="c-enl"/>
+<text x="248" y="433" class="t t-xs t-m" text-anchor="start">10</text>
+<text x="285" y="443" class="t t-b" text-anchor="middle">5</text>
+<rect x="319" y="423" width="74" height="28" rx="4" class="c-enl"/>
+<text x="324" y="433" class="t t-xs t-m" text-anchor="start">2</text>
+<text x="361" y="443" class="t t-b" text-anchor="middle">14</text>
+<rect x="395" y="423" width="74" height="28" rx="4" class="c-enl"/>
+<text x="400" y="433" class="t t-xs t-m" text-anchor="start">3</text>
+<text x="437" y="443" class="t t-b" text-anchor="middle">21</text>
+<rect x="471" y="423" width="74" height="28" rx="4" class="caja"/>
+<rect x="547" y="423" width="74" height="28" rx="4" class="c-enl"/>
+<text x="552" y="433" class="t t-xs t-m" text-anchor="start">7</text>
+<text x="589" y="443" class="t t-b" text-anchor="middle">10</text>
+<rect x="623" y="423" width="74" height="28" rx="4" class="caja"/>
+<text x="20" y="472" class="t t-s t-b" text-anchor="start">Bellavista</text>
+<rect x="91" y="453" width="74" height="28" rx="4" class="caja"/>
+<rect x="167" y="453" width="74" height="28" rx="4" class="caja"/>
+<rect x="243" y="453" width="74" height="28" rx="4" class="caja"/>
+<rect x="319" y="453" width="74" height="28" rx="4" class="caja"/>
+<rect x="395" y="453" width="74" height="28" rx="4" class="caja"/>
+<rect x="471" y="453" width="74" height="28" rx="4" class="c-enl"/>
+<text x="476" y="463" class="t t-xs t-m" text-anchor="start">5</text>
+<text x="513" y="473" class="t t-b" text-anchor="middle">14</text>
+<rect x="547" y="453" width="74" height="28" rx="4" class="c-enl"/>
+<text x="552" y="463" class="t t-xs t-m" text-anchor="start">6</text>
+<text x="589" y="473" class="t t-b" text-anchor="middle">8</text>
+<rect x="623" y="453" width="74" height="28" rx="4" class="c-enl"/>
+<text x="628" y="463" class="t t-xs t-m" text-anchor="start">4</text>
+<text x="665" y="473" class="t t-b" text-anchor="middle">18</text>
+<text x="880" y="406" class="t t-b" text-anchor="end" style="font-size:20px">674 USD/día</text>
+<text x="880" y="428" class="t t-s t-m" text-anchor="end">es el óptimo</text>
+<text x="880" y="446" class="t t-xs t-m" text-anchor="end">10 casillas ocupadas</text>
+</svg></div><figcaption><b>Tres formas de empezar.</b> Cada tabla es una solución inicial. El número pequeño en cada casilla es el orden en que se llenó, y el grande, los palés. La esquina noroeste (naranja) cuesta 734 USD por día; el costo mínimo (violeta), 774; Vogel (verde), 674, el óptimo de este problema. Los tres usan 10 casillas.</figcaption></figure><div class="prose"><p>Que Vogel dé el óptimo aquí no es una garantía: suele quedar cerca, pero no siempre acierta. Es un punto de partida, no una respuesta. El simulador mueve ofertas, demandas y costos para ver cuánto se equivoca cada receta.</p></div><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Transporte en la red de la distribuidora: mueve ofertas, demandas y costos y mira las rutas y el costo total</h3></div><p class="hint">Con los datos del curso, elige «Esquina noroeste» (734 USD por día), «Costo mínimo» (774), «Vogel» (674) y «Óptimo» (674). Sube la oferta de Puerto a 70: sobran 10 palés y el modelo los deja sin enviar. Baja a 20: faltan 40 y aparecen barrios sin atender. Prohíbe Puerto → Centro y mira cuánto sube el óptimo y que la esquina noroeste ni se entera. Sube la tarifa a 3 USD por palé y km y comprueba que el plan óptimo no cambia, solo su costo.</p><style>
+[id="07-lab-1"] .l71-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="07-lab-1"] .l71-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="07-lab-1"] .l71-svg .m{fill:var(--muted)}
+[id="07-lab-1"] .l71-svg .w{fill:var(--warm)}
+</style>
+<div class="opciones">
+  <label>Cómo se arma el plan
+    <select id="l71-met">
+      <option value="nw">Esquina noroeste (sin mirar costos)</option>
+      <option value="cm">Costo mínimo (la casilla más barata)</option>
+      <option value="vg">Vogel (penalizaciones)</option>
+      <option value="op" selected>Óptimo (método de transporte)</option>
+    </select>
+  </label>
+  <label>Prohibir una ruta
+    <select id="l71-ban"><option value="-1" selected>Ninguna</option></select>
+  </label>
+  <label>Cambiar la demanda de
+    <select id="l71-bar"></select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="l71-o0">Oferta de Puerto (palés/día)</label><output id="l71-o0-o"></output><input type="range" id="l71-o0" min="0" max="100" step="1" value="60"></div>
+  <div class="ctl"><label for="l71-o1">Oferta de La Vega</label><output id="l71-o1-o"></output><input type="range" id="l71-o1" min="0" max="100" step="1" value="50"></div>
+  <div class="ctl"><label for="l71-o2">Oferta de Bellavista</label><output id="l71-o2-o"></output><input type="range" id="l71-o2" min="0" max="100" step="1" value="40"></div>
+  <div class="ctl"><label for="l71-dm" id="l71-dm-l">Demanda de Centro</label><output id="l71-dm-o"></output><input type="range" id="l71-dm" min="0" max="50" step="1" value="30"></div>
+  <div class="ctl"><label for="l71-tf">Tarifa (USD por palé y km)</label><output id="l71-tf-o"></output><input type="range" id="l71-tf" min="1" max="4" step="0.5" value="2"></div>
+</div>
+<div class="btns"><button type="button" id="l71-reset">Volver a los datos del curso</button></div>
+<svg class="l71-svg" id="l71-svg" viewBox="0 0 700 420" role="img" aria-label="Red de transporte con los tres almacenes a la izquierda y los ocho barrios a la derecha; el grosor de cada línea es proporcional a los palés que el plan envía por esa ruta y el número sobre la línea indica cuántos son"></svg>
+<div class="readout texto" id="l71-out" aria-live="polite"></div>
+<p class="hint">Con los datos del curso: esquina noroeste 734, costo mínimo 774, Vogel 674 y el óptimo 674 USD por día. Las líneas finas son las rutas posibles; las gruesas, las que usa el plan. Un plan básico usa a lo sumo m + n − 1 = 10 rutas. Si la oferta total no es igual a la demanda, el modelo agrega un destino o un origen ficticio de costo 0: lo que queda «sin enviar» o «sin atender» se muestra en el nodo.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Resuelve el transporte de la distribuidora con PuLP y el solucionador HiGHS</h3></div><p>Vas a crear una carpeta con un entorno virtual de Python, instalar las bibliotecas del curso y resolver el problema de la tabla. Solo calcula y escribe en pantalla.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m pip install pulp highspy scipy networkx numpy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd operaciones</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m pip install pulp highspy scipy networkx numpy</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda este programa como <code>transporte.py</code> dentro de la carpeta. Con PuLP 4 las variables se crean con <code>add_variable</code> y el solucionador por omisión es HiGHS:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import pulp</span>
+<span class="ln"></span>
+<span class="ln">oferta = {"Puerto": 60, "La Vega": 50, "Bellavista": 40}</span>
+<span class="ln">barrios = ["Centro", "Puerto", "Mirador", "La Vega", "El Prado", "San Rafael", "Los Cedros", "Bellavista"]</span>
+<span class="ln">demanda = dict(zip(barrios, [30, 14, 21, 14, 21, 14, 18, 18]))</span>
+<span class="ln">km = {"Puerto": [3, 0, 4, 7, 8, 8, 11, 6],</span>
+<span class="ln">      "La Vega": [4, 7, 3, 0, 2, 4, 5, 6],</span>
+<span class="ln">      "Bellavista": [9, 6, 9, 6, 8, 2, 6, 0]}</span>
+<span class="ln">costo = {(a, b): 2 * km[a][j] for a in oferta for j, b in enumerate(barrios)}</span>
+<span class="ln"></span>
+<span class="ln">prob = pulp.LpProblem("transporte", pulp.LpMinimize)</span>
+<span class="ln">x = {(a, b): prob.add_variable(f"x{i}_{j}", lowBound=0)</span>
+<span class="ln">     for i, a in enumerate(oferta) for j, b in enumerate(barrios)}</span>
+<span class="ln">prob += pulp.lpSum(costo[k] * x[k] for k in costo)</span>
+<span class="ln">for i, (a, cap) in enumerate(oferta.items()):</span>
+<span class="ln">    prob += pulp.lpSum(x[a, b] for b in barrios) &lt;= cap, f"oferta{i}"</span>
+<span class="ln">for j, (b, dem) in enumerate(demanda.items()):</span>
+<span class="ln">    prob += pulp.lpSum(x[a, b] for a in oferta) == dem, f"demanda{j}"</span>
+<span class="ln"></span>
+<span class="ln">res = prob.solve(pulp.HiGHS(msg=False))</span>
+<span class="ln">print("estado:", res.status.name, "| costo óptimo:", pulp.value(prob.objective), "USD/día")</span>
+<span class="ln">for (a, b), v in x.items():</span>
+<span class="ln">    if v.value() &gt; 1e-9:</span>
+<span class="ln">        print(f"  {a:10s} -&gt; {b:10s} {v.value():5.1f} palés  (costo {costo[a, b]})")</span>
+<span class="ln">print("¿todas las cantidades son enteras?", all(abs(v.value() - round(v.value())) &lt; 1e-9 for v in x.values()))</span>
+<span class="ln"></span>
+<span class="ln"># esquina noroeste: recorre la tabla sin mirar costos</span>
+<span class="ln">quedan, faltan = dict(oferta), dict(demanda)</span>
+<span class="ln">filas, cols = list(oferta), barrios</span>
+<span class="ln">i = j = 0</span>
+<span class="ln">total = 0</span>
+<span class="ln">while i &lt; len(filas) and j &lt; len(cols):</span>
+<span class="ln">    q = min(quedan[filas[i]], faltan[cols[j]])</span>
+<span class="ln">    total += q * costo[filas[i], cols[j]]</span>
+<span class="ln">    quedan[filas[i]] -= q</span>
+<span class="ln">    faltan[cols[j]] -= q</span>
+<span class="ln">    if quedan[filas[i]] == 0:</span>
+<span class="ln">        i += 1</span>
+<span class="ln">    else:</span>
+<span class="ln">        j += 1</span>
+<span class="ln">print("esquina noroeste:", total, "USD/día")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 41 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python transporte.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara las diez líneas del plan con la figura 1 de la sección 1.</span></li><li><span>Cambia <code>lowBound=0</code> por <code>lowBound=0, cat="Integer"</code> en <code>add_variable</code>: pide enteros de forma explícita y mira si el resultado cambia.</span></li><li><span>Sube la oferta de Puerto a 70 y mira qué pasa con la restricción de demanda; después sube la demanda de Centro a 45 y mira el estado que devuelve el solucionador.</span></li></ol><p><b>Qué observar:</b> que el óptimo es 674 y la esquina noroeste da 734; que el plan tiene diez rutas, el máximo de un plan básico; y que todas las cantidades salen enteras sin pedirlo, la propiedad de la última sección. Con la oferta de 70 hay solución (las ofertas son restricciones de <span class="math">\le</span>); con la demanda de 45 la oferta no alcanza y el estado es <code>Infeasible</code>.</p></div></section>
+<section><h2>El método de transporte como símplex especializado</h2><div class="prose"><p>El <a href="03-metodo-simplex.html">símplex</a> salta de vértice en vértice, y cada vértice corresponde a una <b>base</b>: las variables que pueden ser positivas, con el resto en cero. En el transporte cada columna de la matriz tiene exactamente dos unos, y eso da a las bases una forma visual.</p><p>La base de un problema de transporte tiene <span class="math">m + n - 1</span> variables, una menos que restricciones porque una de ellas sobra, y las casillas básicas, vistas como arcos entre almacenes y barrios, forman siempre un <b>árbol</b> (<i>spanning tree</i>): conectan los <span class="math">m + n</span> nodos sin cerrar ningún circuito. Cada casilla básica se calcula sumando y restando, así que con ofertas y demandas enteras las cantidades también lo son.</p><p>Las variables duales del <a href="04-dualidad-y-sensibilidad.html">capítulo 4</a> toman aquí un papel simple. El dual del transporte tiene una variable <span class="math">u_i</span> por cada almacén y una <span class="math">v_j</span> por cada barrio, con la restricción <span class="math">u_i + v_j \le c_{ij}</span> en cada ruta. Para una base, se fijan las variables duales con <span class="math">u_i + v_j = c_{ij}</span> en las diez casillas básicas (diez ecuaciones, once incógnitas: se fija <span class="math">u_{\text{Puerto}} = 0</span> y el resto se despeja de casilla en casilla). Este cálculo es el <b>método de los multiplicadores</b> <span class="math">u</span>-<span class="math">v</span> (MODI, <i>modified distribution method</i>). Para cada casilla no básica se define su <b>costo reducido</b> (<i>reduced cost</i>):</p><div class="math-display">\bar{c}_{ij} = c_{ij} - u_i - v_j.</div><p>Es lo que costaría, por palé, abrir esa ruta, frente a lo que ya se paga por el sistema de precios de la base. Si todos los <span class="math">\bar{c}_{ij}</span> son no negativos, la base es óptima: es la prueba de optimalidad del símplex de siempre. Si alguno es negativo, esa ruta conviene, y el método de transporte la hace entrar:</p><ol class="steps"><li><span>Se agrega la casilla que entra (la de costo reducido más negativo) a las básicas. Aparece un único <b>ciclo</b> (<i>cycle</i>) que usa esa casilla y casillas básicas, alternando horizontal y vertical.</span></li><li><span>En el ciclo se marcan signos alternados, <span class="math">+</span> en la casilla que entra, <span class="math">-</span> en la siguiente, <span class="math">+</span> en la otra: mandar más por la nueva ruta obliga a mandar menos por una y más por otra para que las filas y las columnas sigan cuadrando.</span></li><li><span>Se mueve <span class="math">\theta</span> palés, el menor valor de las casillas con <span class="math">-</span>. La casilla que llega a cero sale de la base.</span></li></ol><p>Es el pivoteo del símplex, solo que sin tabla: sale el cociente mínimo y entra la variable con mejor costo reducido. Aplicado al plan de la esquina noroeste, 734 USD por día:</p><ul><li>Con <span class="math">u = (0, -2, -6)</span> para Puerto, La Vega y Bellavista y <span class="math">v = (6, 0, 8, 2, 6, 10, 18, 6)</span> para los ocho barrios en orden, el único costo reducido negativo es el de La Vega a Los Cedros: <span class="math">10 - (-2) - 18 = -6</span>.</li><li>El ciclo es La Vega–Los Cedros <span class="math">(+)</span>, Bellavista–Los Cedros <span class="math">(-)</span>, Bellavista–San Rafael <span class="math">(+)</span> y La Vega–San Rafael <span class="math">(-)</span>. Las casillas con <span class="math">-</span> llevan 18 y 10: <span class="math">\theta = 10</span>, y sale La Vega–San Rafael.</li><li>Cada palé que se mueve ahorra 6 USD: <span class="math">734 - 10 \cdot 6 = 674</span>. Con el plan nuevo (<span class="math">u = (0, -2, 0)</span>, <span class="math">v = (6, 0, 8, 2, 6, 4, 12, 0)</span>) ningún costo reducido es negativo, y el menor es 4. Se acabó: 674 es el óptimo, <b>y es el único</b>, porque ninguna casilla fuera de la base tiene costo reducido cero.</li></ul></div><figure class="fig fig-esquema" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:780px" role="img" aria-label="Una iteración del método de transporte sobre el plan de la esquina noroeste, de 734 USD por día. Con los multiplicadores u de los almacenes (Puerto 0, La Vega menos 2, Bellavista menos 6) y v de los barrios, el costo reducido de la casilla La Vega a Los Cedros es menos 6. El ciclo de mejora entra en La Vega a Los Cedros, resta en Bellavista a Los Cedros, suma en Bellavista a San Rafael y resta en La Vega a San Rafael, con 10 palés. El plan resultante cuesta 674 USD por día y ya no tiene costos reducidos negativos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p73-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p73-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p73-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p73-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p73-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p73-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p73-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UN PIVOTE DEL MÉTODO DE TRANSPORTE: DE 734 A 674 USD POR DÍA</text>
+<text x="20" y="48" class="t t-b" text-anchor="start">Plan inicial (esquina noroeste)</text>
+<text x="161" y="62" class="t t-xs t-m" text-anchor="middle">Centro</text>
+<text x="243" y="62" class="t t-xs t-m" text-anchor="middle">Puerto</text>
+<text x="325" y="62" class="t t-xs t-m" text-anchor="middle">Mirador</text>
+<text x="407" y="62" class="t t-xs t-m" text-anchor="middle">La Vega</text>
+<text x="489" y="62" class="t t-xs t-m" text-anchor="middle">El Prado</text>
+<text x="571" y="62" class="t t-xs t-m" text-anchor="middle">San Rafael</text>
+<text x="653" y="62" class="t t-xs t-m" text-anchor="middle">Los Cedros</text>
+<text x="735" y="62" class="t t-xs t-m" text-anchor="middle">Bellavista</text>
+<text x="112" y="86" class="t t-s t-m" text-anchor="end">v →</text>
+<text x="161" y="82" class="t t-s k-red" text-anchor="middle">v = 6</text>
+<text x="243" y="82" class="t t-s k-red" text-anchor="middle">v = 0</text>
+<text x="325" y="82" class="t t-s k-red" text-anchor="middle">v = 8</text>
+<text x="407" y="82" class="t t-s k-red" text-anchor="middle">v = 2</text>
+<text x="489" y="82" class="t t-s k-red" text-anchor="middle">v = 6</text>
+<text x="571" y="82" class="t t-s k-red" text-anchor="middle">v = 10</text>
+<text x="653" y="82" class="t t-s k-red" text-anchor="middle">v = 18</text>
+<text x="735" y="82" class="t t-s k-red" text-anchor="middle">v = 6</text>
+<text x="20" y="116" class="t t-s t-b" text-anchor="start">Puerto</text>
+<text x="20" y="132" class="t t-s k-red" text-anchor="start">u = 0</text>
+<rect x="122" y="96" width="78" height="42" rx="5" class="c-fis"/>
+<text x="128" y="109" class="t t-xs t-m" text-anchor="start">6</text>
+<text x="165" y="130" class="t t-b" text-anchor="middle" style="font-size:17px">30</text>
+<rect x="204" y="96" width="78" height="42" rx="5" class="c-fis"/>
+<text x="210" y="109" class="t t-xs t-m" text-anchor="start">0</text>
+<text x="247" y="130" class="t t-b" text-anchor="middle" style="font-size:17px">14</text>
+<rect x="286" y="96" width="78" height="42" rx="5" class="c-fis"/>
+<text x="292" y="109" class="t t-xs t-m" text-anchor="start">8</text>
+<text x="329" y="130" class="t t-b" text-anchor="middle" style="font-size:17px">16</text>
+<rect x="368" y="96" width="78" height="42" rx="5" class="caja"/>
+<text x="374" y="109" class="t t-xs t-m" text-anchor="start">14</text>
+<rect x="450" y="96" width="78" height="42" rx="5" class="caja"/>
+<text x="456" y="109" class="t t-xs t-m" text-anchor="start">16</text>
+<rect x="532" y="96" width="78" height="42" rx="5" class="caja"/>
+<text x="538" y="109" class="t t-xs t-m" text-anchor="start">16</text>
+<rect x="614" y="96" width="78" height="42" rx="5" class="caja"/>
+<text x="620" y="109" class="t t-xs t-m" text-anchor="start">22</text>
+<rect x="696" y="96" width="78" height="42" rx="5" class="caja"/>
+<text x="702" y="109" class="t t-xs t-m" text-anchor="start">12</text>
+<text x="20" y="162" class="t t-s t-b" text-anchor="start">La Vega</text>
+<text x="20" y="178" class="t t-s k-red" text-anchor="start">u = -2</text>
+<rect x="122" y="142" width="78" height="42" rx="5" class="caja"/>
+<text x="128" y="155" class="t t-xs t-m" text-anchor="start">8</text>
+<rect x="204" y="142" width="78" height="42" rx="5" class="caja"/>
+<text x="210" y="155" class="t t-xs t-m" text-anchor="start">14</text>
+<rect x="286" y="142" width="78" height="42" rx="5" class="c-fis"/>
+<text x="292" y="155" class="t t-xs t-m" text-anchor="start">6</text>
+<text x="329" y="176" class="t t-b" text-anchor="middle" style="font-size:17px">5</text>
+<rect x="368" y="142" width="78" height="42" rx="5" class="c-fis"/>
+<text x="374" y="155" class="t t-xs t-m" text-anchor="start">0</text>
+<text x="411" y="176" class="t t-b" text-anchor="middle" style="font-size:17px">14</text>
+<rect x="450" y="142" width="78" height="42" rx="5" class="c-fis"/>
+<text x="456" y="155" class="t t-xs t-m" text-anchor="start">4</text>
+<text x="493" y="176" class="t t-b" text-anchor="middle" style="font-size:17px">21</text>
+<rect x="532" y="142" width="78" height="42" rx="5" class="c-fis"/>
+<text x="538" y="155" class="t t-xs t-m" text-anchor="start">8</text>
+<text x="575" y="176" class="t t-b" text-anchor="middle" style="font-size:17px">10</text>
+<rect x="614" y="142" width="78" height="42" rx="5" class="c-apl"/>
+<text x="620" y="155" class="t t-xs t-m" text-anchor="start">10</text>
+<text x="620" y="178" class="t t-b k-apl" text-anchor="start">c̄ = -6</text>
+<rect x="696" y="142" width="78" height="42" rx="5" class="caja"/>
+<text x="702" y="155" class="t t-xs t-m" text-anchor="start">12</text>
+<text x="20" y="208" class="t t-s t-b" text-anchor="start">Bellavista</text>
+<text x="20" y="224" class="t t-s k-red" text-anchor="start">u = -6</text>
+<rect x="122" y="188" width="78" height="42" rx="5" class="caja"/>
+<text x="128" y="201" class="t t-xs t-m" text-anchor="start">18</text>
+<rect x="204" y="188" width="78" height="42" rx="5" class="caja"/>
+<text x="210" y="201" class="t t-xs t-m" text-anchor="start">12</text>
+<rect x="286" y="188" width="78" height="42" rx="5" class="caja"/>
+<text x="292" y="201" class="t t-xs t-m" text-anchor="start">18</text>
+<rect x="368" y="188" width="78" height="42" rx="5" class="caja"/>
+<text x="374" y="201" class="t t-xs t-m" text-anchor="start">12</text>
+<rect x="450" y="188" width="78" height="42" rx="5" class="caja"/>
+<text x="456" y="201" class="t t-xs t-m" text-anchor="start">16</text>
+<rect x="532" y="188" width="78" height="42" rx="5" class="c-fis"/>
+<text x="538" y="201" class="t t-xs t-m" text-anchor="start">4</text>
+<text x="575" y="222" class="t t-b" text-anchor="middle" style="font-size:17px">4</text>
+<rect x="614" y="188" width="78" height="42" rx="5" class="c-fis"/>
+<text x="620" y="201" class="t t-xs t-m" text-anchor="start">12</text>
+<text x="657" y="222" class="t t-b" text-anchor="middle" style="font-size:17px">18</text>
+<rect x="696" y="188" width="78" height="42" rx="5" class="c-fis"/>
+<text x="702" y="201" class="t t-xs t-m" text-anchor="start">0</text>
+<text x="739" y="222" class="t t-b" text-anchor="middle" style="font-size:17px">18</text>
+<rect x="528" y="138" width="168" height="96" rx="9" class="ln s-apl ln-d" style="stroke-width:2.4"/>
+<text x="684" y="156" class="t t-s t-b k-apl" text-anchor="end">+10</text>
+<text x="684" y="202" class="t t-s t-b k-apl" text-anchor="end">−10</text>
+<text x="602" y="202" class="t t-s t-b k-apl" text-anchor="end">+10</text>
+<text x="602" y="156" class="t t-s t-b k-apl" text-anchor="end">−10</text>
+<text x="20" y="256" class="t t-s t-m" text-anchor="start">Costo reducido de la casilla que entra: c − u − v = 10 − (−2) − 18 = −6. Cada palé del ciclo ahorra 6 USD; caben 10.</text>
+<text x="20" y="316" class="t t-b" text-anchor="start">Plan después del pivote: 674 USD por día, todos los costos reducidos son no negativos</text>
+<text x="161" y="334" class="t t-xs t-m" text-anchor="middle">Centro</text>
+<text x="243" y="334" class="t t-xs t-m" text-anchor="middle">Puerto</text>
+<text x="325" y="334" class="t t-xs t-m" text-anchor="middle">Mirador</text>
+<text x="407" y="334" class="t t-xs t-m" text-anchor="middle">La Vega</text>
+<text x="489" y="334" class="t t-xs t-m" text-anchor="middle">El Prado</text>
+<text x="571" y="334" class="t t-xs t-m" text-anchor="middle">San Rafael</text>
+<text x="653" y="334" class="t t-xs t-m" text-anchor="middle">Los Cedros</text>
+<text x="735" y="334" class="t t-xs t-m" text-anchor="middle">Bellavista</text>
+<text x="20" y="364" class="t t-s t-b" text-anchor="start">Puerto</text>
+<rect x="122" y="344" width="78" height="30" rx="5" class="c-fis"/>
+<text x="161" y="365" class="t t-b" text-anchor="middle">30</text>
+<rect x="204" y="344" width="78" height="30" rx="5" class="c-fis"/>
+<text x="243" y="365" class="t t-b" text-anchor="middle">14</text>
+<rect x="286" y="344" width="78" height="30" rx="5" class="c-fis"/>
+<text x="325" y="365" class="t t-b" text-anchor="middle">16</text>
+<rect x="368" y="344" width="78" height="30" rx="5" class="caja"/>
+<rect x="450" y="344" width="78" height="30" rx="5" class="caja"/>
+<rect x="532" y="344" width="78" height="30" rx="5" class="caja"/>
+<rect x="614" y="344" width="78" height="30" rx="5" class="caja"/>
+<rect x="696" y="344" width="78" height="30" rx="5" class="caja"/>
+<text x="20" y="398" class="t t-s t-b" text-anchor="start">La Vega</text>
+<rect x="122" y="378" width="78" height="30" rx="5" class="caja"/>
+<rect x="204" y="378" width="78" height="30" rx="5" class="caja"/>
+<rect x="286" y="378" width="78" height="30" rx="5" class="c-fis"/>
+<text x="325" y="399" class="t t-b" text-anchor="middle">5</text>
+<rect x="368" y="378" width="78" height="30" rx="5" class="c-fis"/>
+<text x="407" y="399" class="t t-b" text-anchor="middle">14</text>
+<rect x="450" y="378" width="78" height="30" rx="5" class="c-fis"/>
+<text x="489" y="399" class="t t-b" text-anchor="middle">21</text>
+<rect x="532" y="378" width="78" height="30" rx="5" class="caja"/>
+<rect x="614" y="378" width="78" height="30" rx="5" class="c-enl"/>
+<text x="653" y="399" class="t t-b" text-anchor="middle">10</text>
+<rect x="696" y="378" width="78" height="30" rx="5" class="caja"/>
+<text x="20" y="432" class="t t-s t-b" text-anchor="start">Bellavista</text>
+<rect x="122" y="412" width="78" height="30" rx="5" class="caja"/>
+<rect x="204" y="412" width="78" height="30" rx="5" class="caja"/>
+<rect x="286" y="412" width="78" height="30" rx="5" class="caja"/>
+<rect x="368" y="412" width="78" height="30" rx="5" class="caja"/>
+<rect x="450" y="412" width="78" height="30" rx="5" class="caja"/>
+<rect x="532" y="412" width="78" height="30" rx="5" class="c-enl"/>
+<text x="571" y="433" class="t t-b" text-anchor="middle">14</text>
+<rect x="614" y="412" width="78" height="30" rx="5" class="c-enl"/>
+<text x="653" y="433" class="t t-b" text-anchor="middle">8</text>
+<rect x="696" y="412" width="78" height="30" rx="5" class="c-fis"/>
+<text x="735" y="433" class="t t-b" text-anchor="middle">18</text>
+<text x="20" y="466" class="t t-s t-m" text-anchor="start">Verde: casillas que cambiaron. La Vega deja de usar San Rafael (salió de la base) y entra Los Cedros.</text>
+</svg></div><figcaption><b>Un pivote del método de transporte.</b> Arriba, el plan de la esquina noroeste con sus multiplicadores <span class="math">u</span> y <span class="math">v</span>; la casilla La Vega–Los Cedros (rosa) tiene costo reducido <span class="math">-6</span>, y el cuadro punteado es su ciclo, con <span class="math">+10</span> y <span class="math">-10</span> en las cuatro esquinas. Abajo, el plan después de mover 10 palés: 674 USD por día, con las tres casillas que cambiaron en verde.</figcaption></figure><div class="prose"><p>Los multiplicadores se leen como precios. Como el objetivo del dual es <span class="math">\sum_i a_i u_i + \sum_j b_j v_j</span>, cambiar la demanda de un barrio en un palé, manteniendo las mismas rutas, cambia el costo en lo que vale su <span class="math">v_j</span>; pasar un palé de demanda de Centro (<span class="math">v = 6</span>) a Los Cedros (<span class="math">v = 12</span>) sube el plan 6 USD por día. Es la misma lectura de los precios sombra del capítulo 4, y vale mientras la base no cambie.</p><p>A veces dos sumas parciales coinciden y una casilla básica queda con cantidad cero: el plan es <b>degenerado</b> (<i>degenerate</i>, como en el <a href="03-metodo-simplex.html">capítulo 3</a>) y el método sigue igual. Esta versión del símplex solo suma y resta enteros: no hay inversas de matrices ni redondeos. Es el caso más simple del <b>símplex de redes</b> (<i>network simplex</i>), que el <a href="08-flujos-y-rutas.html">capítulo 8</a> extiende a redes con capacidades y que usa NetworkX en <code>network_simplex</code>.</p></div></section>
+<section><h2>Transbordo: pasar por centros intermedios</h2><div class="prose"><p>Hasta ahora cada palé viaja de un almacén a un barrio y el costo ya incluye el camino. Pero los palés pasan por barrios intermedios: de Puerto a Los Cedros no hay avenida, se va por Centro y El Prado. El <b>problema de transbordo</b> (<i>transshipment problem</i>) modela la red tal como es: los nodos son los ocho barrios, los arcos son las catorce avenidas (en los dos sentidos) y un palé puede pasar por cualquier nodo.</p><p>La formulación cambia poco. En cada nodo <span class="math">k</span> se define la oferta neta <span class="math">b_k</span>: lo que el nodo produce menos lo que consume (por ejemplo, Puerto ofrece 60 y su propio barrio pide 14, así que <span class="math">b_{\text{Puerto}} = +46</span>; Centro, que solo pide, tiene <span class="math">b = -30</span>). La variable <span class="math">x_{uv}</span> es lo que viaja por el arco <span class="math">(u, v)</span>, y la regla es la <b>conservación del flujo</b> (<i>flow conservation</i>):</p><div class="math-display">\sum_{v} x_{kv} - \sum_{u} x_{uk} = b_k \quad \text{para cada nodo } k, \qquad x \ge 0.</div><p>Los nodos de paso, sin oferta ni demanda, tienen <span class="math">b = 0</span>: lo que entra es lo que sale. Es el mismo programa del transporte, con una restricción por nodo.</p><p>Con costo de 2 USD por kilómetro en cada arco y sin límites de capacidad, el óptimo del transbordo es <b>674 USD por día</b>, igual que el del transporte. No es una coincidencia: la tabla de costos del transporte se calculó con las rutas más cortas, y cada palé de un problema de transbordo sin capacidades puede ir por su ruta más corta sin estorbar a los demás. Por eso, en este problema, el transbordo no ahorra nada. El plan pasa, eso sí, por nodos de paso: La Vega manda 31 palés a El Prado, de los cuales 10 siguen a Los Cedros.</p></div><figure class="fig fig-mapa" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 600" style="min-width:780px" role="img" aria-label="Transbordo en Ciudad Ejemplo: el mismo problema de transporte, pero con los barrios como nodos de paso. Las catorce avenidas son arcos de costo dos USD por kilómetro y sin límite de capacidad. El plan óptimo cuesta 674 USD por día, igual al del transporte: Puerto manda 30 palés a Centro y 16 a Mirador; La Vega manda 5 a Mirador y 31 a El Prado, de los cuales 10 siguen hasta Los Cedros; Bellavista manda 14 a San Rafael y 8 a Los Cedros." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p74-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p74-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p74-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p74-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p74-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p74-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p74-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">TRANSBORDO: LOS BARRIOS DE PASO TAMBIÉN SON NODOS (PALÉS POR DÍA, 674 USD)</text>
+<line x1="235.684" y1="278.792" x2="374.716" y2="201.208" class="ln ln-d" style="stroke-width:1.4;"/>
+<line x1="237.41" y1="297.302" x2="372.99" y2="342.698" class="ln ln-d" style="stroke-width:1.4;"/>
+<line x1="221.801" y1="312.148" x2="254.199" y2="427.852" class="ln ln-d" style="stroke-width:1.4;"/>
+<line x1="193.8" y1="130" x2="730.2" y2="130" class="ln ln-d" style="stroke-width:1.4;"/>
+<line x1="416.178" y1="341.517" x2="575.022" y2="278.483" class="ln ln-d" style="stroke-width:1.4;"/>
+<line x1="599.24" y1="292.824" x2="615.96" y2="427.176" class="ln ln-d" style="stroke-width:1.4;"/>
+<line x1="416.178" y1="198.483" x2="575.022" y2="261.517" class="ln ln-d" style="stroke-width:1.4;"/>
+<line x1="177.001" y1="152.148" x2="208.59" y2="264.963" class="ln s-red" style="stroke-width:3.5;" marker-end="url(#p74-red)"/>
+<line x1="193.017" y1="135.951" x2="369.685" y2="183.273" class="ln s-red" style="stroke-width:2.6;" marker-end="url(#p74-red)"/>
+<line x1="394.8" y1="327" x2="394.8" y2="216" class="ln s-red" style="stroke-width:2.6;" marker-end="url(#p74-red)"/>
+<line x1="376.347" y1="363.73" x2="281.259" y2="434.48" class="ln s-red" style="stroke-width:3.5;" marker-end="url(#p74-red)"/>
+<line x1="283.4" y1="450" x2="592.8" y2="450" class="ln s-red" style="stroke-width:2.6;" marker-end="url(#p74-red)"/>
+<line x1="736.043" y1="145.318" x2="615.794" y2="252.684" class="ln s-red" style="stroke-width:2.6;" marker-end="url(#p74-red)"/>
+<line x1="744.294" y1="151.206" x2="628.868" y2="426.028" class="ln s-red" style="stroke-width:2.6;" marker-end="url(#p74-red)"/>
+<circle cx="215.6" cy="290" r="21" class="caja" style="stroke-width:2"/>
+<text x="215.6" y="295" class="t t-b" text-anchor="middle">C</text>
+<circle cx="170.8" cy="130" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="170.8" y="135" class="t t-b" text-anchor="middle">P</text>
+<circle cx="394.8" cy="190" r="21" class="caja" style="stroke-width:2"/>
+<text x="394.8" y="195" class="t t-b" text-anchor="middle">M</text>
+<circle cx="394.8" cy="350" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="394.8" y="355" class="t t-b" text-anchor="middle">V</text>
+<circle cx="260.4" cy="450" r="21" class="caja" style="stroke-width:2"/>
+<text x="260.4" y="455" class="t t-b" text-anchor="middle">D</text>
+<circle cx="596.4" cy="270" r="21" class="caja" style="stroke-width:2"/>
+<text x="596.4" y="275" class="t t-b" text-anchor="middle">R</text>
+<circle cx="618.8" cy="450" r="21" class="caja" style="stroke-width:2"/>
+<text x="618.8" y="455" class="t t-b" text-anchor="middle">E</text>
+<circle cx="753.2" cy="130" r="21" class="c-enl" style="stroke-width:2"/>
+<text x="753.2" y="135" class="t t-b" text-anchor="middle">B</text>
+<rect x="181.8" y="200" width="22.8" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="193.2" y="212" class="t t-s t-b k-red" text-anchor="middle">30</text>
+<rect x="271.4" y="150" width="22.8" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="282.8" y="162" class="t t-s t-b k-red" text-anchor="middle">16</text>
+<rect x="386.6" y="260" width="16.4" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="394.8" y="272" class="t t-s t-b k-red" text-anchor="middle">5</text>
+<rect x="316.2" y="390" width="22.8" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="327.6" y="402" class="t t-s t-b k-red" text-anchor="middle">31</text>
+<rect x="428.2" y="440" width="22.8" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="439.6" y="452" class="t t-s t-b k-red" text-anchor="middle">10</text>
+<rect x="663.4" y="190" width="22.8" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="674.8" y="202" class="t t-s t-b k-red" text-anchor="middle">14</text>
+<rect x="677.8" y="280" width="16.4" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="686" y="292" class="t t-s t-b k-red" text-anchor="middle">8</text>
+<rect x="287.4" y="230" width="35.6" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="242" class="t t-xs t-m" text-anchor="middle">2 km</text>
+<rect x="287.4" y="310" width="35.6" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="305.2" y="322" class="t t-xs t-m" text-anchor="middle">4 km</text>
+<rect x="220.2" y="360" width="35.6" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="238" y="372" class="t t-xs t-m" text-anchor="middle">5 km</text>
+<rect x="444.2" y="120" width="35.6" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="462" y="132" class="t t-xs t-m" text-anchor="middle">6 km</text>
+<rect x="477.8" y="300" width="35.6" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="312" class="t t-xs t-m" text-anchor="middle">4 km</text>
+<rect x="589.8" y="350" width="35.6" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="607.6" y="362" class="t t-xs t-m" text-anchor="middle">5 km</text>
+<rect x="477.8" y="220" width="35.6" height="16" rx="4" class="caja" style="stroke-width:0.8"/>
+<text x="495.6" y="232" class="t t-xs t-m" text-anchor="middle">7 km</text>
+<text x="185.6" y="288" class="t t-s t-b" text-anchor="end">Centro</text>
+<text x="185.6" y="301" class="t t-xs t-m" text-anchor="end">pide 30</text>
+<text x="170.8" y="94" class="t t-s t-b" text-anchor="middle">Puerto</text>
+<text x="170.8" y="106" class="t t-xs t-m" text-anchor="middle">ofrece 60 · pide 14</text>
+<text x="394.8" y="154" class="t t-s t-b" text-anchor="middle">Mirador</text>
+<text x="394.8" y="166" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<text x="394.8" y="390" class="t t-s t-b" text-anchor="middle">La Vega</text>
+<text x="394.8" y="402" class="t t-xs t-m" text-anchor="middle">ofrece 50 · pide 14</text>
+<text x="260.4" y="490" class="t t-s t-b" text-anchor="middle">El Prado</text>
+<text x="260.4" y="502" class="t t-xs t-m" text-anchor="middle">pide 21</text>
+<text x="626.4" y="268" class="t t-s t-b" text-anchor="start">San Rafael</text>
+<text x="626.4" y="281" class="t t-xs t-m" text-anchor="start">pide 14</text>
+<text x="618.8" y="490" class="t t-s t-b" text-anchor="middle">Los Cedros</text>
+<text x="618.8" y="502" class="t t-xs t-m" text-anchor="middle">pide 18</text>
+<text x="753.2" y="94" class="t t-s t-b" text-anchor="middle">Bellavista</text>
+<text x="753.2" y="106" class="t t-xs t-m" text-anchor="middle">ofrece 40 · pide 18</text>
+<rect x="20" y="556" width="14" height="14" rx="3" class="c-enl"/>
+<text x="40" y="568" class="t t-s" text-anchor="start">almacén</text>
+<rect x="120" y="556" width="14" height="14" rx="3" class="caja"/>
+<text x="140" y="568" class="t t-s" text-anchor="start">barrio</text>
+<line x1="220" y1="563" x2="260" y2="563" class="ln s-red" style="stroke-width:3"/>
+<text x="268" y="568" class="t t-s" text-anchor="start">avenida con flujo (palés por día)</text>
+<line x1="500" y1="563" x2="540" y2="563" class="ln ln-d"/>
+<text x="548" y="568" class="t t-s" text-anchor="start">avenida sin uso (km)</text>
+<text x="20" y="592" class="t t-s t-m" text-anchor="start">En el transbordo el costo del arco es el de la avenida: no hace falta calcular antes la ruta más corta, el modelo la encuentra.</text>
+</svg></div><figcaption><b>Transbordo en Ciudad Ejemplo.</b> Los barrios son nodos y las avenidas, arcos; los números azules son los palés por día que el plan óptimo manda por cada una (674 USD por día). La Vega manda 31 a El Prado y 10 de ellos siguen a Los Cedros: El Prado es un nodo de paso. Las avenidas punteadas no se usan. Cada barrio indica lo que ofrece y lo que pide.</figcaption></figure><div class="prose"><p>El transbordo cobra valor cuando la red restringe: nodos de paso que no se pueden usar, costos que no son proporcionales a la distancia (tarifas, peajes) o, sobre todo, arcos con <b>capacidad</b>. Con las avenidas limitadas el costo sube a 722 USD por día y el modelo ya no es una tabla de costos, sino una red: el flujo de costo mínimo del <a href="08-flujos-y-rutas.html">capítulo 8</a>. Un truco clásico lo reduce al transporte: se da a cada nodo de paso una oferta y una demanda iguales a la oferta total (150 aquí).</p></div></section>
+<section><h2>El problema de asignación y el método húngaro (Kuhn, 1955)</h2><div class="analogia"><b>Imagínalo así</b><p>Cuatro choferes y cuatro rutas, cada chofer con las horas que tarda en cada una. La gerencia quiere una ruta distinta por chofer y la menor suma de horas. Probar todas las combinaciones son <span class="math">4! = 24</span>; con 20 choferes serían <span class="math">20! \approx 2{,}4 \cdot 10^{18}</span>. Hace falta un método que no pruebe.</p></div><div class="prose"><p>El <b>problema de asignación</b> (<i>assignment problem</i>) es el transporte más pequeño posible: <span class="math">n</span> orígenes y <span class="math">n</span> destinos, todas las ofertas y todas las demandas iguales a 1. El costo <span class="math">c_{ij}</span> es lo que cuesta que <span class="math">i</span> haga <span class="math">j</span> (aquí, horas), y la variable <span class="math">x_{ij}</span> vale 1 si <span class="math">i</span> hace <span class="math">j</span> y 0 si no:</p><div class="math-display">\min \sum_{i,j} c_{ij}\,x_{ij} \quad \text{s.a.} \quad \sum_{j} x_{ij} = 1\ \ \forall i,\quad \sum_{i} x_{ij} = 1\ \ \forall j,\quad x_{ij} \in \{0, 1\}.</div><p>Las horas de los cuatro choferes en las cuatro rutas son:</p><div class="tbl"><table><thead><tr><th></th><th>Ruta Norte</th><th>Ruta Sur</th><th>Ruta Este</th><th>Ruta Oeste</th></tr></thead><tbody><tr><td>Chofer 1</td><td>9</td><td>11</td><td>14</td><td>11</td></tr><tr><td>Chofer 2</td><td>6</td><td>15</td><td>13</td><td>13</td></tr><tr><td>Chofer 3</td><td>12</td><td>13</td><td>6</td><td>8</td></tr><tr><td>Chofer 4</td><td>11</td><td>9</td><td>10</td><td>12</td></tr></tbody></table></div><p>Se podría llamar a la <a href="05-programacion-entera.html">programación entera</a> con <span class="math">x_{ij} \in \{0,1\}</span>; no hace falta, porque basta <span class="math">x_{ij} \ge 0</span>, como se verá. Hay además un método propio, el <b>método húngaro</b> (<i>Hungarian method</i>), publicado por Harold Kuhn en 1955 y refinado por James Munkres en 1957. Se llama así porque Kuhn lo construyó sobre los trabajos de los húngaros Dénes Kőnig y Jenő Egerváry. Se apoya en dos observaciones.</p></div><div class="enunciado enunciado-teorema" id="c7-restar"><p class="enunciado-t"><b>Teorema 7.1</b> <span class="nombre">(restar una constante a una fila no cambia el óptimo)</span></p><p>Si a todos los costos de una fila, o de una columna, se les resta una misma constante <span class="math">k</span>, las asignaciones óptimas son las mismas, y el costo de cada asignación baja exactamente <span class="math">k</span>.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c7-restar">Teorema 7.1</a></summary><p>Toda asignación completa usa exactamente una casilla de cada fila y una de cada columna. Si se resta <span class="math">k</span> a la fila <span class="math">i</span>, el costo de cada asignación baja <span class="math">k</span>, porque contiene una sola casilla de esa fila. Todas bajan lo mismo, y el orden entre ellas no cambia. Con una columna, el argumento es igual. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>La segunda es que, si en una matriz con costos no negativos se puede elegir una casilla de cero por fila y por columna, esa asignación cuesta 0 en la matriz reducida y, como nada puede costar menos que 0, es óptima. El método busca producir esos ceros restando constantes. Los pasos, con el ejemplo:</p><ol class="steps"><li><span><b>Restar el mínimo de cada fila.</b> Los mínimos son 9, 6, 6 y 9: cada fila queda con un cero.</span></li><li><span><b>Restar el mínimo de cada columna.</b> Los mínimos de lo que quedó son 0, 0, 0 y 2: cada columna tiene un cero.</span></li><li><span><b>Cubrir todos los ceros con el menor número de líneas</b> (filas o columnas). Si hacen falta <span class="math">n</span> líneas, hay <span class="math">n</span> ceros en filas y columnas distintas (ver abajo): se asigna entre ellos y se termina. Si hacen falta menos, hay que crear ceros nuevos.</span></li><li><span><b>Ajustar.</b> Se toma <span class="math">\delta</span>, el menor número que ninguna línea cubre; se resta de todo lo no cubierto y se suma a lo cubierto por dos líneas a la vez. Aparecen ceros sin perder los que ya servían. Se vuelve al paso 3.</span></li></ol></div><figure class="fig fig-flujo" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:780px" role="img" aria-label="Diagrama de flujo del método húngaro de Kuhn para una matriz de costos cuadrada. Primero se resta a cada fila su mínimo y luego a cada columna su mínimo, de modo que cada fila y cada columna tenga un cero. Después se cubren todos los ceros con el menor número de líneas. Si ese número es igual a n, se asigna sobre los ceros, una casilla por fila y por columna, y se terminó. Si es menor, se toma el menor número sin cubrir, delta, se resta a los no cubiertos y se suma a los cubiertos por dos líneas, y se vuelve a cubrir." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p75-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p75-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p75-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p75-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p75-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p75-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p75-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL MÉTODO HÚNGARO PARA UNA MATRIZ n × n DE COSTOS</text>
+<rect x="30" y="50" width="190" height="74" rx="8" class="c-red"/>
+<text x="125" y="70" class="t t-s t-b" text-anchor="middle">1 · Mínimo de cada fila</text>
+<text x="125" y="88" class="t t-xs t-m" text-anchor="middle">restarlo a toda la fila:</text>
+<text x="125" y="102" class="t t-xs t-m" text-anchor="middle">cada fila queda con un cero</text>
+<rect x="270" y="50" width="190" height="74" rx="8" class="c-red"/>
+<text x="365" y="70" class="t t-s t-b" text-anchor="middle">2 · Mínimo de cada columna</text>
+<text x="365" y="88" class="t t-xs t-m" text-anchor="middle">restarlo a toda la columna:</text>
+<text x="365" y="102" class="t t-xs t-m" text-anchor="middle">cada columna queda con un cero</text>
+<rect x="510" y="50" width="220" height="74" rx="8" class="c-fis"/>
+<text x="620" y="70" class="t t-s t-b" text-anchor="middle">3 · Cubrir todos los ceros</text>
+<text x="620" y="88" class="t t-xs t-m" text-anchor="middle">con el menor número de líneas</text>
+<text x="620" y="102" class="t t-xs t-m" text-anchor="middle">(filas o columnas)</text>
+<polygon points="620,170 730,210 620,250 510,210" class="c-tra"/>
+<text x="620" y="205" class="t t-s t-b" text-anchor="middle">¿líneas = n?</text>
+<text x="620" y="220" class="t" text-anchor="middle"></text>
+<rect x="780" y="170" width="100" height="80" rx="8" class="c-enl"/>
+<text x="830" y="190" class="t t-s t-b" text-anchor="middle">4 · Asignar</text>
+<text x="830" y="208" class="t t-xs t-m" text-anchor="middle">entre los ceros,</text>
+<text x="830" y="222" class="t t-xs t-m" text-anchor="middle">uno por fila y</text>
+<text x="830" y="236" class="t t-xs t-m" text-anchor="middle">columna</text>
+<rect x="400" y="290" width="440" height="92" rx="8" class="c-apl"/>
+<text x="620" y="310" class="t t-s t-b" text-anchor="middle">5 · Ajustar con δ</text>
+<text x="620" y="328" class="t t-xs t-m" text-anchor="middle">δ = el menor número que ninguna línea cubre</text>
+<text x="620" y="342" class="t t-xs t-m" text-anchor="middle">restar δ a los no cubiertos; sumar δ a los cubiertos dos veces</text>
+<text x="620" y="356" class="t t-xs t-m" text-anchor="middle">(aparecen ceros nuevos sin perder los que ya servían)</text>
+<line x1="220" y1="87" x2="270" y2="87" class="ln s-red" style="stroke-width:2" marker-end="url(#p75-red)"/>
+<line x1="460" y1="87" x2="510" y2="87" class="ln s-red" style="stroke-width:2" marker-end="url(#p75-red)"/>
+<line x1="620" y1="124" x2="620" y2="170" class="ln s-fis" style="stroke-width:2" marker-end="url(#p75-fis)"/>
+<line x1="730" y1="210" x2="780" y2="210" class="ln s-enl" style="stroke-width:2" marker-end="url(#p75-enl)"/>
+<text x="755" y="202" class="t t-s t-b k-enl" text-anchor="middle">sí</text>
+<path d="M620 250 L620 290" class="ln s-apl" style="stroke-width:2" marker-end="url(#p75-apl)"/>
+<text x="632" y="272" class="t t-s t-b k-apl" text-anchor="start">no</text>
+<path d="M400 336 L370 336 L370 150 L545 150 L545 126" class="ln s-apl ln-d" style="stroke-width:2" fill="none" marker-end="url(#p75-apl)"/>
+<text x="360" y="250" class="t t-s k-apl" text-anchor="end">volver a cubrir</text>
+<text x="360" y="264" class="t t-s k-apl" text-anchor="end">los ceros</text>
+<text x="20" y="408" class="t t-xs t-m" text-anchor="start">Kuhn lo publicó en 1955 como «método húngaro», apoyado en Kőnig y Egerváry; Munkres lo refinó en 1957.</text>
+</svg></div><figcaption><b>El método húngaro.</b> Dos reducciones, una cobertura de los ceros y una decisión: si las líneas son <span class="math">n</span>, se asigna; si son menos, se ajusta con <span class="math">\delta</span> y se vuelve a cubrir. Cada ajuste mejora el valor del dual, así que termina.</figcaption></figure><div class="prose"><p>Con la matriz de los choferes, las dos reducciones ya dejan cuatro ceros en filas y columnas distintas. Se cubren con cuatro líneas y la asignación es Chofer 1 a la Ruta Oeste (11 horas), Chofer 2 al Norte (6), Chofer 3 al Este (6) y Chofer 4 al Sur (9): <b>32 horas</b>, la mejor de las 24. Para ver un ajuste hace falta una matriz más tramposa: si el Chofer 3 tarda 30 horas en la Ruta Este (un puente cerrado), los ceros se cubren con solo tres líneas, <span class="math">\delta = 2</span> y la asignación cuesta 35 horas.</p></div><figure class="fig fig-flujo" id="07-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:780px" role="img" aria-label="El método húngaro aplicado a la matriz de horas de cuatro choferes por cuatro rutas. Arriba, la matriz del curso: tras restar el mínimo de cada fila y de cada columna ya hay cuatro ceros independientes, y la asignación cuesta 32 horas: Chofer 1 a la Ruta Oeste, Chofer 2 al Norte, Chofer 3 al Este y Chofer 4 al Sur. Abajo, la misma matriz con el Chofer 3 en la Ruta Este a 30 horas: tras las dos reducciones los ceros se cubren con 3 líneas, se resta δ igual a 2 a lo no cubierto y se suma a lo cubierto dos veces, y con 4 líneas la asignación cuesta 35 horas." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p76-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="p76-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="p76-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="p76-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="p76-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker><marker id="p76-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="p76-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">HÚNGARO PASO A PASO: LA MATRIZ DEL CURSO (ARRIBA) Y UNA CON AJUSTE (ABAJO)</text>
+<text x="30" y="58" class="t t-s t-b" text-anchor="start">Matriz original (horas)</text>
+<text x="30" y="71" class="t t-xs t-m" text-anchor="start">4 choferes × 4 rutas (horas)</text>
+<rect x="31" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="100" class="t" text-anchor="middle">9</text>
+<rect x="69" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="100" class="t" text-anchor="middle">11</text>
+<rect x="107" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="100" class="t" text-anchor="middle">14</text>
+<rect x="145" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="100" class="t" text-anchor="middle">11</text>
+<rect x="31" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="130" class="t" text-anchor="middle">6</text>
+<rect x="69" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="130" class="t" text-anchor="middle">15</text>
+<rect x="107" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="130" class="t" text-anchor="middle">13</text>
+<rect x="145" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="130" class="t" text-anchor="middle">13</text>
+<rect x="31" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="160" class="t" text-anchor="middle">12</text>
+<rect x="69" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="160" class="t" text-anchor="middle">13</text>
+<rect x="107" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="160" class="t" text-anchor="middle">6</text>
+<rect x="145" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="160" class="t" text-anchor="middle">8</text>
+<rect x="31" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="190" class="t" text-anchor="middle">11</text>
+<rect x="69" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="190" class="t" text-anchor="middle">9</text>
+<rect x="107" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="190" class="t" text-anchor="middle">10</text>
+<rect x="145" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="190" class="t" text-anchor="middle">12</text>
+<text x="245" y="58" class="t t-s t-b" text-anchor="start">1. Restar mínimos de fila</text>
+<text x="245" y="71" class="t t-xs t-m" text-anchor="start">mínimos 9, 6, 6, 9</text>
+<rect x="246" y="81" width="36" height="28" rx="4" class="c-fis"/>
+<text x="264" y="100" class="t t-b" text-anchor="middle">0</text>
+<rect x="284" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="302" y="100" class="t" text-anchor="middle">2</text>
+<rect x="322" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="340" y="100" class="t" text-anchor="middle">5</text>
+<rect x="360" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="378" y="100" class="t" text-anchor="middle">2</text>
+<rect x="246" y="111" width="36" height="28" rx="4" class="c-fis"/>
+<text x="264" y="130" class="t t-b" text-anchor="middle">0</text>
+<rect x="284" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="302" y="130" class="t" text-anchor="middle">9</text>
+<rect x="322" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="340" y="130" class="t" text-anchor="middle">7</text>
+<rect x="360" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="378" y="130" class="t" text-anchor="middle">7</text>
+<rect x="246" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="264" y="160" class="t" text-anchor="middle">6</text>
+<rect x="284" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="302" y="160" class="t" text-anchor="middle">7</text>
+<rect x="322" y="141" width="36" height="28" rx="4" class="c-fis"/>
+<text x="340" y="160" class="t t-b" text-anchor="middle">0</text>
+<rect x="360" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="378" y="160" class="t" text-anchor="middle">2</text>
+<rect x="246" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="264" y="190" class="t" text-anchor="middle">2</text>
+<rect x="284" y="171" width="36" height="28" rx="4" class="c-fis"/>
+<text x="302" y="190" class="t t-b" text-anchor="middle">0</text>
+<rect x="322" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="340" y="190" class="t" text-anchor="middle">1</text>
+<rect x="360" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="378" y="190" class="t" text-anchor="middle">3</text>
+<text x="460" y="58" class="t t-s t-b" text-anchor="start">2. Restar mínimos de columna</text>
+<text x="460" y="71" class="t t-xs t-m" text-anchor="start">mínimos 0, 0, 0, 2</text>
+<rect x="461" y="81" width="36" height="28" rx="4" class="c-fis"/>
+<text x="479" y="100" class="t t-b" text-anchor="middle">0</text>
+<rect x="499" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="517" y="100" class="t" text-anchor="middle">2</text>
+<rect x="537" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="555" y="100" class="t" text-anchor="middle">5</text>
+<rect x="575" y="81" width="36" height="28" rx="4" class="c-fis"/>
+<text x="593" y="100" class="t t-b" text-anchor="middle">0</text>
+<rect x="461" y="111" width="36" height="28" rx="4" class="c-fis"/>
+<text x="479" y="130" class="t t-b" text-anchor="middle">0</text>
+<rect x="499" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="517" y="130" class="t" text-anchor="middle">9</text>
+<rect x="537" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="555" y="130" class="t" text-anchor="middle">7</text>
+<rect x="575" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="593" y="130" class="t" text-anchor="middle">5</text>
+<rect x="461" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="479" y="160" class="t" text-anchor="middle">6</text>
+<rect x="499" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="517" y="160" class="t" text-anchor="middle">7</text>
+<rect x="537" y="141" width="36" height="28" rx="4" class="c-fis"/>
+<text x="555" y="160" class="t t-b" text-anchor="middle">0</text>
+<rect x="575" y="141" width="36" height="28" rx="4" class="c-fis"/>
+<text x="593" y="160" class="t t-b" text-anchor="middle">0</text>
+<rect x="461" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="479" y="190" class="t" text-anchor="middle">2</text>
+<rect x="499" y="171" width="36" height="28" rx="4" class="c-fis"/>
+<text x="517" y="190" class="t t-b" text-anchor="middle">0</text>
+<rect x="537" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="555" y="190" class="t" text-anchor="middle">1</text>
+<rect x="575" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="593" y="190" class="t" text-anchor="middle">1</text>
+<text x="675" y="58" class="t t-s t-b" text-anchor="start">3-4. Asignar (4 líneas = n)</text>
+<text x="675" y="71" class="t t-xs t-m" text-anchor="start">11 + 6 + 6 + 9 = 32 horas</text>
+<rect x="676" y="81" width="36" height="28" rx="4" class="c-fis"/>
+<text x="694" y="100" class="t t-b" text-anchor="middle">0</text>
+<rect x="714" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="732" y="100" class="t" text-anchor="middle">2</text>
+<rect x="752" y="81" width="36" height="28" rx="4" class="caja"/>
+<text x="770" y="100" class="t" text-anchor="middle">5</text>
+<rect x="790" y="81" width="36" height="28" rx="4" class="c-enl"/>
+<text x="808" y="100" class="t t-b" text-anchor="middle">0</text>
+<rect x="676" y="111" width="36" height="28" rx="4" class="c-enl"/>
+<text x="694" y="130" class="t t-b" text-anchor="middle">0</text>
+<rect x="714" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="732" y="130" class="t" text-anchor="middle">9</text>
+<rect x="752" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="770" y="130" class="t" text-anchor="middle">7</text>
+<rect x="790" y="111" width="36" height="28" rx="4" class="caja"/>
+<text x="808" y="130" class="t" text-anchor="middle">5</text>
+<rect x="676" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="694" y="160" class="t" text-anchor="middle">6</text>
+<rect x="714" y="141" width="36" height="28" rx="4" class="caja"/>
+<text x="732" y="160" class="t" text-anchor="middle">7</text>
+<rect x="752" y="141" width="36" height="28" rx="4" class="c-enl"/>
+<text x="770" y="160" class="t t-b" text-anchor="middle">0</text>
+<rect x="790" y="141" width="36" height="28" rx="4" class="c-fis"/>
+<text x="808" y="160" class="t t-b" text-anchor="middle">0</text>
+<rect x="676" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="694" y="190" class="t" text-anchor="middle">2</text>
+<rect x="714" y="171" width="36" height="28" rx="4" class="c-enl"/>
+<text x="732" y="190" class="t t-b" text-anchor="middle">0</text>
+<rect x="752" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="770" y="190" class="t" text-anchor="middle">1</text>
+<rect x="790" y="171" width="36" height="28" rx="4" class="caja"/>
+<text x="808" y="190" class="t" text-anchor="middle">1</text>
+<line x1="190" y1="140" x2="237" y2="140" class="ln s-red" style="stroke-width:2" marker-end="url(#p76-red)"/>
+<line x1="405" y1="140" x2="452" y2="140" class="ln s-red" style="stroke-width:2" marker-end="url(#p76-red)"/>
+<line x1="620" y1="140" x2="667" y2="140" class="ln s-red" style="stroke-width:2" marker-end="url(#p76-red)"/>
+<text x="30" y="278" class="t t-s t-b" text-anchor="start">Chofer 3, Ruta Este: 30 h</text>
+<text x="30" y="291" class="t t-xs t-m" text-anchor="start">un puente cerrado en la ruta</text>
+<rect x="31" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="320" class="t" text-anchor="middle">9</text>
+<rect x="69" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="320" class="t" text-anchor="middle">11</text>
+<rect x="107" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="320" class="t" text-anchor="middle">14</text>
+<rect x="145" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="320" class="t" text-anchor="middle">11</text>
+<rect x="31" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="350" class="t" text-anchor="middle">6</text>
+<rect x="69" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="350" class="t" text-anchor="middle">15</text>
+<rect x="107" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="350" class="t" text-anchor="middle">13</text>
+<rect x="145" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="350" class="t" text-anchor="middle">13</text>
+<rect x="31" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="380" class="t" text-anchor="middle">12</text>
+<rect x="69" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="380" class="t" text-anchor="middle">13</text>
+<rect x="107" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="380" class="t" text-anchor="middle">30</text>
+<rect x="145" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="380" class="t" text-anchor="middle">8</text>
+<rect x="31" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="49" y="410" class="t" text-anchor="middle">11</text>
+<rect x="69" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="87" y="410" class="t" text-anchor="middle">9</text>
+<rect x="107" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="125" y="410" class="t" text-anchor="middle">10</text>
+<rect x="145" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="163" y="410" class="t" text-anchor="middle">12</text>
+<text x="245" y="278" class="t t-s t-b" text-anchor="start">1-2. Reducir y cubrir</text>
+<text x="245" y="291" class="t t-xs t-m" text-anchor="start">3 líneas &lt; 4</text>
+<rect x="246" y="301" width="36" height="28" rx="4" class="c-fis"/>
+<text x="264" y="320" class="t t-b" text-anchor="middle">0</text>
+<rect x="284" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="302" y="320" class="t" text-anchor="middle">2</text>
+<rect x="322" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="340" y="320" class="t" text-anchor="middle">4</text>
+<rect x="360" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="378" y="320" class="t" text-anchor="middle">2</text>
+<rect x="246" y="331" width="36" height="28" rx="4" class="c-fis"/>
+<text x="264" y="350" class="t t-b" text-anchor="middle">0</text>
+<rect x="284" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="302" y="350" class="t" text-anchor="middle">9</text>
+<rect x="322" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="340" y="350" class="t" text-anchor="middle">6</text>
+<rect x="360" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="378" y="350" class="t" text-anchor="middle">7</text>
+<rect x="246" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="264" y="380" class="t" text-anchor="middle">4</text>
+<rect x="284" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="302" y="380" class="t" text-anchor="middle">5</text>
+<rect x="322" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="340" y="380" class="t" text-anchor="middle">21</text>
+<rect x="360" y="361" width="36" height="28" rx="4" class="c-fis"/>
+<text x="378" y="380" class="t t-b" text-anchor="middle">0</text>
+<rect x="246" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="264" y="410" class="t" text-anchor="middle">2</text>
+<rect x="284" y="391" width="36" height="28" rx="4" class="c-fis"/>
+<text x="302" y="410" class="t t-b" text-anchor="middle">0</text>
+<rect x="322" y="391" width="36" height="28" rx="4" class="c-fis"/>
+<text x="340" y="410" class="t t-b" text-anchor="middle">0</text>
+<rect x="360" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="378" y="410" class="t" text-anchor="middle">3</text>
+<line x1="241" y1="375" x2="401" y2="375" class="ln s-warm" style="stroke-width:3;opacity:.85"/>
+<line x1="241" y1="405" x2="401" y2="405" class="ln s-warm" style="stroke-width:3;opacity:.85"/>
+<line x1="264" y1="296" x2="264" y2="424" class="ln s-warm" style="stroke-width:3;opacity:.85"/>
+<text x="460" y="278" class="t t-s t-b" text-anchor="start">5. Ajustar con δ = 2</text>
+<text x="460" y="291" class="t t-xs t-m" text-anchor="start">−2 a lo libre, +2 a la cruz</text>
+<rect x="461" y="301" width="36" height="28" rx="4" class="c-fis"/>
+<text x="479" y="320" class="t t-b" text-anchor="middle">0</text>
+<rect x="499" y="301" width="36" height="28" rx="4" class="c-fis"/>
+<text x="517" y="320" class="t t-b" text-anchor="middle">0</text>
+<rect x="537" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="555" y="320" class="t" text-anchor="middle">2</text>
+<rect x="575" y="301" width="36" height="28" rx="4" class="c-fis"/>
+<text x="593" y="320" class="t t-b" text-anchor="middle">0</text>
+<rect x="461" y="331" width="36" height="28" rx="4" class="c-fis"/>
+<text x="479" y="350" class="t t-b" text-anchor="middle">0</text>
+<rect x="499" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="517" y="350" class="t" text-anchor="middle">7</text>
+<rect x="537" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="555" y="350" class="t" text-anchor="middle">4</text>
+<rect x="575" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="593" y="350" class="t" text-anchor="middle">5</text>
+<rect x="461" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="479" y="380" class="t" text-anchor="middle">6</text>
+<rect x="499" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="517" y="380" class="t" text-anchor="middle">5</text>
+<rect x="537" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="555" y="380" class="t" text-anchor="middle">21</text>
+<rect x="575" y="361" width="36" height="28" rx="4" class="c-fis"/>
+<text x="593" y="380" class="t t-b" text-anchor="middle">0</text>
+<rect x="461" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="479" y="410" class="t" text-anchor="middle">4</text>
+<rect x="499" y="391" width="36" height="28" rx="4" class="c-fis"/>
+<text x="517" y="410" class="t t-b" text-anchor="middle">0</text>
+<rect x="537" y="391" width="36" height="28" rx="4" class="c-fis"/>
+<text x="555" y="410" class="t t-b" text-anchor="middle">0</text>
+<rect x="575" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="593" y="410" class="t" text-anchor="middle">3</text>
+<text x="675" y="278" class="t t-s t-b" text-anchor="start">4. Asignar (4 líneas = n)</text>
+<text x="675" y="291" class="t t-xs t-m" text-anchor="start">11 + 6 + 8 + 10 = 35 horas</text>
+<rect x="676" y="301" width="36" height="28" rx="4" class="c-fis"/>
+<text x="694" y="320" class="t t-b" text-anchor="middle">0</text>
+<rect x="714" y="301" width="36" height="28" rx="4" class="c-enl"/>
+<text x="732" y="320" class="t t-b" text-anchor="middle">0</text>
+<rect x="752" y="301" width="36" height="28" rx="4" class="caja"/>
+<text x="770" y="320" class="t" text-anchor="middle">2</text>
+<rect x="790" y="301" width="36" height="28" rx="4" class="c-fis"/>
+<text x="808" y="320" class="t t-b" text-anchor="middle">0</text>
+<rect x="676" y="331" width="36" height="28" rx="4" class="c-enl"/>
+<text x="694" y="350" class="t t-b" text-anchor="middle">0</text>
+<rect x="714" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="732" y="350" class="t" text-anchor="middle">7</text>
+<rect x="752" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="770" y="350" class="t" text-anchor="middle">4</text>
+<rect x="790" y="331" width="36" height="28" rx="4" class="caja"/>
+<text x="808" y="350" class="t" text-anchor="middle">5</text>
+<rect x="676" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="694" y="380" class="t" text-anchor="middle">6</text>
+<rect x="714" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="732" y="380" class="t" text-anchor="middle">5</text>
+<rect x="752" y="361" width="36" height="28" rx="4" class="caja"/>
+<text x="770" y="380" class="t" text-anchor="middle">21</text>
+<rect x="790" y="361" width="36" height="28" rx="4" class="c-enl"/>
+<text x="808" y="380" class="t t-b" text-anchor="middle">0</text>
+<rect x="676" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="694" y="410" class="t" text-anchor="middle">4</text>
+<rect x="714" y="391" width="36" height="28" rx="4" class="c-fis"/>
+<text x="732" y="410" class="t t-b" text-anchor="middle">0</text>
+<rect x="752" y="391" width="36" height="28" rx="4" class="c-enl"/>
+<text x="770" y="410" class="t t-b" text-anchor="middle">0</text>
+<rect x="790" y="391" width="36" height="28" rx="4" class="caja"/>
+<text x="808" y="410" class="t" text-anchor="middle">3</text>
+<line x1="190" y1="360" x2="237" y2="360" class="ln s-red" style="stroke-width:2" marker-end="url(#p76-red)"/>
+<line x1="405" y1="360" x2="452" y2="360" class="ln s-red" style="stroke-width:2" marker-end="url(#p76-red)"/>
+<line x1="620" y1="360" x2="667" y2="360" class="ln s-red" style="stroke-width:2" marker-end="url(#p76-red)"/>
+<text x="20" y="490" class="t t-s t-m" text-anchor="start">Naranja: ceros. Verde: la asignación. Rojo: líneas que cubren los ceros. Los costos originales se suman al final, no los de la matriz reducida.</text>
+</svg></div><figcaption><b>El método húngaro sobre la matriz de los choferes.</b> Arriba, la matriz del curso: tras las dos reducciones ya hay cuatro ceros independientes y la asignación cuesta 32 horas. Abajo, con el Chofer 3 a 30 horas en la Ruta Este: tras las reducciones, tres líneas (rojo) no alcanzan, se ajusta con <span class="math">\delta = 2</span> y la asignación de 35 horas aparece.</figcaption></figure><div class="prose"><p>Dos puntos de rigor. El primero es qué significa «cubrir con el menor número de líneas», y por qué <span class="math">n</span> líneas bastan para asignar.</p></div><div class="enunciado enunciado-teorema" id="c7-konig"><p class="enunciado-t"><b>Teorema 7.2</b> <span class="nombre">(Kőnig y Egerváry (1931))</span></p><p>En una matriz de ceros y unos, el mayor número de ceros que no comparten fila ni columna es igual al menor número de líneas (filas o columnas) que cubren todos los ceros.</p></div><div class="prose"><p>Es el teorema de Kőnig sobre grafos bipartitos (emparejamiento máximo igual a cobertura mínima), que se demuestra con caminos alternantes y usa el grafo bipartito, que se define en <a href="https://aaramirez.github.io/matematicas-discretas/08-grafos.html" target="_blank" rel="noopener">Matemáticas discretas</a> (capítulo 8). Con <span class="math">n</span> líneas hay <span class="math">n</span> ceros independientes. El segundo punto es que el método termina con el óptimo.</p></div><div class="enunciado enunciado-teorema" id="c7-hungaro"><p class="enunciado-t"><b>Teorema 7.3</b> <span class="nombre">(el método húngaro es correcto y termina)</span></p><p>Con costos enteros, el método húngaro termina en a lo sumo <span class="math">n \cdot \max c_{ij}</span> ajustes y entrega una asignación de costo mínimo.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c7-hungaro">Teorema 7.3</a></summary><p>Cada resta de una fila <span class="math">i</span> o de una columna <span class="math">j</span> equivale a fijar una variable dual: <span class="math">u_i</span> en la fila, <span class="math">v_j</span> en la columna, con la matriz reducida igual a <span class="math">c_{ij} - u_i - v_j \ge 0</span>. Mientras las entradas no sean negativas, <span class="math">(u, v)</span> es factible para el dual, y el valor <span class="math">\sum u_i + \sum v_j</span> es una cota inferior del costo de cualquier asignación. Un ajuste con <span class="math">\delta</span> sube <span class="math">u_i</span> en <span class="math">\delta</span> en las filas no cubiertas y baja <span class="math">v_j</span> en <span class="math">\delta</span> en las columnas cubiertas, que es exactamente restar <span class="math">\delta</span> a lo no cubierto y sumarlo a lo cubierto dos veces; las entradas siguen siendo no negativas por la elección de <span class="math">\delta</span>. Si <span class="math">r</span> filas y <span class="math">s</span> columnas están cubiertas, con <span class="math">r + s = k &lt; n</span>, el dual cambia en <span class="math">\delta\,[(n - r) - s] = \delta\,(n - k) &gt; 0</span>. Como el dual está acotado por el costo de una asignación cualquiera, y con costos enteros <span class="math">\delta \ge 1</span>, el número de ajustes es finito. Al terminar hay una asignación entre ceros de la matriz reducida: su costo es <span class="math">\sum u_i + \sum v_j</span>, igual a la cota inferior, así que es óptima. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Una implementación ingenua es <span class="math">O(n^4)</span>; con las mejoras de Tomizawa (1971) y de Edmonds y Karp (1972) se llega a <span class="math">O(n^3)</span>, que es lo que usan las bibliotecas.</p></div><div class="lab" id="07-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El método húngaro paso a paso sobre la matriz de choferes y rutas, con las líneas que cubren los ceros</h3></div><p class="hint">Recorre los cinco pasos de la matriz del curso: dos reducciones, cuatro líneas y la asignación de 32 horas. Cambia a la matriz con el puente cerrado (Chofer 3 en la Ruta Este, 30 horas) y mira el ajuste con <span class="math">\delta = 2</span>. Después edita las casillas con tus propias horas: el método siempre da el mismo total que probar las 24 asignaciones.</p><style>
+[id="07-lab-2"] .l72-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="07-lab-2"] .l72-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="07-lab-2"] .l72-svg .m{fill:var(--muted)}
+[id="07-lab-2"] .l72-grid{display:grid;grid-template-columns:auto repeat(4,minmax(52px,76px));gap:4px 6px;align-items:center;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="07-lab-2"] .l72-grid input{width:100%;box-sizing:border-box;font:600 1rem var(--f-mono);padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink);text-align:center}
+[id="07-lab-2"] .l72-grid .h{text-align:center}
+</style>
+<div class="opciones">
+  <label>Matriz de horas
+    <select id="l72-pre">
+      <option value="curso" selected>La del curso: 4 choferes por 4 rutas</option>
+      <option value="puente">Chofer 3 en la Ruta Este tarda 30 h (puente cerrado)</option>
+      <option value="pers">Personalizada (edita las casillas)</option>
+    </select>
+  </label>
+</div>
+<div class="l72-grid" id="l72-grid" role="group" aria-label="Horas que tarda cada chofer en cada ruta"></div>
+<div class="btns" role="group" aria-label="Pasos del método">
+  <button type="button" id="l72-ant">← Paso anterior</button>
+  <button type="button" id="l72-sig" class="primary">Paso siguiente →</button>
+  <button type="button" id="l72-fin">Ir al final</button>
+  <button type="button" id="l72-ini">Volver al inicio</button>
+</div>
+<svg class="l72-svg" id="l72-svg" viewBox="0 0 700 330" role="img" aria-label="La matriz de horas del método húngaro en el paso actual, con los ceros resaltados, las líneas que los cubren y, al final, las cuatro casillas de la asignación"></svg>
+<div class="readout texto" id="l72-out" aria-live="polite"></div>
+<p class="hint">Con la matriz del curso, restar el mínimo de cada fila y de cada columna ya deja cuatro ceros independientes: Chofer 1 Oeste, Chofer 2 Norte, Chofer 3 Este y Chofer 4 Sur, 32 horas. Con el puente cerrado hace falta un ajuste (δ = 2) y el total sube a 35. Las líneas rojas cubren todos los ceros con el menor número posible de líneas (por el teorema de Kőnig es igual al mayor número de ceros independientes). Edita cualquier casilla para probar tu propia matriz.</p></div></section>
+<section><h2>Unimodularidad total: por qué estos problemas dan soluciones enteras gratis</h2><div class="prose"><p>El plan de transporte dio palés enteros y la asignación dio ceros y unos, sin declarar ninguna variable entera. Casi cualquier programa lineal se negaría: la compra de camiones del <a href="05-programacion-entera.html">capítulo 5</a> daba <span class="math">G = 3{,}75</span>. ¿Qué tienen de especial estos?</p><p>Un vértice de <span class="math">\{x : Ax = b,\ x \ge 0\}</span> es una solución básica: <span class="math">x_B = B^{-1}b</span>, con <span class="math">B</span> una submatriz cuadrada no singular de <span class="math">A</span>. Si <span class="math">B</span> tiene determinante <span class="math">\pm 1</span>, la fórmula de la inversa por cofactores, <span class="math">B^{-1} = \operatorname{adj}(B)/\det B</span>, solo tiene enteros, y con <span class="math">b</span> entero, <span class="math">x_B</span> es entero. De ahí la definición que importa.</p></div><div class="enunciado enunciado-definicion" id="c7-def-tu"><p class="enunciado-t"><b>Definición 7.4</b> <span class="nombre">(matriz totalmente unimodular)</span></p><p>Una matriz <span class="math">A</span> es <b>totalmente unimodular</b> (<i>totally unimodular</i>, TU) si todo determinante de una submatriz cuadrada de <span class="math">A</span> vale <span class="math">0</span>, <span class="math">1</span> o <span class="math">-1</span>.</p></div><div class="enunciado enunciado-teorema" id="c7-vertices-enteros"><p class="enunciado-t"><b>Teorema 7.5</b> <span class="nombre">(Hoffman y Kruskal (1956))</span></p><p>Si <span class="math">A</span> es totalmente unimodular y <span class="math">b</span> es un vector entero, todos los vértices de <span class="math">\{x : Ax = b,\ x \ge 0\}</span> son enteros. Por tanto, si el programa lineal <span class="math">\min c^{\top}x</span> sobre ese conjunto tiene óptimo, tiene un óptimo entero.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c7-vertices-enteros">Teorema 7.5</a></summary><p>Un vértice es una solución básica <span class="math">x_B = B^{-1}b</span>, <span class="math">x_N = 0</span>, con <span class="math">B</span> una submatriz cuadrada no singular de <span class="math">A</span> (un conjunto de columnas linealmente independientes que completan una base; si <span class="math">A</span> tiene filas redundantes, se quita una antes). Su determinante es <span class="math">\pm 1</span> porque es no nulo y <span class="math">A</span> es TU. Por la fórmula de cofactores, <span class="math">B^{-1} = \operatorname{adj}(B)/\det B</span> tiene entradas enteras, y <span class="math">x_B = B^{-1}b</span> es entero porque <span class="math">b</span> lo es. El teorema fundamental del <a href="02-programacion-lineal.html">capítulo 2</a> asegura que, si hay óptimo, hay uno en un vértice. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Falta ver que las matrices del transporte y de la asignación son TU. Y es un caso de un resultado más general, el de las redes.</p></div><div class="enunciado enunciado-teorema" id="c7-incidencia"><p class="enunciado-t"><b>Teorema 7.6</b> <span class="nombre">(la matriz de incidencia de una red es TU)</span></p><p>Sea <span class="math">A</span> la matriz de incidencia nodo-arco de un grafo dirigido: una fila por nodo, una columna por arco, con <span class="math">+1</span> en el nodo de donde sale el arco, <span class="math">-1</span> en el nodo a donde llega y <span class="math">0</span> en los demás. Entonces <span class="math">A</span> es totalmente unimodular.</p></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c7-incidencia">Teorema 7.6</a></summary><p>Por inducción sobre el tamaño <span class="math">k</span> de una submatriz cuadrada <span class="math">C</span>. Para <span class="math">k = 1</span> la entrada es <span class="math">0</span> o <span class="math">\pm 1</span>. Sea <span class="math">k &gt; 1</span>. Cada columna de <span class="math">A</span> tiene a lo sumo un <span class="math">+1</span> y un <span class="math">-1</span>, y lo mismo vale para <span class="math">C</span>. Hay tres casos. Si alguna columna de <span class="math">C</span> es todo ceros, <span class="math">\det C = 0</span>. Si alguna columna de <span class="math">C</span> tiene exactamente un elemento no nulo, se desarrolla el determinante por esa columna: <span class="math">\det C = \pm\det C'</span>, con <span class="math">C'</span> de tamaño <span class="math">k - 1</span>, que por hipótesis vale <span class="math">0</span> o <span class="math">\pm 1</span>. Si toda columna de <span class="math">C</span> tiene dos elementos no nulos, uno es <span class="math">+1</span> y el otro <span class="math">-1</span>: la suma de todas las filas de <span class="math">C</span> es el vector cero, las filas son linealmente dependientes y <span class="math">\det C = 0</span>. En los tres casos, <span class="math">\det C \in \{0, \pm 1\}</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>El transporte es una red: el grafo bipartito de almacenes a barrios, con un arco por ruta. Sus restricciones son la matriz de incidencia con las filas de los barrios cambiadas de signo (la demanda entra, no sale), y multiplicar una fila por <span class="math">-1</span> no cambia que los determinantes valgan <span class="math">0</span> o <span class="math">\pm 1</span>. La asignación es el caso con todas las ofertas y demandas iguales a 1. Por los dos teoremas, <b>si las ofertas y las demandas son enteras, el programa lineal del transporte tiene un óptimo entero</b>, y la relajación lineal de la asignación tiene una solución con ceros y unos. El mismo argumento cubre todos los problemas de redes del <a href="08-flujos-y-rutas.html">capítulo 8</a>: flujo máximo, ruta más corta y flujo de costo mínimo con capacidades enteras. Para la asignación hay incluso una descripción exacta, el <b>teorema de Birkhoff y von Neumann</b> (1946): los vértices del conjunto de matrices con filas y columnas que suman 1 son justo las matrices de permutación.</p><p>Lo que viene en el <a href="05-programacion-entera.html">capítulo 5</a> es lo opuesto: qué pasa cuando la matriz no es TU. Un ejemplo mínimo, un triángulo, sin dirección. Su matriz de incidencia, <span class="math">\begin{pmatrix}1&amp;1&amp;0\\0&amp;1&amp;1\\1&amp;0&amp;1\end{pmatrix}</span>, tiene determinante <span class="math">2</span>, y la relajación lineal de «elegir aristas, a lo sumo una por nodo» tiene el vértice fraccionario <span class="math">(\tfrac12, \tfrac12, \tfrac12)</span>, aunque el emparejamiento entero máximo sea de una sola arista. Los grafos <b>bipartitos</b> (sin ciclos de largo impar) son exactamente donde eso no pasa, y por eso el transporte y la asignación son «fáciles»: la asignación se resuelve en <span class="math">O(n^3)</span>, mientras que su versión tridimensional (asignar choferes a rutas y a horarios a la vez) es <a href="https://aaramirez.github.io/teoria-de-la-computacion/12-np-completitud.html" target="_blank" rel="noopener">NP-completa</a> (<i>NP-complete</i>).</p><p>La propiedad se pierde con casi cualquier restricción extra: «Chofer 1 y Chofer 2 no pueden salir juntos» agrega una fila que rompe la estructura de red, y la relajación puede volver a ser fraccionaria. Y se conserva en modelos que no parecen redes: el turno del muelle del <a href="01-modelar-decisiones.html">capítulo 1</a> (el de <span class="math">x_A</span>, <span class="math">x_B</span> y <span class="math">x_C</span>, con solución 4, 3 y 6) tiene en cada columna unos seguidos, una <b>matriz de intervalos</b>, que también es TU, y por eso salió entero «por casualidad».</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Asignación como programa lineal: mira ceros y unos sin pedirlos</h3></div><p>Vas a resolver la asignación de los choferes con tres métodos distintos y a comparar. Usa el entorno virtual de la práctica anterior (si abres una terminal nueva, vuelve a activarlo con el mismo comando de esa práctica). Solo calcula.</p><p>Guarda el programa como <code>choferes.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import itertools</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">from scipy.optimize import linear_sum_assignment, linprog</span>
+<span class="ln"></span>
+<span class="ln">choferes = ["Chofer 1", "Chofer 2", "Chofer 3", "Chofer 4"]</span>
+<span class="ln">rutas = ["Norte", "Sur", "Este", "Oeste"]</span>
+<span class="ln">horas = np.array([[9, 11, 14, 11],</span>
+<span class="ln">                  [6, 15, 13, 13],</span>
+<span class="ln">                  [12, 13, 6, 8],</span>
+<span class="ln">                  [11, 9, 10, 12]])</span>
+<span class="ln"></span>
+<span class="ln"># 1. el algoritmo de asignación de SciPy (de la familia del método húngaro)</span>
+<span class="ln">filas, cols = linear_sum_assignment(horas)</span>
+<span class="ln">print("asignación:", [(choferes[i], rutas[j], int(horas[i, j])) for i, j in zip(filas, cols)])</span>
+<span class="ln">print("total:", int(horas[filas, cols].sum()), "horas")</span>
+<span class="ln"></span>
+<span class="ln"># 2. el mismo problema como programa lineal, SIN pedir que las variables sean enteras</span>
+<span class="ln">n = 4</span>
+<span class="ln">A_eq = []</span>
+<span class="ln">for i in range(n):                      # cada chofer hace exactamente una ruta</span>
+<span class="ln">    fila = np.zeros((n, n)); fila[i, :] = 1; A_eq.append(fila.ravel())</span>
+<span class="ln">for j in range(n):                      # cada ruta la hace exactamente un chofer</span>
+<span class="ln">    col = np.zeros((n, n)); col[:, j] = 1; A_eq.append(col.ravel())</span>
+<span class="ln">res = linprog(horas.ravel(), A_eq=np.array(A_eq), b_eq=np.ones(2 * n), bounds=(0, None), method="highs")</span>
+<span class="ln">print("programa lineal:", res.fun, "horas")</span>
+<span class="ln">print(np.round(res.x.reshape(n, n), 6) + 0.0)</span>
+<span class="ln"></span>
+<span class="ln"># 3. fuerza bruta: las 4! = 24 asignaciones</span>
+<span class="ln">todas = sorted((int(sum(horas[i, p[i]] for i in range(n))), p) for p in itertools.permutations(range(n)))</span>
+<span class="ln">print("fuerza bruta, las tres mejores:", todas[:3])</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 30 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><p class="cmd-nota">Windows, macOS y Linux</p><div class="cmd-l"><code>python choferes.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara el total de los tres métodos y la matriz de <code>res.x</code>.</span></li><li><span>Cambia <code>horas[2][2]</code> de 6 a 30 y vuelve a correr: el total debe ser 35, como en el simulador.</span></li><li><span>Pon <code>horas[3][1] = 999</code> para que el Chofer 4 no pueda hacer la Ruta Sur, y mira cómo se reasignan los demás y cuánto sube el total.</span></li></ol><p><b>Qué observar:</b> los tres dan 32 horas, y la matriz del programa lineal tiene solo ceros y unos aunque nunca se pidió que fueran enteros: es la unimodularidad total en acción. La fuerza bruta también halla 32, y la siguiente mejor asignación cuesta 35. Con la Ruta Sur prohibida para el Chofer 4, el total sube de 32 a 35 horas y cambian dos asignaciones (Chofer 1 pasa al Sur y Chofer 4 al Oeste). Con 100 choferes la fuerza bruta es imposible (100! asignaciones), pero <code>linear_sum_assignment</code> resuelve la matriz en una fracción de milisegundo y <code>linprog</code>, en una décima de segundo.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive la idea.</b> El reparto de mercancía se modela como transporte o flujo de costo mínimo en los módulos de planificación de los sistemas de gestión de transporte (TMS, <i>transportation management systems</i>). En Python, <code>scipy.optimize.linear_sum_assignment</code> resuelve asignaciones; OR-Tools tiene <code>LinearSumAssignment</code> y <code>SimpleMinCostFlow</code>; NetworkX trae <code>network_simplex</code>. La asignación aparece lejos de la logística: los rastreadores de objetos en video emparejan, cuadro tras cuadro, detecciones y trayectorias con el algoritmo húngaro, como el rastreador SORT (<i>Simple Online and Realtime Tracking</i>, 2016).</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>El transporte, el transbordo y la asignación son programas lineales sobre una <b>red</b>: cada restricción es el balance de un nodo. Se arrancan con una solución inicial (esquina noroeste, 734; costo mínimo, 774; Vogel, 674) y el <b>método de transporte</b> la mejora con un símplex sin tabla: multiplicadores <span class="math">u</span> y <span class="math">v</span>, costos reducidos <span class="math">c_{ij} - u_i - v_j</span> y un ciclo de <span class="math">\theta</span> palés. En la distribuidora basta un pivote para pasar de 734 a 674 USD por día. La asignación tiene su método, el húngaro, que resta mínimos y cubre ceros: 32 horas para cuatro choferes. Todos dan soluciones enteras gratis porque la matriz de incidencia de una red es <b>totalmente unimodular</b>. Si la matriz es totalmente unimodular, la relajación lineal ya da la solución entera.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Un problema de transporte tiene 4 almacenes y 6 destinos. ¿Cuántas variables tiene, cuántas restricciones independientes y cuántas casillas ocupa un plan básico?</summary><p><span class="math">4 \times 6 = 24</span> variables; <span class="math">4 + 6 = 10</span> restricciones, de las cuales una sobra, así que 9 independientes; y un plan básico ocupa <span class="math">m + n - 1 = 9</span> casillas.</p></details><details><summary>Dos almacenes con 40 y 30 palés atienden dos barrios que piden 35 y 45. ¿Qué hay que agregar para balancear, y de qué tamaño?</summary><p>Un origen ficticio con 10 palés (<span class="math">80 - 70</span>), con costo 0: lo que reciba de él un barrio es lo que queda sin atender.</p></details><details><summary>¿Por qué el método del costo mínimo puede perder frente a la esquina noroeste, como pasa en la distribuidora (774 contra 734)?</summary><p>Porque es codicioso: llena la casilla más barata sin considerar lo que le cuesta a las demás. En la distribuidora, La Vega gastó sus últimos 15 palés en Mirador y Puerto tuvo que llevar 10 a Los Cedros a 22 USD cada uno, en vez de los 10 de La Vega.</p></details><details><summary>Con <span class="math">u = (0, -2, -6)</span> y <span class="math">v_{\text{Los Cedros}} = 18</span>, ¿cuál es el costo reducido de La Vega a Los Cedros si su costo es 10, y qué significa?</summary><p><span class="math">10 - (-2) - 18 = -6</span>: cada palé que se mande por esa ruta (reacomodando el ciclo) ahorra 6 USD, así que el plan no es óptimo.</p></details><details><summary>Si se resta 5 a toda la fila 2 de una matriz de asignación, ¿cambia la asignación óptima y su costo?</summary><p>La asignación es la misma y su costo baja exactamente 5: toda asignación usa una casilla de esa fila.</p></details><details><summary>¿Por qué la matriz de un triángulo sin dirección no es totalmente unimodular y por qué importa?</summary><p>Su determinante es 2, no 0 ni <span class="math">\pm 1</span>. Importa porque con una matriz así la relajación lineal puede tener un vértice fraccionario, <span class="math">(\tfrac12, \tfrac12, \tfrac12)</span>, y ya no se puede garantizar una solución entera.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Por qué la aproximación de Vogel se conoce también como el método de las diferencias, y qué variantes de la penalización existen?<small>Pista: busca «Vogel's approximation method regret penalty transportation problem».</small></li><li>¿En qué se diferencia el método de la piedra al andar (<i>stepping stone</i>), que evalúa un ciclo por casilla, de calcular los multiplicadores <span class="math">u</span> y <span class="math">v</span> de una vez?<small>Pista: busca «MODI method u-v transportation stepping-stone».</small></li><li>¿Qué es el algoritmo de Jonker y Volgenant para asignación y por qué SciPy lo usa en lugar del húngaro clásico?<small>Pista: busca «Jonker Volgenant linear assignment algorithm».</small></li><li>Según Birkhoff (1946) y von Neumann (1953), ¿cómo se descompone una matriz doblemente estocástica de <span class="math">3 \times 3</span> en permutaciones?<small>Pista: busca «Birkhoff polytope doubly stochastic permutation matrices».</small></li><li>¿Qué son las matrices de intervalos y las de unos consecutivos, y qué otros modelos de turnos son totalmente unimodulares?<small>Pista: busca «consecutive ones property totally unimodular».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Hungarian_algorithm" target="_blank" rel="noopener">Wikipedia, «Hungarian algorithm» <small>el método de Kuhn y Munkres, con la historia y las mejoras a O(n³), en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Transportation_theory_%28mathematics%29" target="_blank" rel="noopener">Wikipedia, «Transportation theory» <small>el problema de transporte y su historia, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Unimodular_matrix" target="_blank" rel="noopener">Wikipedia, «Unimodular matrix» <small>matrices unimodulares y totalmente unimodulares, y el teorema de Hoffman y Kruskal, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html" target="_blank" rel="noopener">SciPy, <code>linear_sum_assignment</code> <small>la función de asignación que se usa en la práctica, en inglés</small></a><a class="vid" href="https://developers.google.com/optimization/assignment/assignment_example" target="_blank" rel="noopener">Google OR-Tools, asignación lineal <small>asignación y flujo de costo mínimo en Python, con ejemplos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="07-lab-1"]');
+const $=id=>raiz.querySelector('#l71-'+id);
+const ALM=['Puerto','La Vega','Bellavista'];
+const BAR=['Centro','Puerto','Mirador','La Vega','El Prado','San Rafael','Los Cedros','Bellavista'];
+const KM=[[3,0,4,7,8,8,11,6],[4,7,3,0,2,4,5,6],[9,6,9,6,8,2,6,0]];
+const OF0=[60,50,40],DEM0=[30,14,21,14,21,14,18,18],BIG=100000;
+let of=OF0.slice(),dem=DEM0.slice();
+function miles(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function dec(n){return String(Math.round(n*10)/10).replace('.',',');}
+// ---------- llenar selectores
+(function(){
+  let h='<option value="-1" selected>Ninguna</option>';
+  for(let i=0;i<3;i++)for(let j=0;j<8;j++)h+='<option value="'+(i*8+j)+'">'+ALM[i]+' → '+BAR[j]+'</option>';
+  $('ban').innerHTML=h;
+  $('bar').innerHTML=BAR.map((b,j)=>'<option value="'+j+'">'+b+'</option>').join('');
+})();
+// ---------- el problema (con origen o destino ficticio si no está balanceado)
+function armar(){
+  const tf=+$('tf').value,ban=+$('ban').value;
+  const nr=3,nc=8;
+  const cost=[];
+  for(let i=0;i<nr;i++){cost.push([]);for(let j=0;j<nc;j++)cost[i].push(i*8+j===ban?BIG:tf*KM[i][j]);}
+  const o=of.slice(),d=dem.slice();
+  const so=o.reduce((a,b)=>a+b,0),sd=d.reduce((a,b)=>a+b,0);
+  let ficticio=null;
+  if(so>sd){for(let i=0;i<nr;i++)cost[i].push(0);d.push(so-sd);ficticio='col';}
+  else if(sd>so){cost.push(new Array(nc).fill(0));o.push(sd-so);ficticio='fila';}
+  return {cost,o,d,nr:cost.length,nc:cost[0].length,ficticio};
+}
+function noroeste(P){
+  const o=P.o.slice(),d=P.d.slice(),X=P.cost.map(r=>r.map(()=>0));
+  let i=0,j=0;
+  while(i<P.nr&&j<P.nc){const q=Math.min(o[i],d[j]);X[i][j]=q;o[i]-=q;d[j]-=q;if(o[i]===0)i++;else j++;}
+  return X;
+}
+function costoMinimo(P){
+  const o=P.o.slice(),d=P.d.slice(),X=P.cost.map(r=>r.map(()=>0)),cel=[];
+  for(let i=0;i<P.nr;i++)for(let j=0;j<P.nc;j++)cel.push([P.cost[i][j],i,j]);
+  cel.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+  cel.forEach(c=>{const q=Math.min(o[c[1]],d[c[2]]);if(q>0){X[c[1]][c[2]]=q;o[c[1]]-=q;d[c[2]]-=q;}});
+  return X;
+}
+function vogel(P){
+  const o=P.o.slice(),d=P.d.slice(),X=P.cost.map(r=>r.map(()=>0));
+  let fv=[],cs=[];for(let i=0;i<P.nr;i++)fv.push(i);for(let j=0;j<P.nc;j++)cs.push(j);
+  while(fv.length&&cs.length){
+    const pen=[];
+    fv.forEach(i=>{const v=cs.map(j=>P.cost[i][j]).sort((a,b)=>a-b);pen.push([v.length>1?v[1]-v[0]:v[0],'f',i]);});
+    cs.forEach(j=>{const v=fv.map(i=>P.cost[i][j]).sort((a,b)=>a-b);pen.push([v.length>1?v[1]-v[0]:v[0],'c',j]);});
+    const mejor=Math.max.apply(null,pen.map(p=>p[0])),sel=pen.filter(p=>p[0]===mejor)[0];
+    let i,j;
+    if(sel[1]==='f'){i=sel[2];j=cs.slice().sort((a,b)=>P.cost[i][a]-P.cost[i][b]||a-b)[0];}
+    else{j=sel[2];i=fv.slice().sort((a,b)=>P.cost[a][j]-P.cost[b][j]||a-b)[0];}
+    const q=Math.min(o[i],d[j]);X[i][j]=q;o[i]-=q;d[j]-=q;
+    if(o[i]===0)fv=fv.filter(x=>x!==i);
+    if(d[j]===0)cs=cs.filter(x=>x!==j);
+  }
+  return X;
+}
+// ---------- óptimo: flujo de costo mínimo por caminos más baratos (Bellman-Ford) en el grafo de dos capas
+function optimo(P){
+  const n=P.nr+P.nc+2,S=0,T=n-1,E=[];
+  function arco(u,v,c,k){E.push({u:u,v:v,c:c,k:k,f:0});E.push({u:v,v:u,c:0,k:-k,f:0});}
+  for(let i=0;i<P.nr;i++)arco(S,1+i,P.o[i],0);
+  const idx=[];
+  for(let i=0;i<P.nr;i++){idx.push([]);for(let j=0;j<P.nc;j++){idx[i].push(E.length);arco(1+i,1+P.nr+j,1e9,P.cost[i][j]);}}
+  for(let j=0;j<P.nc;j++)arco(1+P.nr+j,T,P.d[j],0);
+  for(;;){
+    const dist=new Array(n).fill(Infinity),prev=new Array(n).fill(-1);dist[S]=0;
+    for(let r=0;r<n;r++){let ch=false;
+      for(let e=0;e<E.length;e++){const a=E[e];if(a.c-a.f>0&&dist[a.u]+a.k<dist[a.v]-1e-9){dist[a.v]=dist[a.u]+a.k;prev[a.v]=e;ch=true;}}
+      if(!ch)break;}
+    if(dist[T]===Infinity)break;
+    let b=Infinity,v=T;while(v!==S){const a=E[prev[v]];b=Math.min(b,a.c-a.f);v=a.u;}
+    v=T;while(v!==S){const e=prev[v];E[e].f+=b;E[e^1].f-=b;v=E[e].u;}
+  }
+  return idx.map(r=>r.map(e=>E[e].f));
+}
+function costoDe(P,X){let t=0;for(let i=0;i<P.nr;i++)for(let j=0;j<P.nc;j++)t+=X[i][j]*P.cost[i][j];return t;}
+// ---------- dibujo
+const WX=96,BX=604,WY=[96,210,324];
+function by(j){return 30+j*51;}
+function dibujar(){
+  const P=armar(),met=$('met').value;
+  const X=({nw:noroeste,cm:costoMinimo,vg:vogel,op:optimo})[met](P);
+  const Xo=met==='op'?X:optimo(P);
+  const c=costoDe(P,X),co=costoDe(P,Xo);
+  const usaBan=(+$('ban').value>=0)&&X[Math.floor(+$('ban').value/8)][+$('ban').value%8]>0;
+  let s='';
+  for(let i=0;i<3;i++)for(let j=0;j<8;j++)s+='<line x1="'+WX+'" y1="'+WY[i]+'" x2="'+BX+'" y2="'+by(j)+'" style="stroke:var(--line);stroke-width:1"/>';
+  let rutas=0;
+  for(let i=0;i<3;i++)for(let j=0;j<8;j++){
+    const q=X[i][j];if(q<=0)continue;rutas++;
+    const prohib=i*8+j===+$('ban').value;
+    s+='<line x1="'+WX+'" y1="'+WY[i]+'" x2="'+BX+'" y2="'+by(j)+'" style="stroke:'+(prohib?'var(--warm)':'var(--c-red)')+';stroke-width:'+(1.5+q*0.22)+';stroke-linecap:round'+(prohib?';stroke-dasharray:6 4':'')+'"/>';
+  }
+  for(let i=0;i<3;i++)for(let j=0;j<8;j++){
+    const q=X[i][j];if(q<=0)continue;
+    const t=0.72,x=WX+(BX-WX)*t,y=WY[i]+(by(j)-WY[i])*t;
+    s+='<rect x="'+(x-14)+'" y="'+(y-10)+'" width="28" height="18" rx="5" style="fill:var(--card);stroke:var(--c-red);stroke-width:1"/><text x="'+x+'" y="'+(y+3)+'" text-anchor="middle" style="font-size:12px;font-weight:700">'+q+'</text>';
+  }
+  for(let i=0;i<3;i++){
+    const env=X[i].slice(0,8).reduce((a,b)=>a+b,0),sobra=of[i]-env;
+    s+='<circle cx="'+WX+'" cy="'+WY[i]+'" r="30" style="fill:var(--card);stroke:var(--c-enl);stroke-width:2.5"/>';
+    s+='<text x="'+WX+'" y="'+(WY[i]-2)+'" text-anchor="middle" style="font-size:12px;font-weight:700">'+ALM[i]+'</text><text x="'+WX+'" y="'+(WY[i]+13)+'" text-anchor="middle" class="m" style="font-size:11px">'+of[i]+' palés</text>';
+    s+='<text x="'+(WX-34)+'" y="'+(WY[i]+50)+'" class="'+(sobra>0?'w':'m')+'" style="font-size:11px">'+(sobra>0?'sin enviar: '+sobra:'envía '+env)+'</text>';
+  }
+  for(let j=0;j<8;j++){
+    let rec=0;for(let i=0;i<3;i++)rec+=X[i][j];
+    const falta=dem[j]-rec;
+    s+='<rect x="'+(BX+2)+'" y="'+(by(j)-17)+'" width="92" height="34" rx="8" style="fill:var(--card);stroke:'+(falta>0?'var(--warm)':'var(--c-red)')+';stroke-width:1.6"/>';
+    s+='<text x="'+(BX+48)+'" y="'+(by(j)-3)+'" text-anchor="middle" style="font-size:12px;font-weight:700">'+BAR[j]+'</text>';
+    s+='<text x="'+(BX+48)+'" y="'+(by(j)+11)+'" text-anchor="middle" class="'+(falta>0?'w':'m')+'" style="font-size:11px">pide '+dem[j]+(falta>0?' · faltan '+falta:'')+'</text>';
+  }
+  $('svg').innerHTML=s;
+  const so=of.reduce((a,b)=>a+b,0),sd=dem.reduce((a,b)=>a+b,0);
+  const nom=({nw:'La esquina noroeste',cm:'El costo mínimo',vg:'Vogel',op:'El óptimo'})[met];
+  let m;
+  if(usaBan&&met!=='op')m='Este método no respeta la ruta prohibida: usa Puerto, La Vega o Bellavista por una ruta que no existe. Cambia al método óptimo para ver cómo se reacomoda.';
+  else if(co>=BIG)m='No hay plan posible sin esa ruta: la oferta y la demanda obligan a usarla.';
+  else{
+    m=nom+' manda '+(so<sd?so:sd)+' palés por '+rutas+' rutas y cuesta <b>'+miles(c)+' USD por día</b>.';
+    if(met!=='op')m+=' El óptimo cuesta '+miles(co)+': '+(c===co?'este plan ya es óptimo.':'sobran '+miles(c-co)+' USD por día ('+dec(100*(c-co)/co)+' %).');
+    else m+=' Ningún plan cuesta menos.';
+  }
+  if(so!==sd)m+=' Oferta total '+so+', demanda total '+sd+': '+(so>sd?'sobran '+(so-sd)+' palés en los almacenes.':'faltan '+(sd-so)+' palés para atender a todos.');
+  $('out').innerHTML='<span>'+m+'</span>';
+}
+function leer(){
+  of=[+$('o0').value,+$('o1').value,+$('o2').value];
+  const j=+$('bar').value;dem[j]=+$('dm').value;
+  for(let i=0;i<3;i++)$('o'+i+'-o').textContent=of[i];
+  $('dm-o').textContent=dem[j];$('tf-o').textContent=dec(+$('tf').value);
+  $('dm-l').textContent='Demanda de '+BAR[j];
+  dibujar();
+}
+$('bar').addEventListener('change',()=>{$('dm').value=dem[+$('bar').value];leer();});
+['met','ban','o0','o1','o2','dm','tf'].forEach(k=>{$(k).addEventListener('input',leer);$(k).addEventListener('change',leer);});
+$('reset').addEventListener('click',()=>{of=OF0.slice();dem=DEM0.slice();$('o0').value=60;$('o1').value=50;$('o2').value=40;$('tf').value=2;$('ban').value=-1;$('bar').value=0;$('dm').value=dem[0];leer();});
+$('dm').value=dem[0];leer();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="07-lab-2"]');
+const $=id=>raiz.querySelector('#l72-'+id);
+const CH=['Chofer 1','Chofer 2','Chofer 3','Chofer 4'],RU=['Norte','Sur','Este','Oeste'],N=4;
+const CURSO=[[9,11,14,11],[6,15,13,13],[12,13,6,8],[11,9,10,12]];
+const PUENTE=[[9,11,14,11],[6,15,13,13],[12,13,30,8],[11,9,10,12]];
+let H=CURSO.map(r=>r.slice()),pasos=[],k=0;
+const copia=M=>M.map(r=>r.slice());
+function lista(a){return a.length?a.join(', '):'ninguna';}
+function calcular(H0){
+  const P=[];let M=copia(H0);
+  P.push({t:'Matriz original',M:copia(M),msg:'Horas de cada chofer en cada ruta. Hay 4! = 24 asignaciones posibles; el método encuentra la mejor sin probarlas todas.'});
+  const rm=M.map(r=>Math.min.apply(null,r));M=M.map((r,i)=>r.map(x=>x-rm[i]));
+  P.push({t:'1. Restar el mínimo de cada fila',M:copia(M),msg:'A cada fila se le resta su menor valor ('+rm.join(', ')+'): cada chofer queda con al menos una ruta de costo cero. Toda asignación completa cuesta ahora exactamente '+rm.reduce((a,b)=>a+b,0)+' horas menos, así que la mejor sigue siendo la misma.'});
+  const cm=[];for(let j=0;j<N;j++){let m=Infinity;for(let i=0;i<N;i++)m=Math.min(m,M[i][j]);cm.push(m);}
+  M=M.map(r=>r.map((x,j)=>x-cm[j]));
+  P.push({t:'2. Restar el mínimo de cada columna',M:copia(M),msg:'A cada columna se le resta su menor valor ('+cm.join(', ')+'): cada ruta queda con al menos un chofer de costo cero.'});
+  for(let it=0;it<60;it++){
+    const mc=new Array(N).fill(-1),mr=new Array(N).fill(-1);
+    function aug(i,vis){for(let j=0;j<N;j++){if(M[i][j]===0&&!vis[j]){vis[j]=true;if(mc[j]<0||aug(mc[j],vis)){mc[j]=i;mr[i]=j;return true;}}}return false;}
+    for(let i=0;i<N;i++)aug(i,{});
+    const tam=mr.filter(x=>x>=0).length;
+    const Zr=new Set(),Zc=new Set();for(let i=0;i<N;i++)if(mr[i]<0)Zr.add(i);
+    const pila=Array.from(Zr);
+    while(pila.length){const i=pila.pop();for(let j=0;j<N;j++){if(M[i][j]===0&&!Zc.has(j)){Zc.add(j);if(mc[j]>=0&&!Zr.has(mc[j])){Zr.add(mc[j]);pila.push(mc[j]);}}}}
+    const fil=[],col=[];for(let i=0;i<N;i++)if(!Zr.has(i))fil.push(i);Zc.forEach(j=>col.push(j));col.sort();
+    const lineas=fil.length+col.length;
+    P.push({t:'3. Cubrir los ceros con el menor número de líneas',M:copia(M),fil:fil,col:col,
+      msg:'Los ceros se cubren con '+lineas+' línea'+(lineas===1?'':'s')+' (filas: '+lista(fil.map(i=>CH[i]))+'; columnas: '+lista(col.map(j=>RU[j]))+'). '+(tam===N?'Son '+N+', tantas como choferes: ya hay una asignación completa entre los ceros.':'Son menos de '+N+': todavía no se puede asignar a todos con ceros.')});
+    if(tam===N){
+      const as=[];let tot=0;for(let i=0;i<N;i++){as.push([i,mr[i]]);tot+=H0[i][mr[i]];}
+      P.push({t:'4. Asignar entre los ceros',M:copia(M),asig:as,total:tot,msg:'Se elige un cero por fila y por columna. El costo se mide con las horas originales: '+as.map(a=>CH[a[0]]+' en la Ruta '+RU[a[1]]+' ('+H0[a[0]][a[1]]+' h)').join('; ')+'. Total: '+tot+' horas.'});
+      return P;
+    }
+    let d=Infinity;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(Zr.has(i)&&!Zc.has(j))d=Math.min(d,M[i][j]);
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(Zr.has(i)&&!Zc.has(j))M[i][j]-=d;else if(!Zr.has(i)&&Zc.has(j))M[i][j]+=d;}
+    P.push({t:'5. Ajustar con δ = '+d,M:copia(M),msg:'El menor número que ninguna línea cubre es δ = '+d+'. Se resta de todo lo no cubierto y se suma a lo cubierto por dos líneas; aparecen ceros nuevos y no se pierde ninguno que ya sirviera. Se vuelve a cubrir.'});
+  }
+  return P;
+}
+// ---------- cuadrícula de entradas
+(function(){
+  let h='<span></span>'+RU.map(r=>'<span class="h">Ruta '+r+'</span>').join('');
+  for(let i=0;i<N;i++){h+='<span>'+CH[i]+'</span>';for(let j=0;j<N;j++)h+='<input type="number" min="0" max="99" step="1" id="l72-c'+i+j+'" aria-label="'+CH[i]+', Ruta '+RU[j]+'" value="'+H[i][j]+'">';}
+  $('grid').innerHTML=h;
+})();
+function ponerEntradas(){for(let i=0;i<N;i++)for(let j=0;j<N;j++)$('c'+i+j).value=H[i][j];}
+function recalcular(){pasos=calcular(H);k=0;dibujar();}
+function dibujar(){
+  const p=pasos[k],X0=170,Y0=70,cw=96,ch=48;
+  let s='<text x="20" y="28" style="font-size:14px;font-weight:700">'+p.t+'</text>';
+  s+='<text x="20" y="46" class="m" style="font-size:11px">paso '+(k+1)+' de '+pasos.length+'</text>';
+  for(let j=0;j<N;j++)s+='<text x="'+(X0+j*cw+cw/2)+'" y="'+(Y0-8)+'" text-anchor="middle" class="m" style="font-size:12px;font-weight:600">'+RU[j]+'</text>';
+  for(let i=0;i<N;i++){
+    s+='<text x="'+(X0-12)+'" y="'+(Y0+i*ch+ch/2+5)+'" text-anchor="end" class="m" style="font-size:12px;font-weight:600">'+CH[i]+'</text>';
+    for(let j=0;j<N;j++){
+      const v=p.M[i][j],cero=v===0,as=p.asig&&p.asig.some(a=>a[0]===i&&a[1]===j);
+      const fill=as?'var(--c-enl-s)':(cero&&k>0?'var(--c-fis-s)':'var(--card)'),st=as?'var(--c-enl)':(cero&&k>0?'var(--c-fis)':'var(--line)');
+      s+='<rect x="'+(X0+j*cw+3)+'" y="'+(Y0+i*ch+3)+'" width="'+(cw-6)+'" height="'+(ch-6)+'" rx="8" style="fill:'+fill+';stroke:'+st+';stroke-width:'+(as?2.4:1.3)+'"/>';
+      s+='<text x="'+(X0+j*cw+cw/2)+'" y="'+(Y0+i*ch+ch/2+6)+'" text-anchor="middle" style="font-size:'+(cero&&k>0?19:17)+'px;font-weight:'+(cero&&k>0?800:500)+'">'+v+'</text>';
+    }
+  }
+  (p.fil||[]).forEach(i=>{s+='<line x1="'+(X0-6)+'" y1="'+(Y0+i*ch+ch/2)+'" x2="'+(X0+N*cw+6)+'" y2="'+(Y0+i*ch+ch/2)+'" style="stroke:var(--warm);stroke-width:4;opacity:.8;stroke-linecap:round"/>';});
+  (p.col||[]).forEach(j=>{s+='<line x1="'+(X0+j*cw+cw/2)+'" y1="'+(Y0-4)+'" x2="'+(X0+j*cw+cw/2)+'" y2="'+(Y0+N*ch+4)+'" style="stroke:var(--warm);stroke-width:4;opacity:.8;stroke-linecap:round"/>';});
+  if(p.total!==undefined)s+='<text x="'+(X0+N*cw/2)+'" y="'+(Y0+N*ch+34)+'" text-anchor="middle" style="font-size:16px;font-weight:700;fill:var(--good)">Total: '+p.total+' horas</text>';
+  else s+='<text x="'+(X0+N*cw/2)+'" y="'+(Y0+N*ch+34)+'" text-anchor="middle" class="m" style="font-size:12px">naranja: ceros · rojo: líneas que cubren los ceros</text>';
+  $('svg').innerHTML=s;
+  $('out').innerHTML='<span>'+p.msg+'</span>';
+  $('ant').disabled=k===0;$('sig').disabled=k===pasos.length-1;
+}
+$('sig').addEventListener('click',()=>{if(k<pasos.length-1){k++;dibujar();}});
+$('ant').addEventListener('click',()=>{if(k>0){k--;dibujar();}});
+$('fin').addEventListener('click',()=>{k=pasos.length-1;dibujar();});
+$('ini').addEventListener('click',()=>{k=0;dibujar();});
+$('pre').addEventListener('change',()=>{
+  const v=$('pre').value;
+  if(v==='curso'){H=copia(CURSO);ponerEntradas();}
+  else if(v==='puente'){H=copia(PUENTE);ponerEntradas();}
+  recalcular();
+});
+for(let i=0;i<N;i++)for(let j=0;j<N;j++)$('c'+i+j).addEventListener('input',()=>{
+  const x=parseInt($('c'+i+j).value,10);
+  if(isNaN(x)||x<0)return;
+  H[i][j]=Math.min(99,x);
+  $('pre').value='pers';recalcular();
+});
+recalcular();
+})();
+</script>
+</body>
+</html>
