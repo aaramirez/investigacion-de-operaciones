@@ -1,0 +1,37 @@
+# Investigación de operaciones
+
+> Cómo se convierten las decisiones de una empresa en modelos que se resuelven: programación lineal y el símplex, dualidad, programación entera, redes, programación dinámica, colas, inventarios, decisiones bajo incertidumbre, metaheurísticas y solucionadores.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/investigacion-de-operaciones/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/investigacion-de-operaciones/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/investigacion-de-operaciones/temario.md)
+
+## Parte 1 · Programación lineal
+
+- [01. Modelar decisiones](https://aaramirez.github.io/investigacion-de-operaciones/01-modelar-decisiones.md)
+- [02. Programación lineal](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.md)
+- [03. El método símplex](https://aaramirez.github.io/investigacion-de-operaciones/03-metodo-simplex.md)
+- [04. Dualidad y sensibilidad](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.md)
+
+## Parte 2 · Enteros y redes
+
+- [05. Programación entera](https://aaramirez.github.io/investigacion-de-operaciones/05-programacion-entera.md)
+- [06. Ramificación y acotamiento](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.md)
+- [07. Transporte y asignación](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.md)
+- [08. Flujos y rutas](https://aaramirez.github.io/investigacion-de-operaciones/08-flujos-y-rutas.md)
+
+## Parte 3 · Tiempo e incertidumbre
+
+- [09. Programación dinámica](https://aaramirez.github.io/investigacion-de-operaciones/09-programacion-dinamica.md)
+- [10. Teoría de colas](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.md)
+- [11. Inventarios](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.md)
+- [12. Decisiones bajo incertidumbre](https://aaramirez.github.io/investigacion-de-operaciones/12-decisiones-bajo-incertidumbre.md)
+
+## Parte 4 · Problemas grandes y solucionadores
+
+- [13. Heurísticas y metaheurísticas](https://aaramirez.github.io/investigacion-de-operaciones/13-heuristicas-y-metaheuristicas.md)
+- [14. Solucionadores en la práctica](https://aaramirez.github.io/investigacion-de-operaciones/14-solucionadores-en-la-practica.md)
