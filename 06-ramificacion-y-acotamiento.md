@@ -30,7 +30,7 @@ Cada hijo es de nuevo un problema entero con la misma forma que el original, y s
 
 **Teorema 6.1** (ramificar no pierde ningún entero). Sea $v$ el valor no entero de una variable entera $x_j$ en la solución de la relajación de un problema. Los dos subproblemas, con $x_j \le \lfloor v \rfloor$ y con $x_j \ge \lceil v \rceil$, contienen juntos todas las soluciones enteras factibles del problema original, y ninguno contiene la solución fraccionaria actual.
 
-**Demostración · [Teorema 6.1](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-ramificar).** Como $v$ no es entero, $\lceil v \rceil = \lfloor v \rfloor + 1$. Una solución entera factible tiene $x_j$ entero: o es a lo sumo $\lfloor v \rfloor$ o es al menos $\lfloor v \rfloor + 1 = \lceil v \rceil$, porque no hay enteros entre los dos. Está, entonces, en uno de los dos subproblemas. Y la solución fraccionaria actual tiene $x_j = v$, con $\lfloor v \rfloor < v < \lceil v \rceil$: no cumple ninguna de las dos desigualdades nuevas. $\blacksquare$
+**Demostración · [Teorema 6.1](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-ramificar).** Como $v$ no es entero, $\lceil v \rceil = \lfloor v \rfloor + 1$. Una solución entera factible tiene $x_j$ entero: o es a lo sumo $\lfloor v \rfloor$ o es al menos $\lfloor v \rfloor + 1 = \lceil v \rceil$, porque no hay enteros entre los dos. Está, entonces, en uno de los dos subproblemas. Y la solución fraccionaria actual tiene $x_j = v$, con $\lfloor v \rfloor < v < \lceil v \rceil$: no cumple ninguna de las dos desigualdades nuevas.
 
 ∎
 
@@ -52,7 +52,7 @@ Hay tres razones para podar un nodo:
 
 **Teorema 6.2** (podar por cota es seguro). Sea $\bar z$ el valor de la incumbente (un plan entero factible) y sea $z_N$ el valor óptimo de la relajación de un nodo $N$, de un problema de maximización. Si $z_N \le \bar z$, ningún plan entero del subárbol de $N$ vale más que $\bar z$, y se puede descartar sin perder el óptimo.
 
-**Demostración · [Teorema 6.2](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-poda).** Todo plan entero del subárbol de $N$ es factible para la relajación de $N$ (sección 5 del capítulo 5), así que vale a lo sumo $z_N$. Como $z_N \le \bar z$, vale a lo sumo $\bar z$, que ya se tiene. Descartar el subárbol deja intacto el máximo entre los planes conocidos y los que quedan por explorar. $\blacksquare$
+**Demostración · [Teorema 6.2](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-poda).** Todo plan entero del subárbol de $N$ es factible para la relajación de $N$ (sección 5 del capítulo 5), así que vale a lo sumo $z_N$. Como $z_N \le \bar z$, vale a lo sumo $\bar z$, que ya se tiene. Descartar el subárbol deja intacto el máximo entre los planes conocidos y los que quedan por explorar.
 
 ∎
 
@@ -239,7 +239,7 @@ Este corte deja fuera el vértice $(3{,}75;\ 2{,}25)$, porque $3 \cdot 3{,}75 + 
 
 **Teorema 6.3** (el corte de Gomory es válido y corta). Sea una fila de la tabla óptima de un problema entero, $x_B + \sum_{j \in N} a_j x_j = b$, con todas las variables enteras no negativas (las holguras incluidas, lo que ocurre cuando los coeficientes y los lados derechos de las restricciones son enteros), $b$ fraccionario y $N$ las variables no básicas. Entonces $\sum_{j \in N} \{a_j\}\, x_j \ge \{b\}$ lo cumple todo punto entero factible, y no lo cumple la solución básica actual.
 
-**Demostración · [Teorema 6.3](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-gomory).** Se separa cada coeficiente en parte entera y fraccionaria, $a_j = \lfloor a_j \rfloor + \{a_j\}$, y lo mismo con $b$. La fila queda $x_B + \sum_j \lfloor a_j \rfloor x_j - \lfloor b \rfloor = \{b\} - \sum_j \{a_j\}\, x_j$. Para un punto entero, el lado izquierdo es un entero, así que $\{b\} - \sum_j \{a_j\}\, x_j$ es entero. Además es menor o igual que $\{b\} < 1$, porque $\sum_j \{a_j\}\, x_j \ge 0$ (partes fraccionarias y variables no negativas); un entero menor que 1 es a lo sumo 0, y de ahí $\sum_j \{a_j\}\, x_j \ge \{b\}$. La solución básica actual tiene todas las no básicas en 0: la suma vale 0, que es menor que $\{b\} > 0$, y la incumple. $\blacksquare$
+**Demostración · [Teorema 6.3](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-gomory).** Se separa cada coeficiente en parte entera y fraccionaria, $a_j = \lfloor a_j \rfloor + \{a_j\}$, y lo mismo con $b$. La fila queda $x_B + \sum_j \lfloor a_j \rfloor x_j - \lfloor b \rfloor = \{b\} - \sum_j \{a_j\}\, x_j$. Para un punto entero, el lado izquierdo es un entero, así que $\{b\} - \sum_j \{a_j\}\, x_j$ es entero. Además es menor o igual que $\{b\} < 1$, porque $\sum_j \{a_j\}\, x_j \ge 0$ (partes fraccionarias y variables no negativas); un entero menor que 1 es a lo sumo 0, y de ahí $\sum_j \{a_j\}\, x_j \ge \{b\}$. La solución básica actual tiene todas las no básicas en 0: la suma vale 0, que es menor que $\{b\} > 0$, y la incumple.
 
 ∎
 

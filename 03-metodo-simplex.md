@@ -61,7 +61,7 @@ De ahí sale la **prueba de optimalidad** (*optimality test*): si **todos** los 
 
 **Teorema 3.1** (prueba de optimalidad). Sea $B$ una base factible de $\max\{c^\top x : Ax = b,\ x \ge 0\}$ y sea $d_j = c_B^\top B^{-1} a_j - c_j$ el costo reducido de la variable $j$ (cero para las básicas). Si $d_j \ge 0$ para todo $j$, la solución básica de $B$ es óptima.
 
-**Demostración · [Teorema 3.1](https://aaramirez.github.io/investigacion-de-operaciones/03-metodo-simplex.html#c3-optimalidad).** Sea $x$ cualquier solución factible. Con $y^\top = c_B^\top B^{-1}$ se tiene $c^\top x = \sum_j c_j x_j = \sum_j (y^\top a_j - d_j)\,x_j = y^\top A x - d^\top x = y^\top b - d^\top x$, porque $Ax = b$. Como $d \ge 0$ y $x \ge 0$, resulta $c^\top x \le y^\top b$. Para la solución básica de $B$ las variables no básicas valen cero y las básicas tienen $d_j = 0$, así que $d^\top x = 0$ y $c^\top x = y^\top b$. Ninguna solución factible supera ese valor. $\blacksquare$
+**Demostración · [Teorema 3.1](https://aaramirez.github.io/investigacion-de-operaciones/03-metodo-simplex.html#c3-optimalidad).** Sea $x$ cualquier solución factible. Con $y^\top = c_B^\top B^{-1}$ se tiene $c^\top x = \sum_j c_j x_j = \sum_j (y^\top a_j - d_j)\,x_j = y^\top A x - d^\top x = y^\top b - d^\top x$, porque $Ax = b$. Como $d \ge 0$ y $x \ge 0$, resulta $c^\top x \le y^\top b$. Para la solución básica de $B$ las variables no básicas valen cero y las básicas tienen $d_j = 0$, así que $d^\top x = 0$ y $c^\top x = y^\top b$. Ninguna solución factible supera ese valor.
 
 ∎
 

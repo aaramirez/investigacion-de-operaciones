@@ -149,7 +149,7 @@ Si se cierran esos arcos, no se puede ir de $s$ a $t$: es un cuello de botella, 
 
 **Teorema 8.1** (un flujo nunca supera a un corte). Para cualquier flujo factible $x$ y cualquier corte $(S, T)$, $|x| \le k(S, T)$.
 
-**Demostración · [Teorema 8.1](https://aaramirez.github.io/investigacion-de-operaciones/08-flujos-y-rutas.html#c8-debil).** Se suman las ecuaciones de conservación de todos los nodos de $S$: solo la fuente tiene oferta neta, así que la suma da $|x|$. En la suma, el flujo de un arco con ambos extremos en $S$ aparece una vez sumando y una restando, y se cancela. Queda $|x| = \sum_{i \in S, j \in T} x_{ij} - \sum_{j \in T, i \in S} x_{ji}$. El primer término es a lo sumo $k(S,T)$, porque $x_{ij} \le k_{ij}$; el segundo no es negativo. Entonces $|x| \le k(S,T)$. $\blacksquare$
+**Demostración · [Teorema 8.1](https://aaramirez.github.io/investigacion-de-operaciones/08-flujos-y-rutas.html#c8-debil).** Se suman las ecuaciones de conservación de todos los nodos de $S$: solo la fuente tiene oferta neta, así que la suma da $|x|$. En la suma, el flujo de un arco con ambos extremos en $S$ aparece una vez sumando y una restando, y se cancela. Queda $|x| = \sum_{i \in S, j \in T} x_{ij} - \sum_{j \in T, i \in S} x_{ji}$. El primer término es a lo sumo $k(S,T)$, porque $x_{ij} \le k_{ij}$; el segundo no es negativo. Entonces $|x| \le k(S,T)$.
 
 ∎
 
@@ -179,7 +179,7 @@ $$
 
 Un flujo y un corte de igual valor: por el teorema anterior, el corte es mínimo y la igualdad queda demostrada.
 
-**Enteros.** Con capacidades enteras, la red residual tiene capacidades enteras, y cada aumento suma un entero; la matriz de incidencia es totalmente unimodular ([capítulo 7](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html)), y por eso hay un óptimo entero. $\blacksquare$
+**Enteros.** Con capacidades enteras, la red residual tiene capacidades enteras, y cada aumento suma un entero; la matriz de incidencia es totalmente unimodular ([capítulo 7](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html)), y por eso hay un óptimo entero.
 
 ∎
 

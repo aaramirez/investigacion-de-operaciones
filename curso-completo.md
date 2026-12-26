@@ -740,7 +740,7 @@ Cada restricción $a^{\top}x \le b$ divide el espacio en dos mitades y deja una:
 
 **Teorema 2.2** (la región factible es convexa). Todo semiespacio es convexo y toda intersección de conjuntos convexos es convexa. En consecuencia, la región factible $P = \{x : Ax \le b,\ x \ge 0\}$ es un conjunto convexo.
 
-**Demostración · [Teorema 2.2](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html#c02-conv).** Sea $H = \{x : a^{\top}x \le \beta\}$ y sean $x, y \in H$, $\lambda \in [0, 1]$. Entonces $a^{\top}(\lambda x + (1-\lambda)y) = \lambda\, a^{\top}x + (1-\lambda)\, a^{\top}y \le \lambda\beta + (1-\lambda)\beta = \beta$, así que el punto está en $H$. Si $x$ e $y$ están en cada $C_k$ de una familia de convexos, el segmento que los une está en cada $C_k$, y por tanto en su intersección. $P$ es la intersección de los $m + n$ semiespacios de $Ax \le b$ y $-x_j \le 0$. $\blacksquare$
+**Demostración · [Teorema 2.2](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html#c02-conv).** Sea $H = \{x : a^{\top}x \le \beta\}$ y sean $x, y \in H$, $\lambda \in [0, 1]$. Entonces $a^{\top}(\lambda x + (1-\lambda)y) = \lambda\, a^{\top}x + (1-\lambda)\, a^{\top}y \le \lambda\beta + (1-\lambda)\beta = \beta$, así que el punto está en $H$. Si $x$ e $y$ están en cada $C_k$ de una familia de convexos, el segmento que los une está en cada $C_k$, y por tanto en su intersección. $P$ es la intersección de los $m + n$ semiespacios de $Ax \le b$ y $-x_j \le 0$.
 
 ∎
 
@@ -789,7 +789,7 @@ La solución gráfica sugiere que basta mirar los vértices. Esa sospecha es un 
 
 **Demostración · [Lema 2.4](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html#c02-lema-vertice).** ($\Leftarrow$) Sea $x = \lambda y + (1-\lambda)z$ con $y, z \in P$ y $0 < \lambda < 1$. Para cada $i$ activa en $x$: $a_i^{\top}y \le b_i$, $a_i^{\top}z \le b_i$ y $\lambda\, a_i^{\top}y + (1-\lambda)\, a_i^{\top}z = b_i$. Una combinación con pesos positivos de dos números $\le b_i$ solo da $b_i$ si ambos valen $b_i$: así $a_i^{\top}y = a_i^{\top}z = b_i$. Tanto $y$ como $z$ resuelven el sistema de las ecuaciones activas, que tiene rango $n$ y por tanto una única solución, $x$. Entonces $y = z = x$, y $x$ es un vértice.
 
-($\Rightarrow$) Si el rango es menor que $n$, existe $d \ne 0$ con $a_i^{\top}d = 0$ para toda $i$ activa. Para las $i$ no activas, $a_i^{\top}x < b_i$, y para $\varepsilon > 0$ suficientemente pequeño $a_i^{\top}(x \pm \varepsilon d) \le b_i$. Las activas se cumplen con igualdad. Entonces $x \pm \varepsilon d \in P$, y $x = \tfrac12(x + \varepsilon d) + \tfrac12(x - \varepsilon d)$ está en el interior de un segmento: no es un vértice. $\blacksquare$
+($\Rightarrow$) Si el rango es menor que $n$, existe $d \ne 0$ con $a_i^{\top}d = 0$ para toda $i$ activa. Para las $i$ no activas, $a_i^{\top}x < b_i$, y para $\varepsilon > 0$ suficientemente pequeño $a_i^{\top}(x \pm \varepsilon d) \le b_i$. Las activas se cumplen con igualdad. Entonces $x \pm \varepsilon d \in P$, y $x = \tfrac12(x + \varepsilon d) + \tfrac12(x - \varepsilon d)$ está en el interior de un segmento: no es un vértice.
 
 ∎
 
@@ -807,7 +807,7 @@ Sea $r < n$. Existe $d \ne 0$ con $a_i^{\top}d = 0$ para toda restricción activ
 
 *Segundo: se llega a una restricción nueva.* Como $d \ne 0$, tiene alguna componente $d_j \ne 0$; escoge el signo de $d$ para que $d_j < 0$ (con ese signo se recalcula $t^{*}$). La restricción $-x_j \le 0$ no es activa en $x$ (si lo fuera, $-d_j = 0$), y $a_i = -e_j$ cumple $a_i^{\top}d = -d_j > 0$: así que hay una restricción inactiva que se viola para $t$ grande, y $t^{*}$ es finito y positivo. Sea $x' = x + t^{*}d \in P$. Su valor es $c^{\top}x' = c^{\top}x$, así que $x'$ también es óptimo.
 
-*Tercero: el rango sube.* En $x'$ siguen activas todas las que lo eran en $x$, y además la restricción $k$ que alcanzó el mínimo $t^{*}$, que cumple $a_k^{\top}d \ne 0$. Pero toda fila activa en $x$ es ortogonal a $d$, y por tanto también toda combinación lineal de ellas; luego $a_k$ no es combinación de las filas activas en $x$. El rango en $x'$ es al menos $r + 1$. $\blacksquare$
+*Tercero: el rango sube.* En $x'$ siguen activas todas las que lo eran en $x$, y además la restricción $k$ que alcanzó el mínimo $t^{*}$, que cumple $a_k^{\top}d \ne 0$. Pero toda fila activa en $x$ es ortogonal a $d$, y por tanto también toda combinación lineal de ellas; luego $a_k$ no es combinación de las filas activas en $x$. El rango en $x'$ es al menos $r + 1$.
 
 ∎
 
@@ -833,7 +833,7 @@ El lema anterior es geométrico. En la forma estándar, con ecuaciones, la misma
 
 ($\Leftarrow$) Sea $x = \lambda y + (1-\lambda)z$, con $y, z \in P'$ y $0 < \lambda < 1$. Si $x_j = 0$, como $y_j, z_j \ge 0$, forzosamente $y_j = z_j = 0$. Entonces $y - z$ tiene soporte dentro de $S$ y $A(y - z) = b - b = 0$; por la independencia de las columnas de $S$, $y - z = 0$. Luego $x$ es vértice.
 
-Segundo: *esa condición equivale a ser BFS.* Si $x$ es una BFS con base $B$, su soporte está dentro de $B$ y sus columnas son independientes. Al revés, si las columnas del soporte son independientes, como $A$ tiene rango $m$ se completan a una base $B$ de $m$ columnas; $x$ tiene en cero todo lo que no está en $B$ y resuelve $Ax = b$, es decir, $x_B = B^{-1}b$ y $x$ es la solución básica de $B$, factible porque $x \ge 0$. $\blacksquare$
+Segundo: *esa condición equivale a ser BFS.* Si $x$ es una BFS con base $B$, su soporte está dentro de $B$ y sus columnas son independientes. Al revés, si las columnas del soporte son independientes, como $A$ tiene rango $m$ se completan a una base $B$ de $m$ columnas; $x$ tiene en cero todo lo que no está en $B$ y resuelve $Ax = b$, es decir, $x_B = B^{-1}b$ y $x$ es la solución básica de $B$, factible porque $x \ge 0$.
 
 ∎
 
@@ -1080,7 +1080,7 @@ De ahí sale la **prueba de optimalidad** (*optimality test*): si **todos** los 
 
 **Teorema 3.1** (prueba de optimalidad). Sea $B$ una base factible de $\max\{c^\top x : Ax = b,\ x \ge 0\}$ y sea $d_j = c_B^\top B^{-1} a_j - c_j$ el costo reducido de la variable $j$ (cero para las básicas). Si $d_j \ge 0$ para todo $j$, la solución básica de $B$ es óptima.
 
-**Demostración · [Teorema 3.1](https://aaramirez.github.io/investigacion-de-operaciones/03-metodo-simplex.html#c3-optimalidad).** Sea $x$ cualquier solución factible. Con $y^\top = c_B^\top B^{-1}$ se tiene $c^\top x = \sum_j c_j x_j = \sum_j (y^\top a_j - d_j)\,x_j = y^\top A x - d^\top x = y^\top b - d^\top x$, porque $Ax = b$. Como $d \ge 0$ y $x \ge 0$, resulta $c^\top x \le y^\top b$. Para la solución básica de $B$ las variables no básicas valen cero y las básicas tienen $d_j = 0$, así que $d^\top x = 0$ y $c^\top x = y^\top b$. Ninguna solución factible supera ese valor. $\blacksquare$
+**Demostración · [Teorema 3.1](https://aaramirez.github.io/investigacion-de-operaciones/03-metodo-simplex.html#c3-optimalidad).** Sea $x$ cualquier solución factible. Con $y^\top = c_B^\top B^{-1}$ se tiene $c^\top x = \sum_j c_j x_j = \sum_j (y^\top a_j - d_j)\,x_j = y^\top A x - d^\top x = y^\top b - d^\top x$, porque $Ax = b$. Como $d \ge 0$ y $x \ge 0$, resulta $c^\top x \le y^\top b$. Para la solución básica de $B$ las variables no básicas valen cero y las básicas tienen $d_j = 0$, así que $d^\top x = 0$ y $c^\top x = y^\top b$. Ninguna solución factible supera ese valor.
 
 ∎
 
@@ -1428,7 +1428,7 @@ El primal y el dual no son dos problemas independientes: cada uno acota al otro.
 
 **Teorema 4.1** (dualidad débil). Sea $x$ una solución factible del primal ($Ax \le b$, $x \ge 0$) y sea $y$ una solución factible del dual ($A^\top y \ge c$, $y \ge 0$). Entonces $c^\top x \le b^\top y$.
 
-**Demostración · [Teorema 4.1](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-debil).** Como $x \ge 0$ y $A^\top y \ge c$, multiplicar la segunda desigualdad por $x$ conserva el sentido: $c^\top x \le (A^\top y)^\top x = y^\top A x$. Como $y \ge 0$ y $Ax \le b$, multiplicar por $y$ también lo conserva: $y^\top A x \le y^\top b$. Encadenando, $c^\top x \le y^\top A x \le b^\top y$. $\blacksquare$
+**Demostración · [Teorema 4.1](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-debil).** Como $x \ge 0$ y $A^\top y \ge c$, multiplicar la segunda desigualdad por $x$ conserva el sentido: $c^\top x \le (A^\top y)^\top x = y^\top A x$. Como $y \ge 0$ y $Ax \le b$, multiplicar por $y$ también lo conserva: $y^\top A x \le y^\top b$. Encadenando, $c^\top x \le y^\top A x \le b^\top y$.
 
 ∎
 
@@ -1451,7 +1451,7 @@ Eso deja cuatro casos posibles para un par primal y dual: los dos tienen óptimo
 - Para cada variable de decisión $x_j$: $d_j = y^\top a_j - c_j \ge 0$, es decir, $(A^\top y)_j \ge c_j$. Es la restricción $j$ del dual.
 - Para cada holgura $s_i$ (costo 0 y columna $e_i$): $d_{s_i} = y^\top e_i - 0 = y_i \ge 0$. Es la no negatividad de $y_i$.
 
-Así, $y$ es una solución factible del dual. Su valor es $b^\top y = c_B^\top B^{-1} b = c_B^\top x_B = c^\top x$, el valor del óptimo del primal. Por dualidad débil, ningún $y'$ factible puede costar menos que $c^\top x$ (el valor de una solución factible del primal), así que $y$ es óptimo y $\min b^\top y = \max c^\top x$. $\blacksquare$
+Así, $y$ es una solución factible del dual. Su valor es $b^\top y = c_B^\top B^{-1} b = c_B^\top x_B = c^\top x$, el valor del óptimo del primal. Por dualidad débil, ningún $y'$ factible puede costar menos que $c^\top x$ (el valor de una solución factible del primal), así que $y$ es óptimo y $\min b^\top y = \max c^\top x$.
 
 ∎
 
@@ -1475,7 +1475,7 @@ $$
 x_j \cdot \bigl((A^\top y)_j - c_j\bigr) = 0 \ \text{ para todo } j \qquad \text{y} \qquad y_i \cdot \bigl(b_i - (Ax)_i\bigr) = 0 \ \text{ para todo } i.
 $$
 
-**Demostración · [Teorema 4.3](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-holgura).** Se retoma la cadena de la dualidad débil escribiendo las dos diferencias: $b^\top y - c^\top x = \bigl[y^\top b - y^\top A x\bigr] + \bigl[y^\top A x - c^\top x\bigr] = y^\top(b - Ax) + (A^\top y - c)^\top x$. Los dos sumandos son sumas de productos de números no negativos ($y \ge 0$ con $b - Ax \ge 0$; $A^\top y - c \ge 0$ con $x \ge 0$), así que cada uno es $\ge 0$. La diferencia $b^\top y - c^\top x$ es cero si y solo si los dos sumandos son cero, y una suma de términos no negativos es cero solo si cada término lo es: son las condiciones del enunciado. Y por la dualidad débil y fuerte, el par es óptimo si y solo si $b^\top y = c^\top x$. $\blacksquare$
+**Demostración · [Teorema 4.3](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-holgura).** Se retoma la cadena de la dualidad débil escribiendo las dos diferencias: $b^\top y - c^\top x = \bigl[y^\top b - y^\top A x\bigr] + \bigl[y^\top A x - c^\top x\bigr] = y^\top(b - Ax) + (A^\top y - c)^\top x$. Los dos sumandos son sumas de productos de números no negativos ($y \ge 0$ con $b - Ax \ge 0$; $A^\top y - c \ge 0$ con $x \ge 0$), así que cada uno es $\ge 0$. La diferencia $b^\top y - c^\top x$ es cero si y solo si los dos sumandos son cero, y una suma de términos no negativos es cero solo si cada término lo es: son las condiciones del enunciado. Y por la dualidad débil y fuerte, el par es óptimo si y solo si $b^\top y = c^\top x$.
 
 ∎
 
@@ -1668,7 +1668,7 @@ Tras la dualidad queda una pregunta de fondo: ¿cómo se **prueba** que un siste
 
 **Demostración · [Teorema 4.4](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-farkas).** *No pueden cumplirse las dos.* Si $x \ge 0$ cumple $Ax = b$ y $y$ cumple $A^\top y \ge 0$, entonces $b^\top y = (Ax)^\top y = x^\top (A^\top y) \ge 0$, porque es una suma de productos de números no negativos; así $b^\top y < 0$ es imposible.
 
-*Si (a) falla, (b) se cumple.* Considera el problema (P): $\max\{0^\top x : Ax = b,\ x \ge 0\}$ y su dual (D): $\min\{b^\top y : A^\top y \ge 0\}$, con $y$ libre. Si (a) falla, (P) es infactible. (D) es factible: $y = 0$. Si (D) tuviera una solución óptima, por la dualidad fuerte (que vale para todas las formas) (P) también la tendría y sería factible; no lo es, así que (D) no tiene óptimo. Siendo factible, es no acotado inferiormente: existe $y$ factible con $b^\top y < 0$. Es la afirmación (b). $\blacksquare$
+*Si (a) falla, (b) se cumple.* Considera el problema (P): $\max\{0^\top x : Ax = b,\ x \ge 0\}$ y su dual (D): $\min\{b^\top y : A^\top y \ge 0\}$, con $y$ libre. Si (a) falla, (P) es infactible. (D) es factible: $y = 0$. Si (D) tuviera una solución óptima, por la dualidad fuerte (que vale para todas las formas) (P) también la tendría y sería factible; no lo es, así que (D) no tiene óptimo. Siendo factible, es no acotado inferiormente: existe $y$ factible con $b^\top y < 0$. Es la afirmación (b).
 
 ∎
 
@@ -2031,7 +2031,7 @@ Soltar la exigencia de enteros y resolver el problema lineal que queda se llama 
 
 **Teorema 5.1** (la relajación es una cota). En un problema entero de maximización, el valor óptimo de la relajación lineal es mayor o igual que el del problema entero ($z_{LP} \ge z_{IP}$); en uno de minimización, es menor o igual. Si la solución óptima de la relajación ya es entera, es óptima para el problema entero.
 
-**Demostración · [Teorema 5.1](https://aaramirez.github.io/investigacion-de-operaciones/05-programacion-entera.html#c5-cota).** Toda solución factible del problema entero cumple las restricciones lineales y, además, la integralidad: es factible para la relajación, que solo omite la segunda exigencia. El conjunto factible del problema entero está, pues, contenido en el de la relajación. El máximo sobre un conjunto contenido en otro no puede superar al máximo sobre el conjunto mayor, así que $z_{IP} \le z_{LP}$. Para la última afirmación: si la solución óptima $x^*$ de la relajación es entera, es factible para el problema entero y vale $z_{LP}$; como ninguna factible del entero supera $z_{LP}$, $x^*$ es óptima para él. En minimización el argumento es el mismo con las desigualdades invertidas. $\blacksquare$
+**Demostración · [Teorema 5.1](https://aaramirez.github.io/investigacion-de-operaciones/05-programacion-entera.html#c5-cota).** Toda solución factible del problema entero cumple las restricciones lineales y, además, la integralidad: es factible para la relajación, que solo omite la segunda exigencia. El conjunto factible del problema entero está, pues, contenido en el de la relajación. El máximo sobre un conjunto contenido en otro no puede superar al máximo sobre el conjunto mayor, así que $z_{IP} \le z_{LP}$. Para la última afirmación: si la solución óptima $x^*$ de la relajación es entera, es factible para el problema entero y vale $z_{LP}$; como ninguna factible del entero supera $z_{LP}$, $x^*$ es óptima para él. En minimización el argumento es el mismo con las desigualdades invertidas.
 
 ∎
 
@@ -2137,7 +2137,7 @@ Cada hijo es de nuevo un problema entero con la misma forma que el original, y s
 
 **Teorema 6.1** (ramificar no pierde ningún entero). Sea $v$ el valor no entero de una variable entera $x_j$ en la solución de la relajación de un problema. Los dos subproblemas, con $x_j \le \lfloor v \rfloor$ y con $x_j \ge \lceil v \rceil$, contienen juntos todas las soluciones enteras factibles del problema original, y ninguno contiene la solución fraccionaria actual.
 
-**Demostración · [Teorema 6.1](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-ramificar).** Como $v$ no es entero, $\lceil v \rceil = \lfloor v \rfloor + 1$. Una solución entera factible tiene $x_j$ entero: o es a lo sumo $\lfloor v \rfloor$ o es al menos $\lfloor v \rfloor + 1 = \lceil v \rceil$, porque no hay enteros entre los dos. Está, entonces, en uno de los dos subproblemas. Y la solución fraccionaria actual tiene $x_j = v$, con $\lfloor v \rfloor < v < \lceil v \rceil$: no cumple ninguna de las dos desigualdades nuevas. $\blacksquare$
+**Demostración · [Teorema 6.1](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-ramificar).** Como $v$ no es entero, $\lceil v \rceil = \lfloor v \rfloor + 1$. Una solución entera factible tiene $x_j$ entero: o es a lo sumo $\lfloor v \rfloor$ o es al menos $\lfloor v \rfloor + 1 = \lceil v \rceil$, porque no hay enteros entre los dos. Está, entonces, en uno de los dos subproblemas. Y la solución fraccionaria actual tiene $x_j = v$, con $\lfloor v \rfloor < v < \lceil v \rceil$: no cumple ninguna de las dos desigualdades nuevas.
 
 ∎
 
@@ -2159,7 +2159,7 @@ Hay tres razones para podar un nodo:
 
 **Teorema 6.2** (podar por cota es seguro). Sea $\bar z$ el valor de la incumbente (un plan entero factible) y sea $z_N$ el valor óptimo de la relajación de un nodo $N$, de un problema de maximización. Si $z_N \le \bar z$, ningún plan entero del subárbol de $N$ vale más que $\bar z$, y se puede descartar sin perder el óptimo.
 
-**Demostración · [Teorema 6.2](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-poda).** Todo plan entero del subárbol de $N$ es factible para la relajación de $N$ (sección 5 del capítulo 5), así que vale a lo sumo $z_N$. Como $z_N \le \bar z$, vale a lo sumo $\bar z$, que ya se tiene. Descartar el subárbol deja intacto el máximo entre los planes conocidos y los que quedan por explorar. $\blacksquare$
+**Demostración · [Teorema 6.2](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-poda).** Todo plan entero del subárbol de $N$ es factible para la relajación de $N$ (sección 5 del capítulo 5), así que vale a lo sumo $z_N$. Como $z_N \le \bar z$, vale a lo sumo $\bar z$, que ya se tiene. Descartar el subárbol deja intacto el máximo entre los planes conocidos y los que quedan por explorar.
 
 ∎
 
@@ -2346,7 +2346,7 @@ Este corte deja fuera el vértice $(3{,}75;\ 2{,}25)$, porque $3 \cdot 3{,}75 + 
 
 **Teorema 6.3** (el corte de Gomory es válido y corta). Sea una fila de la tabla óptima de un problema entero, $x_B + \sum_{j \in N} a_j x_j = b$, con todas las variables enteras no negativas (las holguras incluidas, lo que ocurre cuando los coeficientes y los lados derechos de las restricciones son enteros), $b$ fraccionario y $N$ las variables no básicas. Entonces $\sum_{j \in N} \{a_j\}\, x_j \ge \{b\}$ lo cumple todo punto entero factible, y no lo cumple la solución básica actual.
 
-**Demostración · [Teorema 6.3](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-gomory).** Se separa cada coeficiente en parte entera y fraccionaria, $a_j = \lfloor a_j \rfloor + \{a_j\}$, y lo mismo con $b$. La fila queda $x_B + \sum_j \lfloor a_j \rfloor x_j - \lfloor b \rfloor = \{b\} - \sum_j \{a_j\}\, x_j$. Para un punto entero, el lado izquierdo es un entero, así que $\{b\} - \sum_j \{a_j\}\, x_j$ es entero. Además es menor o igual que $\{b\} < 1$, porque $\sum_j \{a_j\}\, x_j \ge 0$ (partes fraccionarias y variables no negativas); un entero menor que 1 es a lo sumo 0, y de ahí $\sum_j \{a_j\}\, x_j \ge \{b\}$. La solución básica actual tiene todas las no básicas en 0: la suma vale 0, que es menor que $\{b\} > 0$, y la incumple. $\blacksquare$
+**Demostración · [Teorema 6.3](https://aaramirez.github.io/investigacion-de-operaciones/06-ramificacion-y-acotamiento.html#c6-gomory).** Se separa cada coeficiente en parte entera y fraccionaria, $a_j = \lfloor a_j \rfloor + \{a_j\}$, y lo mismo con $b$. La fila queda $x_B + \sum_j \lfloor a_j \rfloor x_j - \lfloor b \rfloor = \{b\} - \sum_j \{a_j\}\, x_j$. Para un punto entero, el lado izquierdo es un entero, así que $\{b\} - \sum_j \{a_j\}\, x_j$ es entero. Además es menor o igual que $\{b\} < 1$, porque $\sum_j \{a_j\}\, x_j \ge 0$ (partes fraccionarias y variables no negativas); un entero menor que 1 es a lo sumo 0, y de ahí $\sum_j \{a_j\}\, x_j \ge \{b\}$. La solución básica actual tiene todas las no básicas en 0: la suma vale 0, que es menor que $\{b\} > 0$, y la incumple.
 
 ∎
 
@@ -2666,7 +2666,7 @@ Se podría llamar a la [programación entera](https://aaramirez.github.io/invest
 
 **Teorema 7.1** (restar una constante a una fila no cambia el óptimo). Si a todos los costos de una fila, o de una columna, se les resta una misma constante $k$, las asignaciones óptimas son las mismas, y el costo de cada asignación baja exactamente $k$.
 
-**Demostración · [Teorema 7.1](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-restar).** Toda asignación completa usa exactamente una casilla de cada fila y una de cada columna. Si se resta $k$ a la fila $i$, el costo de cada asignación baja $k$, porque contiene una sola casilla de esa fila. Todas bajan lo mismo, y el orden entre ellas no cambia. Con una columna, el argumento es igual. $\blacksquare$
+**Demostración · [Teorema 7.1](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-restar).** Toda asignación completa usa exactamente una casilla de cada fila y una de cada columna. Si se resta $k$ a la fila $i$, el costo de cada asignación baja $k$, porque contiene una sola casilla de esa fila. Todas bajan lo mismo, y el orden entre ellas no cambia. Con una columna, el argumento es igual.
 
 ∎
 
@@ -2691,7 +2691,7 @@ Es el teorema de Kőnig sobre grafos bipartitos (emparejamiento máximo igual a 
 
 **Teorema 7.3** (el método húngaro es correcto y termina). Con costos enteros, el método húngaro termina en a lo sumo $n \cdot \max c_{ij}$ ajustes y entrega una asignación de costo mínimo.
 
-**Demostración · [Teorema 7.3](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-hungaro).** Cada resta de una fila $i$ o de una columna $j$ equivale a fijar una variable dual: $u_i$ en la fila, $v_j$ en la columna, con la matriz reducida igual a $c_{ij} - u_i - v_j \ge 0$. Mientras las entradas no sean negativas, $(u, v)$ es factible para el dual, y el valor $\sum u_i + \sum v_j$ es una cota inferior del costo de cualquier asignación. Un ajuste con $\delta$ sube $u_i$ en $\delta$ en las filas no cubiertas y baja $v_j$ en $\delta$ en las columnas cubiertas, que es exactamente restar $\delta$ a lo no cubierto y sumarlo a lo cubierto dos veces; las entradas siguen siendo no negativas por la elección de $\delta$. Si $r$ filas y $s$ columnas están cubiertas, con $r + s = k < n$, el dual cambia en $\delta\,[(n - r) - s] = \delta\,(n - k) > 0$. Como el dual está acotado por el costo de una asignación cualquiera, y con costos enteros $\delta \ge 1$, el número de ajustes es finito. Al terminar hay una asignación entre ceros de la matriz reducida: su costo es $\sum u_i + \sum v_j$, igual a la cota inferior, así que es óptima. $\blacksquare$
+**Demostración · [Teorema 7.3](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-hungaro).** Cada resta de una fila $i$ o de una columna $j$ equivale a fijar una variable dual: $u_i$ en la fila, $v_j$ en la columna, con la matriz reducida igual a $c_{ij} - u_i - v_j \ge 0$. Mientras las entradas no sean negativas, $(u, v)$ es factible para el dual, y el valor $\sum u_i + \sum v_j$ es una cota inferior del costo de cualquier asignación. Un ajuste con $\delta$ sube $u_i$ en $\delta$ en las filas no cubiertas y baja $v_j$ en $\delta$ en las columnas cubiertas, que es exactamente restar $\delta$ a lo no cubierto y sumarlo a lo cubierto dos veces; las entradas siguen siendo no negativas por la elección de $\delta$. Si $r$ filas y $s$ columnas están cubiertas, con $r + s = k < n$, el dual cambia en $\delta\,[(n - r) - s] = \delta\,(n - k) > 0$. Como el dual está acotado por el costo de una asignación cualquiera, y con costos enteros $\delta \ge 1$, el número de ajustes es finito. Al terminar hay una asignación entre ceros de la matriz reducida: su costo es $\sum u_i + \sum v_j$, igual a la cota inferior, así que es óptima.
 
 ∎
 
@@ -2715,7 +2715,7 @@ Un vértice de $\{x : Ax = b,\ x \ge 0\}$ es una solución básica: $x_B = B^{-1
 
 **Teorema 7.5** (Hoffman y Kruskal (1956)). Si $A$ es totalmente unimodular y $b$ es un vector entero, todos los vértices de $\{x : Ax = b,\ x \ge 0\}$ son enteros. Por tanto, si el programa lineal $\min c^{\top}x$ sobre ese conjunto tiene óptimo, tiene un óptimo entero.
 
-**Demostración · [Teorema 7.5](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-vertices-enteros).** Un vértice es una solución básica $x_B = B^{-1}b$, $x_N = 0$, con $B$ una submatriz cuadrada no singular de $A$ (un conjunto de columnas linealmente independientes que completan una base; si $A$ tiene filas redundantes, se quita una antes). Su determinante es $\pm 1$ porque es no nulo y $A$ es TU. Por la fórmula de cofactores, $B^{-1} = \operatorname{adj}(B)/\det B$ tiene entradas enteras, y $x_B = B^{-1}b$ es entero porque $b$ lo es. El teorema fundamental del [capítulo 2](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html) asegura que, si hay óptimo, hay uno en un vértice. $\blacksquare$
+**Demostración · [Teorema 7.5](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-vertices-enteros).** Un vértice es una solución básica $x_B = B^{-1}b$, $x_N = 0$, con $B$ una submatriz cuadrada no singular de $A$ (un conjunto de columnas linealmente independientes que completan una base; si $A$ tiene filas redundantes, se quita una antes). Su determinante es $\pm 1$ porque es no nulo y $A$ es TU. Por la fórmula de cofactores, $B^{-1} = \operatorname{adj}(B)/\det B$ tiene entradas enteras, y $x_B = B^{-1}b$ es entero porque $b$ lo es. El teorema fundamental del [capítulo 2](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html) asegura que, si hay óptimo, hay uno en un vértice.
 
 ∎
 
@@ -2723,7 +2723,7 @@ Falta ver que las matrices del transporte y de la asignación son TU. Y es un ca
 
 **Teorema 7.6** (la matriz de incidencia de una red es TU). Sea $A$ la matriz de incidencia nodo-arco de un grafo dirigido: una fila por nodo, una columna por arco, con $+1$ en el nodo de donde sale el arco, $-1$ en el nodo a donde llega y $0$ en los demás. Entonces $A$ es totalmente unimodular.
 
-**Demostración · [Teorema 7.6](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-incidencia).** Por inducción sobre el tamaño $k$ de una submatriz cuadrada $C$. Para $k = 1$ la entrada es $0$ o $\pm 1$. Sea $k > 1$. Cada columna de $A$ tiene a lo sumo un $+1$ y un $-1$, y lo mismo vale para $C$. Hay tres casos. Si alguna columna de $C$ es todo ceros, $\det C = 0$. Si alguna columna de $C$ tiene exactamente un elemento no nulo, se desarrolla el determinante por esa columna: $\det C = \pm\det C'$, con $C'$ de tamaño $k - 1$, que por hipótesis vale $0$ o $\pm 1$. Si toda columna de $C$ tiene dos elementos no nulos, uno es $+1$ y el otro $-1$: la suma de todas las filas de $C$ es el vector cero, las filas son linealmente dependientes y $\det C = 0$. En los tres casos, $\det C \in \{0, \pm 1\}$. $\blacksquare$
+**Demostración · [Teorema 7.6](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html#c7-incidencia).** Por inducción sobre el tamaño $k$ de una submatriz cuadrada $C$. Para $k = 1$ la entrada es $0$ o $\pm 1$. Sea $k > 1$. Cada columna de $A$ tiene a lo sumo un $+1$ y un $-1$, y lo mismo vale para $C$. Hay tres casos. Si alguna columna de $C$ es todo ceros, $\det C = 0$. Si alguna columna de $C$ tiene exactamente un elemento no nulo, se desarrolla el determinante por esa columna: $\det C = \pm\det C'$, con $C'$ de tamaño $k - 1$, que por hipótesis vale $0$ o $\pm 1$. Si toda columna de $C$ tiene dos elementos no nulos, uno es $+1$ y el otro $-1$: la suma de todas las filas de $C$ es el vector cero, las filas son linealmente dependientes y $\det C = 0$. En los tres casos, $\det C \in \{0, \pm 1\}$.
 
 ∎
 
@@ -2977,7 +2977,7 @@ Si se cierran esos arcos, no se puede ir de $s$ a $t$: es un cuello de botella, 
 
 **Teorema 8.1** (un flujo nunca supera a un corte). Para cualquier flujo factible $x$ y cualquier corte $(S, T)$, $|x| \le k(S, T)$.
 
-**Demostración · [Teorema 8.1](https://aaramirez.github.io/investigacion-de-operaciones/08-flujos-y-rutas.html#c8-debil).** Se suman las ecuaciones de conservación de todos los nodos de $S$: solo la fuente tiene oferta neta, así que la suma da $|x|$. En la suma, el flujo de un arco con ambos extremos en $S$ aparece una vez sumando y una restando, y se cancela. Queda $|x| = \sum_{i \in S, j \in T} x_{ij} - \sum_{j \in T, i \in S} x_{ji}$. El primer término es a lo sumo $k(S,T)$, porque $x_{ij} \le k_{ij}$; el segundo no es negativo. Entonces $|x| \le k(S,T)$. $\blacksquare$
+**Demostración · [Teorema 8.1](https://aaramirez.github.io/investigacion-de-operaciones/08-flujos-y-rutas.html#c8-debil).** Se suman las ecuaciones de conservación de todos los nodos de $S$: solo la fuente tiene oferta neta, así que la suma da $|x|$. En la suma, el flujo de un arco con ambos extremos en $S$ aparece una vez sumando y una restando, y se cancela. Queda $|x| = \sum_{i \in S, j \in T} x_{ij} - \sum_{j \in T, i \in S} x_{ji}$. El primer término es a lo sumo $k(S,T)$, porque $x_{ij} \le k_{ij}$; el segundo no es negativo. Entonces $|x| \le k(S,T)$.
 
 ∎
 
@@ -3007,7 +3007,7 @@ $$
 
 Un flujo y un corte de igual valor: por el teorema anterior, el corte es mínimo y la igualdad queda demostrada.
 
-**Enteros.** Con capacidades enteras, la red residual tiene capacidades enteras, y cada aumento suma un entero; la matriz de incidencia es totalmente unimodular ([capítulo 7](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html)), y por eso hay un óptimo entero. $\blacksquare$
+**Enteros.** Con capacidades enteras, la red residual tiene capacidades enteras, y cada aumento suma un entero; la matriz de incidencia es totalmente unimodular ([capítulo 7](https://aaramirez.github.io/investigacion-de-operaciones/07-transporte-y-asignacion.html)), y por eso hay un óptimo entero.
 
 ∎
 
@@ -3342,7 +3342,7 @@ $$
 
 Además, una política que en cada $(t, s)$ elige un $x$ que alcanza el mínimo es óptima desde cualquier estado.
 
-**Demostración · [Teorema 9.1](https://aaramirez.github.io/investigacion-de-operaciones/09-programacion-dinamica.html#c9-bellman).** Fija $(t, s)$ y una decisión inicial $x$, que lleva al estado $s' = g(t, s, x)$. Cualquier política que empiece con $x$ cuesta $c(t,s,x)$ más el costo de lo que hace desde $(t+1, s')$. Por definición de $V_{t+1}$, ese resto cuesta al menos $V_{t+1}(s')$; así que toda política que empieza con $x$ cuesta al menos $c(t,s,x) + V_{t+1}(s')$. Por otro lado, la política que hace $x$ y después sigue la mejor política desde $(t+1, s')$ cuesta *exactamente* $c(t,s,x) + V_{t+1}(s')$. Entonces el mínimo de las políticas que empiezan con $x$ vale esa cantidad. Minimizar sobre $x$ da la ecuación. Para la última afirmación, por inducción hacia atrás: si desde $t+1$ la política elegida cuesta $V_{t+1}$ en todo estado, desde $t$ cuesta $c + V_{t+1}(s')$ con el $x$ que alcanza el mínimo, que es $V_t(s)$. $\blacksquare$
+**Demostración · [Teorema 9.1](https://aaramirez.github.io/investigacion-de-operaciones/09-programacion-dinamica.html#c9-bellman).** Fija $(t, s)$ y una decisión inicial $x$, que lleva al estado $s' = g(t, s, x)$. Cualquier política que empiece con $x$ cuesta $c(t,s,x)$ más el costo de lo que hace desde $(t+1, s')$. Por definición de $V_{t+1}$, ese resto cuesta al menos $V_{t+1}(s')$; así que toda política que empieza con $x$ cuesta al menos $c(t,s,x) + V_{t+1}(s')$. Por otro lado, la política que hace $x$ y después sigue la mejor política desde $(t+1, s')$ cuesta *exactamente* $c(t,s,x) + V_{t+1}(s')$. Entonces el mínimo de las políticas que empiezan con $x$ vale esa cantidad. Minimizar sobre $x$ da la ecuación. Para la última afirmación, por inducción hacia atrás: si desde $t+1$ la política elegida cuesta $V_{t+1}$ en todo estado, desde $t$ cuesta $c + V_{t+1}(s')$ con el $x$ que alcanza el mínimo, que es $V_t(s)$.
 
 ∎
 
@@ -3764,7 +3764,7 @@ $$
 **Demostración · [Teorema 10.1](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-memoria).** Por definición de probabilidad condicional, y porque $T > s + t$ implica $T > s$,
 
 $$
-P(T > s + t \mid T > s) = \frac{P(T > s + t)}{P(T > s)} = \frac{e^{-\lambda(s+t)}}{e^{-\lambda s}} = e^{-\lambda t} = P(T > t). \qquad \blacksquare
+P(T > s + t \mid T > s) = \frac{P(T > s + t)}{P(T > s)} = \frac{e^{-\lambda(s+t)}}{e^{-\lambda s}} = e^{-\lambda t} = P(T > t).
 $$
 
 ∎
@@ -3800,7 +3800,7 @@ $$
 
 En particular, en una cola M/M/1 con $\rho = \lambda / \mu < 1$, $\pi_n = (1 - \rho)\,\rho^{\,n}$.
 
-**Demostración · [Teorema 10.2](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-nm).** En régimen estable, el flujo de probabilidad que cruza hacia arriba la frontera entre los estados $n - 1$ y $n$ debe igualar el que cruza hacia abajo (si no, el sistema derivaría hacia un lado y no sería estable). Hacia arriba la tasa es $\pi_{n-1}\lambda_{n-1}$ (estar en $n-1$ y que llegue alguien) y hacia abajo, $\pi_n \mu_n$. Entonces $\pi_n \mu_n = \pi_{n-1} \lambda_{n-1}$, es decir, $\pi_n = \pi_{n-1}\,\lambda_{n-1}/\mu_n$, y encadenando desde $\pi_0$ resulta el producto. Las probabilidades deben sumar 1, lo que fija $\pi_0$ y exige que la suma converja. En M/M/1 el producto vale $\rho^n$, la suma es la serie geométrica $1/(1 - \rho)$, que converge si y solo si $\rho < 1$, y $\pi_0 = 1 - \rho$. $\blacksquare$
+**Demostración · [Teorema 10.2](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-nm).** En régimen estable, el flujo de probabilidad que cruza hacia arriba la frontera entre los estados $n - 1$ y $n$ debe igualar el que cruza hacia abajo (si no, el sistema derivaría hacia un lado y no sería estable). Hacia arriba la tasa es $\pi_{n-1}\lambda_{n-1}$ (estar en $n-1$ y que llegue alguien) y hacia abajo, $\pi_n \mu_n$. Entonces $\pi_n \mu_n = \pi_{n-1} \lambda_{n-1}$, es decir, $\pi_n = \pi_{n-1}\,\lambda_{n-1}/\mu_n$, y encadenando desde $\pi_0$ resulta el producto. Las probabilidades deben sumar 1, lo que fija $\pi_0$ y exige que la suma converja. En M/M/1 el producto vale $\rho^n$, la suma es la serie geométrica $1/(1 - \rho)$, que converge si y solo si $\rho < 1$, y $\pi_0 = 1 - \rho$.
 
 ∎
 
@@ -3820,7 +3820,7 @@ Y lo asombroso es lo poco que supone: no importa cómo lleguen los camiones ni c
 
 **Teorema 10.3** (ley de Little). En un sistema que llega a régimen estable, con $\lambda$ llegadas por unidad de tiempo en promedio, $W$ el tiempo medio de permanencia de un cliente y $L$ el número medio de clientes presentes, se cumple $L = \lambda\,W$.
 
-**Demostración · [Teorema 10.3](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-little).** Demostración intuitiva (la rigurosa pide cuidar los límites). Mira el sistema durante un tiempo largo $T$ y sea $A(t)$ las llegadas acumuladas y $D(t)$ las salidas acumuladas hasta $t$. El número de clientes presentes en $t$ es $A(t) - D(t)$, la distancia vertical entre las dos escaleras. Calcula el **área** entre ellas de dos maneras. Cortada **en columnas** (un instante a la vez), es la suma de los clientes presentes en cada instante: $\int_0^T (A - D)\,dt = L \cdot T$, por definición de promedio en el tiempo. Cortada **en filas** (un cliente a la vez), cada cliente aporta una franja horizontal de largo igual al tiempo que estuvo: el área es la suma de las permanencias, $N \cdot W$, con $N$ los clientes que llegaron y $W$ su permanencia media. Entonces $L \cdot T = N \cdot W$, y con $\lambda = N/T$ queda $L = \lambda W$. Si el sistema empieza y termina vacío, la igualdad es exacta; en régimen estable y con $T$ grande, los clientes que quedan a medias en los bordes pesan cada vez menos. $\blacksquare$
+**Demostración · [Teorema 10.3](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-little).** Demostración intuitiva (la rigurosa pide cuidar los límites). Mira el sistema durante un tiempo largo $T$ y sea $A(t)$ las llegadas acumuladas y $D(t)$ las salidas acumuladas hasta $t$. El número de clientes presentes en $t$ es $A(t) - D(t)$, la distancia vertical entre las dos escaleras. Calcula el **área** entre ellas de dos maneras. Cortada **en columnas** (un instante a la vez), es la suma de los clientes presentes en cada instante: $\int_0^T (A - D)\,dt = L \cdot T$, por definición de promedio en el tiempo. Cortada **en filas** (un cliente a la vez), cada cliente aporta una franja horizontal de largo igual al tiempo que estuvo: el área es la suma de las permanencias, $N \cdot W$, con $N$ los clientes que llegaron y $W$ su permanencia media. Entonces $L \cdot T = N \cdot W$, y con $\lambda = N/T$ queda $L = \lambda W$. Si el sistema empieza y termina vacío, la igualdad es exacta; en régimen estable y con $T$ grande, los clientes que quedan a medias en los bordes pesan cada vez menos.
 
 ∎
 
@@ -4182,7 +4182,7 @@ $$
 
 y en ese punto el costo de pedir es igual al de mantener, y $C(Q^*) = \sqrt{2DSH}$.
 
-**Demostración · [Teorema 11.1](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-harris).** La derivada es $C'(Q) = -DS/Q^2 + H/2$ y la segunda, $C''(Q) = 2DS/Q^3$, es positiva para todo $Q > 0$: la función es estrictamente convexa, así que su único punto crítico es el mínimo. Igualar $C'(Q) = 0$ da $Q^2 = 2DS/H$, o sea $Q^* = \sqrt{2DS/H}$. En ese punto, $DS/Q^* = HQ^*/2$ (es la misma ecuación reordenada), por lo que $C(Q^*) = 2 \cdot HQ^*/2 = HQ^* = \sqrt{2DSH}$. $\blacksquare$
+**Demostración · [Teorema 11.1](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-harris).** La derivada es $C'(Q) = -DS/Q^2 + H/2$ y la segunda, $C''(Q) = 2DS/Q^3$, es positiva para todo $Q > 0$: la función es estrictamente convexa, así que su único punto crítico es el mínimo. Igualar $C'(Q) = 0$ da $Q^2 = 2DS/H$, o sea $Q^* = \sqrt{2DS/H}$. En ese punto, $DS/Q^* = HQ^*/2$ (es la misma ecuación reordenada), por lo que $C(Q^*) = 2 \cdot HQ^*/2 = HQ^* = \sqrt{2DSH}$.
 
 ∎
 
@@ -4347,7 +4347,7 @@ $$
 F(q^*) = \frac{c_u}{c_u + c_o}.
 $$
 
-**Demostración · [Teorema 11.2](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-critica).** Derivando bajo la esperanza, $\frac{d}{dq}\mathbb{E}[(q - D)^+] = F(q)$ (la probabilidad de que sobre) y $\frac{d}{dq}\mathbb{E}[(D - q)^+] = -(1 - F(q))$ (menos la probabilidad de que falte). Entonces $G'(q) = c_o F(q) - c_u(1 - F(q)) = (c_o + c_u)F(q) - c_u$. Es creciente en $q$ porque $F$ lo es, así que $G$ es convexa y el mínimo está donde $G'(q^*) = 0$, es decir, donde $F(q^*) = c_u/(c_u + c_o)$. $\blacksquare$
+**Demostración · [Teorema 11.2](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-critica).** Derivando bajo la esperanza, $\frac{d}{dq}\mathbb{E}[(q - D)^+] = F(q)$ (la probabilidad de que sobre) y $\frac{d}{dq}\mathbb{E}[(D - q)^+] = -(1 - F(q))$ (menos la probabilidad de que falte). Entonces $G'(q) = c_o F(q) - c_u(1 - F(q)) = (c_o + c_u)F(q) - c_u$. Es creciente en $q$ porque $F$ lo es, así que $G$ es convexa y el mínimo está donde $G'(q^*) = 0$, es decir, donde $F(q^*) = c_u/(c_u + c_o)$.
 
 ∎
 
@@ -4593,7 +4593,7 @@ $$
 
 **Teorema 12.1** (la información nunca estorba). Para cualquier tabla de pagos y cualquier distribución de probabilidad, VEIP $\ge 0$, y VEIP $= 0$ cuando una misma acción es la mejor en todos los estados que tienen probabilidad positiva.
 
-**Demostración · [Teorema 12.1](https://aaramirez.github.io/investigacion-de-operaciones/12-decisiones-bajo-incertidumbre.html#c12-veip).** Sea $u(a, i)$ el pago de la acción $a$ en el estado $i$, con probabilidad $p_i$. Para cualquier acción $a$ se cumple $u(a, i) \le \max_{a'} u(a', i)$ en cada estado; multiplicando por $p_i \ge 0$ y sumando, $\sum_i p_i\,u(a, i) \le \sum_i p_i \max_{a'} u(a', i)$. Eso vale para toda $a$, en particular para la que maximiza el lado izquierdo, y entonces $\max_a \mathrm{VE}(a) \le$ VE con información perfecta. Si una acción $a^*$ es la mejor en todos los estados de probabilidad positiva, ambos lados son iguales. $\blacksquare$
+**Demostración · [Teorema 12.1](https://aaramirez.github.io/investigacion-de-operaciones/12-decisiones-bajo-incertidumbre.html#c12-veip).** Sea $u(a, i)$ el pago de la acción $a$ en el estado $i$, con probabilidad $p_i$. Para cualquier acción $a$ se cumple $u(a, i) \le \max_{a'} u(a', i)$ en cada estado; multiplicando por $p_i \ge 0$ y sumando, $\sum_i p_i\,u(a, i) \le \sum_i p_i \max_{a'} u(a', i)$. Eso vale para toda $a$, en particular para la que maximiza el lado izquierdo, y entonces $\max_a \mathrm{VE}(a) \le$ VE con información perfecta. Si una acción $a^*$ es la mejor en todos los estados de probabilidad positiva, ambos lados son iguales.
 
 ∎
 
@@ -4748,7 +4748,7 @@ donde $p$ y $q$ recorren los vectores de probabilidad. Además, $v$ se obtiene r
 - Primal: $\min \sum_i x_i$ sujeto a $A^{\top}x \ge \mathbf{1}$, $x \ge 0$.
 - Dual: $\max \sum_j y_j$ sujeto a $A\,y \le \mathbf{1}$, $y \ge 0$.
 
-Son un par primal-dual del capítulo [4](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html). Ambos son factibles: en el dual, $y = 0$; en el primal, $x = t\mathbf{1}$ con $t$ grande, porque las entradas de $A$ son positivas. Por la dualidad fuerte tienen el mismo valor óptimo $z^* > 0$. Sea $x^*$ el primal óptimo. Entonces $p^* = x^*/z^*$ es un vector de probabilidad y cumple $(p^{*\top}A)_j \ge 1/z^*$ para toda columna $j$: la fila asegura $1/z^*$ jugando $p^*$. Sea $y^*$ el dual óptimo. Entonces $q^* = y^*/z^*$ es un vector de probabilidad y $(Aq^*)_i \le 1/z^*$ para toda fila $i$: la columna jamás pierde más de $1/z^*$ jugando $q^*$. Como siempre máx-mín $\le$ mín-máx, y aquí la fila asegura al menos $1/z^*$ mientras la columna concede a lo sumo $1/z^*$, los dos extremos son iguales: $v = 1/z^*$. $\blacksquare$
+Son un par primal-dual del capítulo [4](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html). Ambos son factibles: en el dual, $y = 0$; en el primal, $x = t\mathbf{1}$ con $t$ grande, porque las entradas de $A$ son positivas. Por la dualidad fuerte tienen el mismo valor óptimo $z^* > 0$. Sea $x^*$ el primal óptimo. Entonces $p^* = x^*/z^*$ es un vector de probabilidad y cumple $(p^{*\top}A)_j \ge 1/z^*$ para toda columna $j$: la fila asegura $1/z^*$ jugando $p^*$. Sea $y^*$ el dual óptimo. Entonces $q^* = y^*/z^*$ es un vector de probabilidad y $(Aq^*)_i \le 1/z^*$ para toda fila $i$: la columna jamás pierde más de $1/z^*$ jugando $q^*$. Como siempre máx-mín $\le$ mín-máx, y aquí la fila asegura al menos $1/z^*$ mientras la columna concede a lo sumo $1/z^*$, los dos extremos son iguales: $v = 1/z^*$.
 
 ∎
 

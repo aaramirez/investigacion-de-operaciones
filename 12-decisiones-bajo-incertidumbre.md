@@ -93,7 +93,7 @@ $$
 
 **Teorema 12.1** (la información nunca estorba). Para cualquier tabla de pagos y cualquier distribución de probabilidad, VEIP $\ge 0$, y VEIP $= 0$ cuando una misma acción es la mejor en todos los estados que tienen probabilidad positiva.
 
-**Demostración · [Teorema 12.1](https://aaramirez.github.io/investigacion-de-operaciones/12-decisiones-bajo-incertidumbre.html#c12-veip).** Sea $u(a, i)$ el pago de la acción $a$ en el estado $i$, con probabilidad $p_i$. Para cualquier acción $a$ se cumple $u(a, i) \le \max_{a'} u(a', i)$ en cada estado; multiplicando por $p_i \ge 0$ y sumando, $\sum_i p_i\,u(a, i) \le \sum_i p_i \max_{a'} u(a', i)$. Eso vale para toda $a$, en particular para la que maximiza el lado izquierdo, y entonces $\max_a \mathrm{VE}(a) \le$ VE con información perfecta. Si una acción $a^*$ es la mejor en todos los estados de probabilidad positiva, ambos lados son iguales. $\blacksquare$
+**Demostración · [Teorema 12.1](https://aaramirez.github.io/investigacion-de-operaciones/12-decisiones-bajo-incertidumbre.html#c12-veip).** Sea $u(a, i)$ el pago de la acción $a$ en el estado $i$, con probabilidad $p_i$. Para cualquier acción $a$ se cumple $u(a, i) \le \max_{a'} u(a', i)$ en cada estado; multiplicando por $p_i \ge 0$ y sumando, $\sum_i p_i\,u(a, i) \le \sum_i p_i \max_{a'} u(a', i)$. Eso vale para toda $a$, en particular para la que maximiza el lado izquierdo, y entonces $\max_a \mathrm{VE}(a) \le$ VE con información perfecta. Si una acción $a^*$ es la mejor en todos los estados de probabilidad positiva, ambos lados son iguales.
 
 ∎
 
@@ -248,7 +248,7 @@ donde $p$ y $q$ recorren los vectores de probabilidad. Además, $v$ se obtiene r
 - Primal: $\min \sum_i x_i$ sujeto a $A^{\top}x \ge \mathbf{1}$, $x \ge 0$.
 - Dual: $\max \sum_j y_j$ sujeto a $A\,y \le \mathbf{1}$, $y \ge 0$.
 
-Son un par primal-dual del capítulo [4](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html). Ambos son factibles: en el dual, $y = 0$; en el primal, $x = t\mathbf{1}$ con $t$ grande, porque las entradas de $A$ son positivas. Por la dualidad fuerte tienen el mismo valor óptimo $z^* > 0$. Sea $x^*$ el primal óptimo. Entonces $p^* = x^*/z^*$ es un vector de probabilidad y cumple $(p^{*\top}A)_j \ge 1/z^*$ para toda columna $j$: la fila asegura $1/z^*$ jugando $p^*$. Sea $y^*$ el dual óptimo. Entonces $q^* = y^*/z^*$ es un vector de probabilidad y $(Aq^*)_i \le 1/z^*$ para toda fila $i$: la columna jamás pierde más de $1/z^*$ jugando $q^*$. Como siempre máx-mín $\le$ mín-máx, y aquí la fila asegura al menos $1/z^*$ mientras la columna concede a lo sumo $1/z^*$, los dos extremos son iguales: $v = 1/z^*$. $\blacksquare$
+Son un par primal-dual del capítulo [4](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html). Ambos son factibles: en el dual, $y = 0$; en el primal, $x = t\mathbf{1}$ con $t$ grande, porque las entradas de $A$ son positivas. Por la dualidad fuerte tienen el mismo valor óptimo $z^* > 0$. Sea $x^*$ el primal óptimo. Entonces $p^* = x^*/z^*$ es un vector de probabilidad y cumple $(p^{*\top}A)_j \ge 1/z^*$ para toda columna $j$: la fila asegura $1/z^*$ jugando $p^*$. Sea $y^*$ el dual óptimo. Entonces $q^* = y^*/z^*$ es un vector de probabilidad y $(Aq^*)_i \le 1/z^*$ para toda fila $i$: la columna jamás pierde más de $1/z^*$ jugando $q^*$. Como siempre máx-mín $\le$ mín-máx, y aquí la fila asegura al menos $1/z^*$ mientras la columna concede a lo sumo $1/z^*$, los dos extremos son iguales: $v = 1/z^*$.
 
 ∎
 

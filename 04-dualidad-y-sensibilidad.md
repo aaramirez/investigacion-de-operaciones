@@ -62,7 +62,7 @@ El primal y el dual no son dos problemas independientes: cada uno acota al otro.
 
 **Teorema 4.1** (dualidad débil). Sea $x$ una solución factible del primal ($Ax \le b$, $x \ge 0$) y sea $y$ una solución factible del dual ($A^\top y \ge c$, $y \ge 0$). Entonces $c^\top x \le b^\top y$.
 
-**Demostración · [Teorema 4.1](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-debil).** Como $x \ge 0$ y $A^\top y \ge c$, multiplicar la segunda desigualdad por $x$ conserva el sentido: $c^\top x \le (A^\top y)^\top x = y^\top A x$. Como $y \ge 0$ y $Ax \le b$, multiplicar por $y$ también lo conserva: $y^\top A x \le y^\top b$. Encadenando, $c^\top x \le y^\top A x \le b^\top y$. $\blacksquare$
+**Demostración · [Teorema 4.1](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-debil).** Como $x \ge 0$ y $A^\top y \ge c$, multiplicar la segunda desigualdad por $x$ conserva el sentido: $c^\top x \le (A^\top y)^\top x = y^\top A x$. Como $y \ge 0$ y $Ax \le b$, multiplicar por $y$ también lo conserva: $y^\top A x \le y^\top b$. Encadenando, $c^\top x \le y^\top A x \le b^\top y$.
 
 ∎
 
@@ -85,7 +85,7 @@ Eso deja cuatro casos posibles para un par primal y dual: los dos tienen óptimo
 - Para cada variable de decisión $x_j$: $d_j = y^\top a_j - c_j \ge 0$, es decir, $(A^\top y)_j \ge c_j$. Es la restricción $j$ del dual.
 - Para cada holgura $s_i$ (costo 0 y columna $e_i$): $d_{s_i} = y^\top e_i - 0 = y_i \ge 0$. Es la no negatividad de $y_i$.
 
-Así, $y$ es una solución factible del dual. Su valor es $b^\top y = c_B^\top B^{-1} b = c_B^\top x_B = c^\top x$, el valor del óptimo del primal. Por dualidad débil, ningún $y'$ factible puede costar menos que $c^\top x$ (el valor de una solución factible del primal), así que $y$ es óptimo y $\min b^\top y = \max c^\top x$. $\blacksquare$
+Así, $y$ es una solución factible del dual. Su valor es $b^\top y = c_B^\top B^{-1} b = c_B^\top x_B = c^\top x$, el valor del óptimo del primal. Por dualidad débil, ningún $y'$ factible puede costar menos que $c^\top x$ (el valor de una solución factible del primal), así que $y$ es óptimo y $\min b^\top y = \max c^\top x$.
 
 ∎
 
@@ -109,7 +109,7 @@ $$
 x_j \cdot \bigl((A^\top y)_j - c_j\bigr) = 0 \ \text{ para todo } j \qquad \text{y} \qquad y_i \cdot \bigl(b_i - (Ax)_i\bigr) = 0 \ \text{ para todo } i.
 $$
 
-**Demostración · [Teorema 4.3](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-holgura).** Se retoma la cadena de la dualidad débil escribiendo las dos diferencias: $b^\top y - c^\top x = \bigl[y^\top b - y^\top A x\bigr] + \bigl[y^\top A x - c^\top x\bigr] = y^\top(b - Ax) + (A^\top y - c)^\top x$. Los dos sumandos son sumas de productos de números no negativos ($y \ge 0$ con $b - Ax \ge 0$; $A^\top y - c \ge 0$ con $x \ge 0$), así que cada uno es $\ge 0$. La diferencia $b^\top y - c^\top x$ es cero si y solo si los dos sumandos son cero, y una suma de términos no negativos es cero solo si cada término lo es: son las condiciones del enunciado. Y por la dualidad débil y fuerte, el par es óptimo si y solo si $b^\top y = c^\top x$. $\blacksquare$
+**Demostración · [Teorema 4.3](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-holgura).** Se retoma la cadena de la dualidad débil escribiendo las dos diferencias: $b^\top y - c^\top x = \bigl[y^\top b - y^\top A x\bigr] + \bigl[y^\top A x - c^\top x\bigr] = y^\top(b - Ax) + (A^\top y - c)^\top x$. Los dos sumandos son sumas de productos de números no negativos ($y \ge 0$ con $b - Ax \ge 0$; $A^\top y - c \ge 0$ con $x \ge 0$), así que cada uno es $\ge 0$. La diferencia $b^\top y - c^\top x$ es cero si y solo si los dos sumandos son cero, y una suma de términos no negativos es cero solo si cada término lo es: son las condiciones del enunciado. Y por la dualidad débil y fuerte, el par es óptimo si y solo si $b^\top y = c^\top x$.
 
 ∎
 
@@ -302,7 +302,7 @@ Tras la dualidad queda una pregunta de fondo: ¿cómo se **prueba** que un siste
 
 **Demostración · [Teorema 4.4](https://aaramirez.github.io/investigacion-de-operaciones/04-dualidad-y-sensibilidad.html#c4-farkas).** *No pueden cumplirse las dos.* Si $x \ge 0$ cumple $Ax = b$ y $y$ cumple $A^\top y \ge 0$, entonces $b^\top y = (Ax)^\top y = x^\top (A^\top y) \ge 0$, porque es una suma de productos de números no negativos; así $b^\top y < 0$ es imposible.
 
-*Si (a) falla, (b) se cumple.* Considera el problema (P): $\max\{0^\top x : Ax = b,\ x \ge 0\}$ y su dual (D): $\min\{b^\top y : A^\top y \ge 0\}$, con $y$ libre. Si (a) falla, (P) es infactible. (D) es factible: $y = 0$. Si (D) tuviera una solución óptima, por la dualidad fuerte (que vale para todas las formas) (P) también la tendría y sería factible; no lo es, así que (D) no tiene óptimo. Siendo factible, es no acotado inferiormente: existe $y$ factible con $b^\top y < 0$. Es la afirmación (b). $\blacksquare$
+*Si (a) falla, (b) se cumple.* Considera el problema (P): $\max\{0^\top x : Ax = b,\ x \ge 0\}$ y su dual (D): $\min\{b^\top y : A^\top y \ge 0\}$, con $y$ libre. Si (a) falla, (P) es infactible. (D) es factible: $y = 0$. Si (D) tuviera una solución óptima, por la dualidad fuerte (que vale para todas las formas) (P) también la tendría y sería factible; no lo es, así que (D) no tiene óptimo. Siendo factible, es no acotado inferiormente: existe $y$ factible con $b^\top y < 0$. Es la afirmación (b).
 
 ∎
 

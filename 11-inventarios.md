@@ -68,7 +68,7 @@ $$
 
 y en ese punto el costo de pedir es igual al de mantener, y $C(Q^*) = \sqrt{2DSH}$.
 
-**Demostración · [Teorema 11.1](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-harris).** La derivada es $C'(Q) = -DS/Q^2 + H/2$ y la segunda, $C''(Q) = 2DS/Q^3$, es positiva para todo $Q > 0$: la función es estrictamente convexa, así que su único punto crítico es el mínimo. Igualar $C'(Q) = 0$ da $Q^2 = 2DS/H$, o sea $Q^* = \sqrt{2DS/H}$. En ese punto, $DS/Q^* = HQ^*/2$ (es la misma ecuación reordenada), por lo que $C(Q^*) = 2 \cdot HQ^*/2 = HQ^* = \sqrt{2DSH}$. $\blacksquare$
+**Demostración · [Teorema 11.1](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-harris).** La derivada es $C'(Q) = -DS/Q^2 + H/2$ y la segunda, $C''(Q) = 2DS/Q^3$, es positiva para todo $Q > 0$: la función es estrictamente convexa, así que su único punto crítico es el mínimo. Igualar $C'(Q) = 0$ da $Q^2 = 2DS/H$, o sea $Q^* = \sqrt{2DS/H}$. En ese punto, $DS/Q^* = HQ^*/2$ (es la misma ecuación reordenada), por lo que $C(Q^*) = 2 \cdot HQ^*/2 = HQ^* = \sqrt{2DSH}$.
 
 ∎
 
@@ -233,7 +233,7 @@ $$
 F(q^*) = \frac{c_u}{c_u + c_o}.
 $$
 
-**Demostración · [Teorema 11.2](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-critica).** Derivando bajo la esperanza, $\frac{d}{dq}\mathbb{E}[(q - D)^+] = F(q)$ (la probabilidad de que sobre) y $\frac{d}{dq}\mathbb{E}[(D - q)^+] = -(1 - F(q))$ (menos la probabilidad de que falte). Entonces $G'(q) = c_o F(q) - c_u(1 - F(q)) = (c_o + c_u)F(q) - c_u$. Es creciente en $q$ porque $F$ lo es, así que $G$ es convexa y el mínimo está donde $G'(q^*) = 0$, es decir, donde $F(q^*) = c_u/(c_u + c_o)$. $\blacksquare$
+**Demostración · [Teorema 11.2](https://aaramirez.github.io/investigacion-de-operaciones/11-inventarios.html#c11-critica).** Derivando bajo la esperanza, $\frac{d}{dq}\mathbb{E}[(q - D)^+] = F(q)$ (la probabilidad de que sobre) y $\frac{d}{dq}\mathbb{E}[(D - q)^+] = -(1 - F(q))$ (menos la probabilidad de que falte). Entonces $G'(q) = c_o F(q) - c_u(1 - F(q)) = (c_o + c_u)F(q) - c_u$. Es creciente en $q$ porque $F$ lo es, así que $G$ es convexa y el mínimo está donde $G'(q^*) = 0$, es decir, donde $F(q^*) = c_u/(c_u + c_o)$.
 
 ∎
 

@@ -44,7 +44,7 @@ $$
 **Demostración · [Teorema 10.1](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-memoria).** Por definición de probabilidad condicional, y porque $T > s + t$ implica $T > s$,
 
 $$
-P(T > s + t \mid T > s) = \frac{P(T > s + t)}{P(T > s)} = \frac{e^{-\lambda(s+t)}}{e^{-\lambda s}} = e^{-\lambda t} = P(T > t). \qquad \blacksquare
+P(T > s + t \mid T > s) = \frac{P(T > s + t)}{P(T > s)} = \frac{e^{-\lambda(s+t)}}{e^{-\lambda s}} = e^{-\lambda t} = P(T > t).
 $$
 
 ∎
@@ -80,7 +80,7 @@ $$
 
 En particular, en una cola M/M/1 con $\rho = \lambda / \mu < 1$, $\pi_n = (1 - \rho)\,\rho^{\,n}$.
 
-**Demostración · [Teorema 10.2](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-nm).** En régimen estable, el flujo de probabilidad que cruza hacia arriba la frontera entre los estados $n - 1$ y $n$ debe igualar el que cruza hacia abajo (si no, el sistema derivaría hacia un lado y no sería estable). Hacia arriba la tasa es $\pi_{n-1}\lambda_{n-1}$ (estar en $n-1$ y que llegue alguien) y hacia abajo, $\pi_n \mu_n$. Entonces $\pi_n \mu_n = \pi_{n-1} \lambda_{n-1}$, es decir, $\pi_n = \pi_{n-1}\,\lambda_{n-1}/\mu_n$, y encadenando desde $\pi_0$ resulta el producto. Las probabilidades deben sumar 1, lo que fija $\pi_0$ y exige que la suma converja. En M/M/1 el producto vale $\rho^n$, la suma es la serie geométrica $1/(1 - \rho)$, que converge si y solo si $\rho < 1$, y $\pi_0 = 1 - \rho$. $\blacksquare$
+**Demostración · [Teorema 10.2](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-nm).** En régimen estable, el flujo de probabilidad que cruza hacia arriba la frontera entre los estados $n - 1$ y $n$ debe igualar el que cruza hacia abajo (si no, el sistema derivaría hacia un lado y no sería estable). Hacia arriba la tasa es $\pi_{n-1}\lambda_{n-1}$ (estar en $n-1$ y que llegue alguien) y hacia abajo, $\pi_n \mu_n$. Entonces $\pi_n \mu_n = \pi_{n-1} \lambda_{n-1}$, es decir, $\pi_n = \pi_{n-1}\,\lambda_{n-1}/\mu_n$, y encadenando desde $\pi_0$ resulta el producto. Las probabilidades deben sumar 1, lo que fija $\pi_0$ y exige que la suma converja. En M/M/1 el producto vale $\rho^n$, la suma es la serie geométrica $1/(1 - \rho)$, que converge si y solo si $\rho < 1$, y $\pi_0 = 1 - \rho$.
 
 ∎
 
@@ -100,7 +100,7 @@ Y lo asombroso es lo poco que supone: no importa cómo lleguen los camiones ni c
 
 **Teorema 10.3** (ley de Little). En un sistema que llega a régimen estable, con $\lambda$ llegadas por unidad de tiempo en promedio, $W$ el tiempo medio de permanencia de un cliente y $L$ el número medio de clientes presentes, se cumple $L = \lambda\,W$.
 
-**Demostración · [Teorema 10.3](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-little).** Demostración intuitiva (la rigurosa pide cuidar los límites). Mira el sistema durante un tiempo largo $T$ y sea $A(t)$ las llegadas acumuladas y $D(t)$ las salidas acumuladas hasta $t$. El número de clientes presentes en $t$ es $A(t) - D(t)$, la distancia vertical entre las dos escaleras. Calcula el **área** entre ellas de dos maneras. Cortada **en columnas** (un instante a la vez), es la suma de los clientes presentes en cada instante: $\int_0^T (A - D)\,dt = L \cdot T$, por definición de promedio en el tiempo. Cortada **en filas** (un cliente a la vez), cada cliente aporta una franja horizontal de largo igual al tiempo que estuvo: el área es la suma de las permanencias, $N \cdot W$, con $N$ los clientes que llegaron y $W$ su permanencia media. Entonces $L \cdot T = N \cdot W$, y con $\lambda = N/T$ queda $L = \lambda W$. Si el sistema empieza y termina vacío, la igualdad es exacta; en régimen estable y con $T$ grande, los clientes que quedan a medias en los bordes pesan cada vez menos. $\blacksquare$
+**Demostración · [Teorema 10.3](https://aaramirez.github.io/investigacion-de-operaciones/10-teoria-de-colas.html#c10-little).** Demostración intuitiva (la rigurosa pide cuidar los límites). Mira el sistema durante un tiempo largo $T$ y sea $A(t)$ las llegadas acumuladas y $D(t)$ las salidas acumuladas hasta $t$. El número de clientes presentes en $t$ es $A(t) - D(t)$, la distancia vertical entre las dos escaleras. Calcula el **área** entre ellas de dos maneras. Cortada **en columnas** (un instante a la vez), es la suma de los clientes presentes en cada instante: $\int_0^T (A - D)\,dt = L \cdot T$, por definición de promedio en el tiempo. Cortada **en filas** (un cliente a la vez), cada cliente aporta una franja horizontal de largo igual al tiempo que estuvo: el área es la suma de las permanencias, $N \cdot W$, con $N$ los clientes que llegaron y $W$ su permanencia media. Entonces $L \cdot T = N \cdot W$, y con $\lambda = N/T$ queda $L = \lambda W$. Si el sistema empieza y termina vacío, la igualdad es exacta; en régimen estable y con $T$ grande, los clientes que quedan a medias en los bordes pesan cada vez menos.
 
 ∎
 

@@ -62,7 +62,7 @@ Cada restricción $a^{\top}x \le b$ divide el espacio en dos mitades y deja una:
 
 **Teorema 2.2** (la región factible es convexa). Todo semiespacio es convexo y toda intersección de conjuntos convexos es convexa. En consecuencia, la región factible $P = \{x : Ax \le b,\ x \ge 0\}$ es un conjunto convexo.
 
-**Demostración · [Teorema 2.2](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html#c02-conv).** Sea $H = \{x : a^{\top}x \le \beta\}$ y sean $x, y \in H$, $\lambda \in [0, 1]$. Entonces $a^{\top}(\lambda x + (1-\lambda)y) = \lambda\, a^{\top}x + (1-\lambda)\, a^{\top}y \le \lambda\beta + (1-\lambda)\beta = \beta$, así que el punto está en $H$. Si $x$ e $y$ están en cada $C_k$ de una familia de convexos, el segmento que los une está en cada $C_k$, y por tanto en su intersección. $P$ es la intersección de los $m + n$ semiespacios de $Ax \le b$ y $-x_j \le 0$. $\blacksquare$
+**Demostración · [Teorema 2.2](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html#c02-conv).** Sea $H = \{x : a^{\top}x \le \beta\}$ y sean $x, y \in H$, $\lambda \in [0, 1]$. Entonces $a^{\top}(\lambda x + (1-\lambda)y) = \lambda\, a^{\top}x + (1-\lambda)\, a^{\top}y \le \lambda\beta + (1-\lambda)\beta = \beta$, así que el punto está en $H$. Si $x$ e $y$ están en cada $C_k$ de una familia de convexos, el segmento que los une está en cada $C_k$, y por tanto en su intersección. $P$ es la intersección de los $m + n$ semiespacios de $Ax \le b$ y $-x_j \le 0$.
 
 ∎
 
@@ -111,7 +111,7 @@ La solución gráfica sugiere que basta mirar los vértices. Esa sospecha es un 
 
 **Demostración · [Lema 2.4](https://aaramirez.github.io/investigacion-de-operaciones/02-programacion-lineal.html#c02-lema-vertice).** ($\Leftarrow$) Sea $x = \lambda y + (1-\lambda)z$ con $y, z \in P$ y $0 < \lambda < 1$. Para cada $i$ activa en $x$: $a_i^{\top}y \le b_i$, $a_i^{\top}z \le b_i$ y $\lambda\, a_i^{\top}y + (1-\lambda)\, a_i^{\top}z = b_i$. Una combinación con pesos positivos de dos números $\le b_i$ solo da $b_i$ si ambos valen $b_i$: así $a_i^{\top}y = a_i^{\top}z = b_i$. Tanto $y$ como $z$ resuelven el sistema de las ecuaciones activas, que tiene rango $n$ y por tanto una única solución, $x$. Entonces $y = z = x$, y $x$ es un vértice.
 
-($\Rightarrow$) Si el rango es menor que $n$, existe $d \ne 0$ con $a_i^{\top}d = 0$ para toda $i$ activa. Para las $i$ no activas, $a_i^{\top}x < b_i$, y para $\varepsilon > 0$ suficientemente pequeño $a_i^{\top}(x \pm \varepsilon d) \le b_i$. Las activas se cumplen con igualdad. Entonces $x \pm \varepsilon d \in P$, y $x = \tfrac12(x + \varepsilon d) + \tfrac12(x - \varepsilon d)$ está en el interior de un segmento: no es un vértice. $\blacksquare$
+($\Rightarrow$) Si el rango es menor que $n$, existe $d \ne 0$ con $a_i^{\top}d = 0$ para toda $i$ activa. Para las $i$ no activas, $a_i^{\top}x < b_i$, y para $\varepsilon > 0$ suficientemente pequeño $a_i^{\top}(x \pm \varepsilon d) \le b_i$. Las activas se cumplen con igualdad. Entonces $x \pm \varepsilon d \in P$, y $x = \tfrac12(x + \varepsilon d) + \tfrac12(x - \varepsilon d)$ está en el interior de un segmento: no es un vértice.
 
 ∎
 
@@ -129,7 +129,7 @@ Sea $r < n$. Existe $d \ne 0$ con $a_i^{\top}d = 0$ para toda restricción activ
 
 *Segundo: se llega a una restricción nueva.* Como $d \ne 0$, tiene alguna componente $d_j \ne 0$; escoge el signo de $d$ para que $d_j < 0$ (con ese signo se recalcula $t^{*}$). La restricción $-x_j \le 0$ no es activa en $x$ (si lo fuera, $-d_j = 0$), y $a_i = -e_j$ cumple $a_i^{\top}d = -d_j > 0$: así que hay una restricción inactiva que se viola para $t$ grande, y $t^{*}$ es finito y positivo. Sea $x' = x + t^{*}d \in P$. Su valor es $c^{\top}x' = c^{\top}x$, así que $x'$ también es óptimo.
 
-*Tercero: el rango sube.* En $x'$ siguen activas todas las que lo eran en $x$, y además la restricción $k$ que alcanzó el mínimo $t^{*}$, que cumple $a_k^{\top}d \ne 0$. Pero toda fila activa en $x$ es ortogonal a $d$, y por tanto también toda combinación lineal de ellas; luego $a_k$ no es combinación de las filas activas en $x$. El rango en $x'$ es al menos $r + 1$. $\blacksquare$
+*Tercero: el rango sube.* En $x'$ siguen activas todas las que lo eran en $x$, y además la restricción $k$ que alcanzó el mínimo $t^{*}$, que cumple $a_k^{\top}d \ne 0$. Pero toda fila activa en $x$ es ortogonal a $d$, y por tanto también toda combinación lineal de ellas; luego $a_k$ no es combinación de las filas activas en $x$. El rango en $x'$ es al menos $r + 1$.
 
 ∎
 
@@ -155,7 +155,7 @@ El lema anterior es geométrico. En la forma estándar, con ecuaciones, la misma
 
 ($\Leftarrow$) Sea $x = \lambda y + (1-\lambda)z$, con $y, z \in P'$ y $0 < \lambda < 1$. Si $x_j = 0$, como $y_j, z_j \ge 0$, forzosamente $y_j = z_j = 0$. Entonces $y - z$ tiene soporte dentro de $S$ y $A(y - z) = b - b = 0$; por la independencia de las columnas de $S$, $y - z = 0$. Luego $x$ es vértice.
 
-Segundo: *esa condición equivale a ser BFS.* Si $x$ es una BFS con base $B$, su soporte está dentro de $B$ y sus columnas son independientes. Al revés, si las columnas del soporte son independientes, como $A$ tiene rango $m$ se completan a una base $B$ de $m$ columnas; $x$ tiene en cero todo lo que no está en $B$ y resuelve $Ax = b$, es decir, $x_B = B^{-1}b$ y $x$ es la solución básica de $B$, factible porque $x \ge 0$. $\blacksquare$
+Segundo: *esa condición equivale a ser BFS.* Si $x$ es una BFS con base $B$, su soporte está dentro de $B$ y sus columnas son independientes. Al revés, si las columnas del soporte son independientes, como $A$ tiene rango $m$ se completan a una base $B$ de $m$ columnas; $x$ tiene en cero todo lo que no está en $B$ y resuelve $Ax = b$, es decir, $x_B = B^{-1}b$ y $x$ es la solución básica de $B$, factible porque $x \ge 0$.
 
 ∎
 
